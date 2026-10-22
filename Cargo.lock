@@ -917,6 +917,7 @@ dependencies = [
 name = "lunatui-prismattyc"
 version = "0.1.2"
 dependencies = [
+ "lunatui-bench",
  "lunatui-core",
 ]
 
