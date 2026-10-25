@@ -14,6 +14,7 @@ workspace = true
 [features]
 render-color = ["lunatui-core/render-color"]
 subcell = ["lunatui-core/subcell"]
+graphite-tokens = ["lunatui-theme/graphite-tokens"]
 # gungraun needs Linux and valgrind, so its benchmarks are opt-in.
 gungraun = ["dep:gungraun"]
 
@@ -92,3 +93,8 @@ required-features = ["render-color"]
 name = "subcell_allocs"
 path = "tests/subcell_allocs.rs"
 required-features = ["subcell"]
+
+[[test]]
+name = "graphite_token_allocs"
+path = "tests/graphite_token_allocs.rs"
+required-features = ["graphite-tokens"]
