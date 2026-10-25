@@ -16,6 +16,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- Motion core in `lunatui-runtime`, behind the off-by-default `motion` feature: the design standard's `Ease::OutCubic` and `Ease::InCubic` curves, the 80/160/240 ms durations with a 300 ms cap, `DampedSpring` (stiffness, damping and mass; `standard` is 300/30/1 and settles within an eighth of a cell), interruptible `Transition`, `FramePacer` (60 to 30 fps after two slow frames), `MotionPolicy` for the `LUNATUI_REDUCED_MOTION` flag, and `Scheduler::set_frame_period`.
 - **Keymap registry:** a keymap registry with shortcut overlay and command palette renderers behind the `keymap` feature, with an example and PTY tests (#90).
 - Fair Lunatui vs stock Ratatui dashboard comparison: separate release binaries with the same model and scripted ticks, a report runner (frame time, CPU, RSS, bytes, writes and allocations per frame), and a test that keeps the two scenes identical cell for cell. Run it with `scripts/run-dashboard-fair.sh` (#101).
 - **Native protocol discovery:** `lunatui-prismattyc` parses capability 0.4 `native.grid.v1` advertisements behind an off-by-default `NativePolicy::DirectLocal` opt-in. Discovery never activates native ownership; ANSI remains the renderer, with a documented fallback repaint prefix (#94, #96).
