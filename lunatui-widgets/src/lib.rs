@@ -7,6 +7,8 @@ mod block;
 mod borders;
 mod gauge;
 mod lightcycle;
+#[cfg(feature = "line-gauge")]
+mod line_gauge;
 mod list;
 mod overlay;
 mod padding;
@@ -14,6 +16,8 @@ mod paragraph;
 mod render_cx;
 mod scrollbar;
 mod spinner;
+#[cfg(feature = "widget-state")]
+mod state;
 mod status_bar;
 mod status_dot;
 mod table;
@@ -41,3 +45,8 @@ pub use table::Table;
 pub use tabs::Tabs;
 pub use text_input::TextInput;
 pub use widget::Widget;
+
+#[cfg(feature = "line-gauge")]
+pub use line_gauge::{LineGauge, LineSet};
+#[cfg(feature = "widget-state")]
+pub use state::WidgetState;

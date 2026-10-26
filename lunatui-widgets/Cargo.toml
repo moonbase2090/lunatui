@@ -12,6 +12,8 @@ workspace = true
 
 [features]
 default = []
+widget-state = []
+line-gauge = ["widget-state"]
 color-profiles = ["lunatui-theme/color-profiles"]
 
 [dependencies]
@@ -53,3 +55,8 @@ path = "tests/overlay.rs"
 name = "status_dot_color_profiles"
 path = "tests/status_dot_color_profiles.rs"
 required-features = ["color-profiles"]
+
+[[test]]
+name = "line_gauge"
+path = "tests/line_gauge.rs"
+required-features = ["line-gauge"]
