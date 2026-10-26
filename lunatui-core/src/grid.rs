@@ -211,6 +211,7 @@ impl Grid {
                 glyph,
                 style,
                 Meta {
+                    attrs: style.attrs,
                     width: CellWidth::Two,
                     ..Meta::default()
                 },
@@ -219,6 +220,7 @@ impl Grid {
                 GlyphSlot::continuation(),
                 style,
                 Meta {
+                    attrs: style.attrs,
                     width: CellWidth::Continuation,
                     ..Meta::default()
                 },
@@ -231,6 +233,7 @@ impl Grid {
                 glyph,
                 style,
                 Meta {
+                    attrs: style.attrs,
                     width: CellWidth::One,
                     ..Meta::default()
                 },
@@ -259,6 +262,7 @@ impl Grid {
                             glyph,
                             style,
                             Meta {
+                                attrs: style.attrs,
                                 width: CellWidth::Two,
                                 ..Meta::default()
                             },
@@ -271,6 +275,7 @@ impl Grid {
                             GlyphSlot::continuation(),
                             style,
                             Meta {
+                                attrs: style.attrs,
                                 width: CellWidth::Continuation,
                                 ..Meta::default()
                             },
@@ -291,6 +296,7 @@ impl Grid {
                             glyph,
                             style,
                             Meta {
+                                attrs: style.attrs,
                                 width: CellWidth::One,
                                 ..Meta::default()
                             },
@@ -421,6 +427,7 @@ impl Grid {
             GlyphSlot::inline_scalar(' ').unwrap_or(GlyphSlot::continuation()),
             style,
             Meta {
+                attrs: style.attrs,
                 width: CellWidth::One,
                 ..Meta::default()
             },

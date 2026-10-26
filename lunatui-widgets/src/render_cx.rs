@@ -91,6 +91,11 @@ impl<'a> RenderCx<'a> {
         self.grid.put_str(x, y, style, text, self.clusters);
     }
 
+    #[cfg(feature = "line-gauge")]
+    pub(crate) fn fill(&mut self, area: Rect, style: Style, glyph: char) {
+        self.grid.fill(area, style, glyph, self.clusters);
+    }
+
     /// Applies `style` to every cell in `area`, keeping glyphs unchanged.
     pub fn set_style(&mut self, area: Rect, style: Style) {
         self.grid.set_style(area, style);
