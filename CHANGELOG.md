@@ -8,6 +8,10 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Preserve supplied style attributes when drawing text, filling cells and erasing wide-glyph fragments.
+
 ### Added
 
 - Add off-default canonical Graphite theme tokens and semantic ANSI-16 palette mappings.
