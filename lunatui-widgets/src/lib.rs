@@ -27,6 +27,8 @@ mod status_dot;
 mod table;
 mod tabs;
 mod text_input;
+#[cfg(feature = "tree")]
+mod tree;
 mod widget;
 
 #[cfg(feature = "bigtext")]
@@ -59,4 +61,6 @@ pub use status_dot::{StatusDot, StatusState};
 pub use table::Table;
 pub use tabs::Tabs;
 pub use text_input::TextInput;
+#[cfg(feature = "tree")]
+pub use tree::{TreeItem, TreeState};
 pub use widget::Widget;
