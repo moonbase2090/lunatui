@@ -26,6 +26,7 @@ Every PR adds its entry under **Unreleased**.
 ### Fixed
 
 - `RenderCx::put_str` keeps text attributes such as bold, so widgets given a bold style now draw bold text.
+- `StatusBar` fills its whole row with the bar style before drawing, so shorter text or a text-only render no longer leaves the previous status behind.
 
 ### Added
 
