@@ -90,7 +90,7 @@ graphite-core state tokens: hover = `title_hover` fill + `hover_outline`; focus 
 
 **Chart** — braille canvas (octants when available) for lines; points as `•`. Axes in border, tick labels in fg-muted, max 5 ticks per axis with "nice" numbers. Gridlines optional, dotted (`┄`) in border at 50% visual weight. Legend top-right inside the plot, swatch `■` + label. Series colors fixed order series-1..6.
 
-## 6. Performance guardrails (non-negotiable vs ratatui)
+## 6. Performance guardrails
 - Styles resolve to an interned `StyleId`; cells store ids, not structs.
 - Theme switch = swap one palette table; no widget rebuild.
 - Damage-only diffing; animation only marks its own rect dirty.

@@ -15,7 +15,7 @@ This document defines **one canonical way** for each recurring thing in lunatui.
 | One concept per module file, `src/<concept>.rs`. A module with submodules is `src/<concept>.rs` plus `src/<concept>/`. Never `mod.rs`. | CI (planned): no `mod.rs` files |
 | A source file is at most ~400 lines, and a type has at most ~7 fields and ~10 public methods. These are M9's soft limits: going over one needs a justification in the PR body. | CI (planned): reports every file and type over a limit |
 | Unit tests go in a `#[cfg(test)] mod tests` at the bottom of the file they test. Integration tests go in `<crate>/tests/<behavior>.rs`. | Review |
-| Crate dependencies point one way. `core` depends on no lunatui crate. `layout`, `text`, `theme` and `term` depend only on `core`. `runtime` depends on those. `widgets` depends on `runtime` and below. The `lunatui` facade re-exports them. `test`, `ratatui` and `prismattyc` may depend on any of these, but nothing depends on them except as a dev-dependency. `core`, `layout` and `text` stay `no_std` (D8). | CI (planned): architecture-boundary check over `cargo metadata` |
+| Crate dependencies point one way. `core` depends on no lunatui crate. `layout`, `text`, `theme` and `term` depend only on `core`. `runtime` depends on those. `widgets` depends on `runtime` and below. The `lunatui` facade re-exports them. The test, compatibility, and prismattyc crates may depend on these crates, but nothing depends on them except as a dev-dependency. `core`, `layout` and `text` stay `no_std` (D8). | CI (planned): architecture-boundary check over `cargo metadata` |
 
 The dependency directions above are inferred from PRD §3.1 and must be confirmed by DD-3 (public API).
 

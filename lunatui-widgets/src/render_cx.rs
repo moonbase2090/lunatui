@@ -137,10 +137,16 @@ impl<'a> RenderCx<'a> {
         }
     }
 
+    /// Fills `area` with `ch` and `style` without building an intermediate string.
+    pub fn fill(&mut self, area: Rect, style: Style, ch: char) {
+        self.grid.fill(area, style, ch, self.clusters);
+    }
+
     #[cfg(any(
         feature = "barchart",
         feature = "bigtext",
         feature = "calendar",
+        feature = "chart",
         feature = "image",
         feature = "sparkline"
     ))]
@@ -154,7 +160,7 @@ impl<'a> RenderCx<'a> {
         self.grid.put_char(x, y, patched, glyph, self.clusters);
     }
 
-    #[cfg(feature = "barchart")]
+    #[cfg(any(feature = "barchart", feature = "canvas", feature = "chart"))]
     pub(crate) fn clear_area(&mut self, area: Rect, style: Style) {
         let blank = lunatui_core::GlyphSlot::inline_scalar(' ');
         for y in area.y..area.y.saturating_add(area.height) {
@@ -209,11 +215,6 @@ impl<'a> RenderCx<'a> {
                 self.grid.set_style(Rect::new(x, y, 1, 1), style.bg(bg));
             }
         }
-    }
-
-    #[cfg(feature = "popup")]
-    pub(crate) fn fill(&mut self, area: Rect, style: Style) {
-        self.grid.fill(area, style, ' ', self.clusters);
     }
 
     #[cfg(feature = "popup")]

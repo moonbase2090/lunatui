@@ -41,6 +41,5 @@ Widget tests use `lunatui_test::styled_snapshot` for readable frame diffs.
 ## Further reading
 
 - [Architecture overview](architecture.md)
-- [Performance vs ratatui](performance.md)
-- [Porting notes (preview)](porting-from-ratatui.md)
+- [Performance](performance.md)
 - [Examples](../examples/README.md)

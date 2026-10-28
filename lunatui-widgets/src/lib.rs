@@ -9,8 +9,14 @@ mod bar_chart;
 mod big_text;
 mod block;
 mod borders;
+mod breadcrumbs;
 #[cfg(feature = "calendar")]
 mod calendar;
+/// Shapes for [`Canvas`] and the painter they draw with.
+#[cfg(feature = "canvas")]
+pub mod canvas;
+#[cfg(feature = "chart")]
+mod chart;
 mod gauge;
 #[cfg(feature = "image")]
 mod image;
@@ -25,6 +31,8 @@ mod padding;
 mod paragraph;
 #[cfg(feature = "popup")]
 mod popup;
+#[cfg(any(feature = "chart", feature = "canvas"))]
+mod raster;
 mod render_cx;
 #[cfg(feature = "scroll-view")]
 mod scroll_view;
@@ -33,6 +41,7 @@ mod scrollbar;
 mod sparkline;
 mod spinner;
 mod spinner_preset;
+mod split;
 #[cfg(feature = "widget-state")]
 mod state;
 mod status_bar;
@@ -40,6 +49,8 @@ mod status_dot;
 mod table;
 mod tabs;
 mod text_input;
+#[cfg(feature = "toast")]
+mod toast;
 mod widget;
 
 #[cfg(feature = "barchart")]
@@ -48,8 +59,13 @@ pub use bar_chart::{Bar, BarChart, BarDirection, BarGroup};
 pub use big_text::{BigText, BigTextFont, PixelSize};
 pub use block::{Alignment, Block, TitlePosition};
 pub use borders::{BorderType, Borders};
+pub use breadcrumbs::Breadcrumbs;
 #[cfg(feature = "calendar")]
 pub use calendar::{Date, DateStyle, Monthly, WeekStart};
+#[cfg(feature = "canvas")]
+pub use canvas::Canvas;
+#[cfg(feature = "chart")]
+pub use chart::{Axis, Chart, Dataset, GraphType, LegendPosition};
 pub use gauge::Gauge;
 #[cfg(feature = "image")]
 pub use image::Image;
@@ -69,6 +85,8 @@ pub use padding::Padding;
 pub use paragraph::{Paragraph, TextView, TextWrap};
 #[cfg(feature = "popup")]
 pub use popup::{Placement, Popup, PopupState};
+#[cfg(any(feature = "chart", feature = "canvas"))]
+pub use raster::Marker;
 pub use render_cx::RenderCx;
 #[cfg(feature = "scroll-view")]
 pub use scroll_view::{ScrollView, ScrollViewState, ScrollbarVisibility};
@@ -80,6 +98,9 @@ pub use sparkline::{
 };
 pub use spinner::{Spinner, SpinnerPattern};
 pub use spinner_preset::SpinnerPreset;
+pub use split::{
+    Divider, DividerId, PaneArea, PaneId, SplitAxis, SplitDrag, SplitLayout, SplitTree,
+};
 #[cfg(feature = "widget-state")]
 pub use state::WidgetState;
 pub use status_bar::StatusBar;
@@ -87,4 +108,6 @@ pub use status_dot::{StatusDot, StatusState};
 pub use table::{CellStyle, Table};
 pub use tabs::Tabs;
 pub use text_input::TextInput;
+#[cfg(feature = "toast")]
+pub use toast::{Toast, ToastId, ToastKind, ToastPlacement, ToastScope, ToastStack};
 pub use widget::Widget;
