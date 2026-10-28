@@ -18,6 +18,8 @@ line-gauge = ["widget-state"]
 calendar = ["widget-state"]
 sparkline = ["widget-state"]
 bigtext = ["widget-state", "lunatui-core/subcell"]
+popup = ["widget-state"]
+scroll-view = ["widget-state", "lunatui-core/blit"]
 
 [dependencies]
 lunatui-core = { version = "0.1.11", path = "../lunatui-core" }
@@ -86,3 +88,13 @@ required-features = ["sparkline"]
 [[test]]
 name = "spinner_presets"
 path = "tests/spinner_presets.rs"
+
+[[test]]
+name = "popup"
+path = "tests/popup.rs"
+required-features = ["popup"]
+
+[[test]]
+name = "scroll_view"
+path = "tests/scroll_view.rs"
+required-features = ["scroll-view"]

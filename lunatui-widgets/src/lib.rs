@@ -15,7 +15,11 @@ mod list;
 mod overlay;
 mod padding;
 mod paragraph;
+#[cfg(feature = "popup")]
+mod popup;
 mod render_cx;
+#[cfg(feature = "scroll-view")]
+mod scroll_view;
 mod scrollbar;
 #[cfg(feature = "sparkline")]
 mod sparkline;
@@ -45,7 +49,11 @@ pub use lunatui_text::{RowBuilder, RowSource, VecSource};
 pub use overlay::{FocusTrap, Overlay, blend_rgb};
 pub use padding::Padding;
 pub use paragraph::{Paragraph, TextView, TextWrap};
+#[cfg(feature = "popup")]
+pub use popup::{Placement, Popup, PopupState};
 pub use render_cx::RenderCx;
+#[cfg(feature = "scroll-view")]
+pub use scroll_view::{ScrollView, ScrollViewState, ScrollbarVisibility};
 pub use scrollbar::Scrollbar;
 #[cfg(feature = "sparkline")]
 pub use sparkline::{
