@@ -48,6 +48,10 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Toast`, `ToastStack` | [toast.md](toast.md) | `lunatui-widgets` | none | none |
 | `NotificationCenter`, `NotificationLog` | [notification-center.md](notification-center.md) | `lunatui-widgets` | none | none |
 | `StatusBar` | [status-bar.md](status-bar.md) | `lunatui-widgets` | none | none |
+| `Spinner`, `SpinnerPreset` | [spinner.md](spinner.md) | `lunatui-widgets` | none | none |
+| `ProgressBar` | [progress-bar.md](progress-bar.md) | `lunatui-widgets` | none | none |
+| `StatusDot` | [status-dot.md](status-dot.md) | `lunatui-widgets` | none | none |
+| `Badge`, `Kbd` | [badge.md](badge.md) | `lunatui-badge` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
