@@ -13,6 +13,11 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `SearchBox` | [`search-box.md`](search-box.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
 | `Select` | [`select.md`](select.md) | `lunatui-widgets` | `ComboBox` | `focus`, `activate`, `set_value` |
 | `Slider` | [`slider.md`](slider.md) | `lunatui-widgets` | `Slider` | `focus`, `set_value` |
+| `Checkbox` | [`checkbox.md`](checkbox.md) | `lunatui-choice` | `Checkbox` | `focus`, `toggle` |
+| `Switch` | [`switch.md`](switch.md) | `lunatui-choice` | `Checkbox` | `focus`, `toggle` |
+| `Radio` | [`radio.md`](radio.md) | `lunatui-choice` | `RadioButton` per option | `focus`, `select` |
+| `RadioGroup` | [`radio-group.md`](radio-group.md) | `lunatui-widgets` | `RadioButton` per option | `focus`, `select` |
+| `Toggle` | [`toggle.md`](toggle.md) | `lunatui-widgets` | `Checkbox` | `focus`, `toggle` |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
