@@ -57,7 +57,7 @@ group
 
 ## Appearance and states
 
-Each option is `◉` (selected) or `○` followed by one cell and its label. The selected glyph is the accent color. The focused option is drawn with the focus ring glyph and a bold label, unless it is disabled. A disabled option, or every option in a disabled group, is dimmed and loses focus. An explicit `style` replaces all colors.
+Each option is `◉` (selected) or `○` followed by one cell and its label. The selected glyph is the accent color. The focused option is drawn with the focus ring glyph and a bold label, unless it is disabled. A disabled option, or every option in a disabled group, is dimmed and loses focus. An explicit `style` is used for every option as given. It replaces the theme colors and also the dim and bold attributes, so the focused and disabled looks do not apply.
 
 ## Layout
 
@@ -65,7 +65,7 @@ One option per row (`Vertical`) with `gap` blank rows between, or side by side (
 
 ## Input and state
 
-`RadioState` keeps the selected and focused option. Call `sync` with the group each frame. The arrow keys move focus to the next enabled option, wrap around the ends and select it; from nothing focused, Up starts at the last option. Space selects the focused option without moving. With one enabled option the arrows stay on it, and with none they do nothing. A click on an option's glyph, the blank cell or the label chooses it; a click beside it or on a gap row chooses nothing.
+`RadioState` keeps the selected and focused option. Call `sync` with the group each frame. The arrow keys move focus to the next enabled option, wrap around the ends and select it; from nothing focused, Up starts at the last option. Space selects the focused option without moving. With one enabled option the arrows stay on it, and with none they do nothing. A disabled group counts as having no enabled option for `RadioState` (after `sync`). `RadioState` handles key events only. For the pointer, the application hit-tests a click against `option_areas` and calls `select` on the option it lands in; the click tests below do this in a test application. A click on an option's glyph, the blank cell or the label chooses it, and a click beside it or on a gap row chooses nothing.
 
 | Method | Effect |
 |---|---|
@@ -74,7 +74,7 @@ One option per row (`Vertical`) with `gap` blank rows between, or side by side (
 | `selected` | The selected option. |
 | `focused` | The focused option. |
 | `select` | Selects and focuses an index when it is an enabled option. |
-| `step` | On the group: the option after (or before) one, wrapping around and skipping disabled options; `None` when none can be chosen. |
+| `step` | On the group: the option after (or before) one, wrapping around and skipping options listed in `disabled_options`; `None` when none can be chosen that way. It does not see a group-level `Disabled` state; `is_enabled` and `RadioState::sync` do. |
 | `option_areas` | Where each option sits when rendered into an area, as `(index, rect)` pairs, for hit testing. A rect covers the glyph, one blank cell and the label. |
 
 ## Named control and agent
@@ -95,7 +95,7 @@ The group has no role of its own. Register each option as a `NamedControl` with 
 | Colors | Follow selection, focus and the theme. | `lunatui-widgets/tests/radio_group.rs::colors_follow_selection_focus_and_the_theme` |
 | Focused and selected | Shows the focus ring. | `lunatui-widgets/tests/radio_group.rs::a_focused_selected_option_shows_the_focus_ring` |
 | Disabled options and groups | Dimmed and lose focus. | `lunatui-widgets/tests/radio_group.rs::disabled_options_and_groups_are_dimmed_and_lose_focus` |
-| Explicit `style` | Replaces the theme colors. | `lunatui-widgets/tests/radio_group.rs::an_explicit_style_replaces_the_theme_colors` |
+| Explicit `style` | Replaces the theme colors and the state's dim and bold attributes. | `lunatui-widgets/tests/radio_group.rs::an_explicit_style_replaces_the_theme_colors` |
 | Outside the area | Nothing is drawn. | `lunatui-widgets/tests/radio_group.rs::nothing_is_drawn_outside_the_area` |
 | Empty area | Draws nothing. | `lunatui-widgets/tests/radio_group.rs::empty_areas_draw_nothing` |
 | `measure` | The bounding box of the options. | `lunatui-widgets/tests/radio_group.rs::measure_is_the_bounding_box_of_the_options` |

@@ -50,7 +50,7 @@ let cells = radio.option_areas(Rect::new(0, 0, 20, 3));
 | `gap` | `0` | Blank rows or cells between options. |
 | `state` | `WidgetState::Normal` | The state of the whole group; a disabled group dims every option. |
 | `on` | `Role::Background` | The surface the group sits on. |
-| `step` | | The next enabled option after one, wrapping around. |
+| `step` | | The next option after one, wrapping around and skipping options in `disabled_options`; it does not see a group-level `Disabled` state. |
 | `option_areas` | | The cells each option covers in an area, for hit testing. |
 
 ## Appearance and states

@@ -48,7 +48,7 @@ dark = !dark;
 
 ## Appearance and states
 
-The track is `━` in the accent color when on and `─` in dimmed text color when off. The knob `●` is the ok color when on and the text color when off. Focused, the knob is drawn in the focus ring color and bold and the label is bold. Disabled dims everything. An explicit `style` replaces all colors.
+The track is `━` in the accent color when on and `─` in dimmed text color when off. The knob `●` is the ok color when on and the text color when off. Focused, the knob is drawn in the focus ring color and bold and the label is bold. Disabled dims everything. An explicit `style` is used for the whole switch and its label as given. It replaces the theme colors and also the dim and bold attributes, so the focused and disabled looks do not apply.
 
 ## Layout
 
@@ -79,7 +79,7 @@ The switch is drawn at the top left of the area on one row: the track, one blank
 | `hit_area` | Covers the switch and its label. | `lunatui-widgets/tests/toggle.rs::the_hit_area_covers_the_switch_and_its_label` |
 | Colors | Follow the state and the theme. | `lunatui-widgets/tests/toggle.rs::colors_follow_the_state_and_the_theme` |
 | Disabled | Dimmed everywhere. | `lunatui-widgets/tests/toggle.rs::a_disabled_switch_is_dimmed_everywhere` |
-| Explicit `style` | Replaces the theme colors. | `lunatui-widgets/tests/toggle.rs::an_explicit_style_replaces_the_theme_colors` |
+| Explicit `style` | Replaces the theme colors and the state's dim and bold attributes. | `lunatui-widgets/tests/toggle.rs::an_explicit_style_replaces_the_theme_colors` |
 | Agent toggles it | The application flips its `bool`; the control reports `checked`. | `no test yet` |
 
 ## Related

@@ -56,7 +56,7 @@ volume = slider.nudge(volume, 1);
 
 ## Appearance and states
 
-The filled part of the track is `━` in the accent color, running from the minimum to the value, or between the two ends of a range. An end can sit on a half cell: `╸` or `╺`. The empty part is `─` in dimmed `text.primary`. The label and value text are `text.primary`. Focused, the knob is the `focus.ring` color and the label and knob are bold; disabled, the label, fill and knob are dimmed. An explicit `style` replaces all of these colors.
+The filled part of the track is `━` in the accent color, running from the minimum to the value, or between the two ends of a range. An end can sit on a half cell: `╸` or `╺`. The empty part is `─` in dimmed `text.primary`. The label and value text are `text.primary`. Focused, the knob is the `focus.ring` color and the label and knob are bold; disabled, the label, fill and knob are dimmed. An explicit `style` replaces all of these colors and the dim and bold attributes.
 
 ## Layout
 
