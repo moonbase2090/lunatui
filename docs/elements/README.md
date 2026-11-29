@@ -45,6 +45,9 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `List`, `ListState` | [list.md](list.md) | `lunatui-widgets` | `ListItem` per row | `focus`, `select`, `activate` |
 | `Table`, `TableState` | [table.md](table.md) | `lunatui-widgets` | `ListItem` per row, `Button` per header | `select`, `activate` |
 | `DataTable` (canonical table) | [data-table.md](data-table.md) | `lunatui-data-table` | `ListItem` per row, `Button` per header | `select`, `activate` |
+| `Toast`, `ToastStack` | [toast.md](toast.md) | `lunatui-widgets` | none | none |
+| `NotificationCenter`, `NotificationLog` | [notification-center.md](notification-center.md) | `lunatui-widgets` | none | none |
+| `StatusBar` | [status-bar.md](status-bar.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
