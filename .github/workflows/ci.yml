@@ -130,6 +130,14 @@ jobs:
       - run: ./scripts/check-gallery-real-output.sh
       - run: ./scripts/trim-cast-selftest.sh
 
+  element-docs:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/check-element-docs.py
+      - run: python3 scripts/check-element-docs.py --self-test
+
   web-sandbox:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
