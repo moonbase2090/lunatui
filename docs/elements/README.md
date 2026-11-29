@@ -28,6 +28,13 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `FilePicker` | [`file-picker.md`](file-picker.md) | `lunatui-widgets` | none | none |
 | `CommandPalette` | [`command-palette.md`](command-palette.md) | `lunatui-widgets` | none | none |
 | `KeyHintBar` | [`key-hint-bar.md`](key-hint-bar.md) | `lunatui-widgets` | `Button` per hint | `focus`, `activate` |
+| `Dialog` (canonical) | [dialog.md](dialog.md) | `lunatui-widgets` | none | none |
+| `Dialog` (compatibility) | [ui-dialog.md](ui-dialog.md) | `lunatui-dialog` | none | none |
+| `AlertDialog` | [alert-dialog.md](alert-dialog.md) | `lunatui-dialog` | none | none |
+| `Popup` | [popup.md](popup.md) | `lunatui-widgets` | none | none |
+| `Popover` | [popover.md](popover.md) | `lunatui-widgets` | none | none |
+| `Tooltip` | [tooltip.md](tooltip.md) | `lunatui-widgets` | none | none |
+| `Overlay` | [overlay.md](overlay.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
