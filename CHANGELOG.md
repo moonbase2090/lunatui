@@ -8,6 +8,8 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+## [0.1.47] - 2026-11-29
+
 ### Added
 
 - An element documentation standard in `docs/elements`, with page templates, a checker (`scripts/check-element-docs.py`) and pilot pages for `Button` (both crates), `TextInput` and `Tabs`.

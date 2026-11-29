@@ -13,7 +13,7 @@ A centred command palette: a query field over the commands that match it, drawn 
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the query, its caret and the selected position |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 

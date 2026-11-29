@@ -13,7 +13,7 @@ A horizontal strip of tab titles with one selected, in a plain one-row form or a
 | Role | `AccessibilityRole::Tab`, one control per visible tab when registered |
 | Agent actions | `focus`, `select` |
 | State | `TabsState` for the keyboard, `TabsDrag` for pointer reordering |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 
