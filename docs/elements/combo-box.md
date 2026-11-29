@@ -45,13 +45,13 @@ ComboBox::new(text.as_str(), caret, &options)
 | `open` | `false` | Whether the list of matching options is drawn below the field. |
 | `active` | none | The highlighted row, as a position in `matches`. |
 | `max_rows` | `6` | The most rows the list may take, at least one. |
-| `state` | `WidgetState::Normal` | Focused draws the caret and the active row in the accent color; disabled dims everything. |
+| `state` | `WidgetState::Normal` | Focused draws the caret and the arrow in the accent color; disabled dims the field and the list rows, but not the active row. |
 | `with_matches` | filter on every draw | Uses the result of `SearchBox::filter` for this text and these options instead of filtering on every draw and hit test. The application keeps it in step with the text. |
 | `matches` | | The options that match the text, in order, with the ranges to highlight. |
 
 ## Appearance and states
 
-The field is `surface.1` with the text in `text.primary`, or the placeholder dimmed while empty, and a chevron (` ▾ ` closed, ` ▴ ` open) in `accent` on the right. The chevron is dimmed unless focused and bold when focused. Focused, an inverted cell shows the caret. The list shows each matching option with the matched part highlighted, the active row in the accent color, and `No matches` when nothing fits. Disabled dims the field and the list.
+The field is `surface.1` with the text in `text.primary`, or the placeholder dimmed while empty, and a chevron (` ▾ ` closed, ` ▴ ` open) in `accent` on the right. The chevron is dimmed unless focused and bold when focused. Focused, an inverted cell shows the caret. The list shows each matching option with the matched part highlighted, the active row in the accent color, and `No matches` when nothing fits. Disabled dims the field and the list rows. The active row keeps its accent fill and is not dimmed.
 
 ## Layout
 
@@ -78,7 +78,7 @@ The field is one row. The list takes at most `max_rows` rows and no more than th
 | Closed box | Draws only the field and a down arrow. | `lunatui-widgets/tests/combo_box.rs::a_closed_box_draws_only_the_field_and_a_down_arrow` |
 | Open box | Lists the options that match the text. | `lunatui-widgets/tests/combo_box.rs::an_open_box_lists_the_options_that_match` |
 | Matched text | Highlighted in the list. | `lunatui-widgets/tests/combo_box.rs::matched_text_is_highlighted_in_the_list` |
-| Active row | Filled with the accent color. | `lunatui-widgets/tests/combo_box.rs::the_active_row_is_filled_with_the_accent_color` |
+| Active row | Filled with the accent color, whatever the state. | `lunatui-widgets/tests/combo_box.rs::the_active_row_is_filled_with_the_accent_color` |
 | Active position past the matches | Highlights nothing. | `lunatui-widgets/tests/combo_box.rs::an_active_position_past_the_matches_highlights_nothing` |
 | Long list | Scrolls to keep the active row in view. | `lunatui-widgets/tests/combo_box.rs::the_list_scrolls_to_keep_the_active_row_in_view` |
 | Area shorter than the list | The list is cut to the area height. | `lunatui-widgets/tests/combo_box.rs::the_list_is_cut_to_the_area_height` |
@@ -91,7 +91,8 @@ The field is one row. The list takes at most `max_rows` rows and no more than th
 | Caret beyond the field | Not drawn. | `lunatui-widgets/tests/combo_box.rs::a_caret_beyond_the_field_is_not_drawn` |
 | Long text | Clipped before the arrow. | `lunatui-widgets/tests/combo_box.rs::long_text_is_clipped_before_the_arrow` |
 | Under eight columns | The arrow is dropped. | `lunatui-widgets/tests/combo_box.rs::narrow_rows_drop_the_arrow` |
-| Disabled | Dims the field and the list. | `lunatui-widgets/tests/combo_box.rs::disabled_dims_the_field_and_the_list` |
+| Disabled | Dims the field and the list rows; the test covers a list with no active row. | `lunatui-widgets/tests/combo_box.rs::disabled_dims_the_field_and_the_list` |
+| Disabled with an active row | The active row keeps its accent fill and is not dimmed. | `no test yet` |
 | `field_area` and `list_area` | They split the box. | `lunatui-widgets/tests/combo_box.rs::the_areas_split_the_box` |
 | `option_at` | Maps cells to matches. | `lunatui-widgets/tests/combo_box.rs::option_at_maps_cells_to_matches` |
 | `option_at` on a scrolled list | Accounts for scrolling. | `lunatui-widgets/tests/combo_box.rs::option_at_accounts_for_scrolling` |
