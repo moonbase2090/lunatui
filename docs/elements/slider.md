@@ -13,7 +13,7 @@ A one-row slider for a single value or a range: `━━━━╸─────�
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Slider` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps an `f64` (or two, for a range) |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 

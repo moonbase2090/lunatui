@@ -13,7 +13,7 @@ A group of options of which at most one is selected, drawn `â—‰ Selected` and `â
 | Role | none for the group; each option is a `RadioButton` control |
 | Agent actions | `focus`, `select` per option |
 | State | `RadioState` |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 

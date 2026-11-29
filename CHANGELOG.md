@@ -8,6 +8,8 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+## [0.1.48] - 2026-11-29
+
 ### Added
 
 - Element pages in `docs/elements` for `Breadcrumbs`, `List`, `Table` and `DataTable`, with `DataTable` marked as the canonical table for applications.

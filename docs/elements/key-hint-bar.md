@@ -13,7 +13,7 @@ A one-line summary of the commands available in the active keymap: `[chord] Titl
 | Role | `AccessibilityRole::Button` for each hint drawn in full, when controls are registered |
 | Agent actions | `focus`, `activate` |
 | State | none |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 

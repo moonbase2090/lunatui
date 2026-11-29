@@ -13,7 +13,7 @@ A path of clickable segments on one row, such as `Home › Projects › lunatui 
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the path and the hovered segment |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 
