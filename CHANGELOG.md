@@ -13,6 +13,7 @@ Every PR adds its entry under **Unreleased**.
 - An element documentation standard in `docs/elements`, with page templates, a checker (`scripts/check-element-docs.py`) and pilot pages for `Button` (both crates), `TextInput` and `Tabs`.
 - Element pages in `docs/elements` for `NumberInput`, `Slider`, `SearchBox`, `Select` and `ComboBox`.
 - Element pages in `docs/elements` for `Checkbox`, `Switch`, `Radio`, `RadioGroup` and `Toggle`.
+- Element pages in `docs/elements` for `TagInput`, `DatePicker` and the monthly calendar.
 
 ### Fixed
 
