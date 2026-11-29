@@ -256,6 +256,10 @@ impl Widget for Switch<'_> {
         Some(self.label)
     }
 
+    fn control_checked(&self) -> Option<bool> {
+        Some(self.on)
+    }
+
     fn control_disabled(&self) -> bool {
         matches!(self.state, WidgetState::Disabled)
     }
