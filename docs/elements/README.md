@@ -18,6 +18,9 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Radio` | [`radio.md`](radio.md) | `lunatui-choice` | `RadioButton` per option | `focus`, `select` |
 | `RadioGroup` | [`radio-group.md`](radio-group.md) | `lunatui-widgets` | `RadioButton` per option | `focus`, `select` |
 | `Toggle` | [`toggle.md`](toggle.md) | `lunatui-widgets` | `Checkbox` | `focus`, `toggle` |
+| `TagInput` | [`tag-input.md`](tag-input.md) | `lunatui-widgets` | `TagInput` | `focus`, `set_value`, `activate` |
+| `DatePicker` | [`date-picker.md`](date-picker.md) | `lunatui-widgets` | `Calendar` | `focus`, `set_value` |
+| `Monthly`, `Date` | [`calendar.md`](calendar.md) | `lunatui-widgets` | `Calendar` | `focus`, `set_value` |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
