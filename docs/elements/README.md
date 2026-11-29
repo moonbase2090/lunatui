@@ -22,6 +22,8 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `DatePicker` | [`date-picker.md`](date-picker.md) | `lunatui-widgets` | `Calendar` | `focus`, `set_value` |
 | `Monthly`, `Date` | [`calendar.md`](calendar.md) | `lunatui-widgets` | `Calendar` | `focus`, `set_value` |
 | `TextArea` | [`text-area.md`](text-area.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
+| `ColorPicker` | [`color-picker.md`](color-picker.md) | `lunatui-widgets` | none | none |
+| `FilePicker` | [`file-picker.md`](file-picker.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
