@@ -14,6 +14,7 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `NumberInput`, `Slider`, `SearchBox`, `Select` and `ComboBox`.
 - Element pages in `docs/elements` for `Checkbox`, `Switch`, `Radio`, `RadioGroup` and `Toggle`.
 - Element pages in `docs/elements` for `TagInput`, `DatePicker` and the monthly calendar.
+- An element page in `docs/elements` for `TextArea`.
 
 ### Fixed
 
