@@ -102,7 +102,7 @@ Pasting arrives as bracketed paste events: one undoable edit with newlines norma
 
 ## Named control and agent
 
-`TextArea` reports its text as the control's value, but not a role: wrap it in a `NamedControl` with the role `TextInput` and a name, or put it in a `Field`. The role takes `focus` and `set_value`. `TextArea` implements `Act`: an agent's `set_value` replaces the whole document as `set_text` would, with line endings normalized to `\n`, the cursor kept on a character boundary, and selection and edit history dropped. The same text again is `Outcome::Handled` and keeps the history; any other action is `Outcome::Ignored`. Mark the control `secret` to keep the text out of the snapshot. See [named controls](../named-controls.md).
+`TextArea` reports its text as the control's value, but not a role: wrap it in a `NamedControl` with the role `TextInput` and a name, or put it in a `Field`. The role takes `focus` and `set_value`. `TextArea` implements `Act`: an agent's `set_value` replaces the whole document as `set_text` would, with line endings normalized to `\n`, the cursor kept on a character boundary, and selection and edit history dropped. A different value is `Outcome::Changed`. The same text again is `Outcome::Handled` and keeps the history. An action other than `set_value` is `Outcome::Ignored`. Mark the control `secret` to keep the text out of the snapshot. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -139,6 +139,9 @@ Pasting arrives as bracketed paste events: one undoable edit with newlines norma
 | Toggle or select | The text area takes neither; the state ignores them. | `lunatui-widgets/tests/agent_text_area.rs::a_text_area_takes_no_toggle_or_select_and_the_state_ignores_them` |
 | Secret text area | Keeps its text out of the snapshot but still takes a value. | `lunatui-widgets/tests/agent_text_area.rs::a_secret_text_area_keeps_its_text_out_of_the_snapshot_but_still_takes_a_value` |
 | Registering the control | Does not change what is drawn. | `lunatui-widgets/tests/agent_text_area.rs::registering_the_text_area_does_not_change_what_is_drawn` |
+| Vim Normal-mode keys `h`, `j`, `k`, `l`, `a`, `/`, `n`, `x`, `u` and Ctrl+R | Behave as the Input table says. The tests cover Insert-mode text and Escape, not these bindings. | `no test yet` |
+| Undo history limits | At most 256 edits and one mebibyte; a change too large for it reports `DocumentChangedWithoutUndo`. | `no test yet` |
+| Search match and search bar colors | The current match is `text.strong` on the warn color; the bar shows `/` and the query in the accent color on the raised surface. | `no test yet` |
 
 ## Related
 
