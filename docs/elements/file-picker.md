@@ -52,7 +52,7 @@ FilePicker::new("/work/project", &entries)
 | `active` | none | The highlighted row, as an index into the entries. |
 | `marked` | none | The rows chosen so far, as indices into the entries, drawn with a check. |
 | `filter` | empty | The text of the filter the application applied to the listing. |
-| `state` | `WidgetState::Normal` | Focused draws a cursor in the filter and the active row in the accent color; disabled dims everything. |
+| `state` | `WidgetState::Normal` | Focused draws a cursor in the filter. The active row is filled with the accent color whatever the state. Disabled dims the rows; the active segment of the scroll thumb keeps the accent color. |
 | `FileEntry::directory` | | A folder with the given name. |
 | `FileEntry::file` | | A file with a name and a size in bytes. |
 | `modified` | empty | The modified time as the application wants it shown, such as `Oct 31 14:02`. |
@@ -62,7 +62,7 @@ FilePicker::new("/work/project", &entries)
 
 ## Appearance and states
 
-The path, the filter and a header come first, then one row per entry, then a count line (`1 item`, `N items`, with the number selected when rows are marked). Folders are drawn in the accent color and files plainly. The active row is filled with the accent. Marked rows get a check. Sizes are rounded into units (`B`, `KB`, `MB`, `GB`, `TB`). The filter text replaces the hint, and a focused picker adds a cursor in it. An empty folder says so. Disabled dims the rows.
+The path, the filter and a header come first, then one row per entry, then a count line (`1 item`, `N items`, with the number selected when rows are marked). Folders are drawn in the accent color and files plainly. The active row is filled with the accent. Marked rows get a check. Sizes are rounded into units (`B`, `KB`, `MB`, `GB`, `TB`). The filter text replaces the hint, and a focused picker adds a cursor in it. An empty folder says so. Disabled dims the rows, except that the active segment of the scroll thumb keeps the accent color.
 
 ## Layout
 
@@ -106,7 +106,7 @@ The picker uses three header rows and one footer row. Narrow areas drop the modi
 | Scrolling | The list scrolls to keep the active row in view and shows a thumb. | `lunatui-widgets/tests/file_picker.rs::the_list_scrolls_to_keep_the_active_row_in_view_and_shows_a_thumb` |
 | Scrolling | No thumb is drawn when every entry fits. | `lunatui-widgets/tests/file_picker.rs::no_thumb_is_drawn_when_every_entry_fits` |
 | Appearance | An empty folder says so. | `lunatui-widgets/tests/file_picker.rs::an_empty_folder_says_so` |
-| State | A disabled picker dims its rows. | `lunatui-widgets/tests/file_picker.rs::a_disabled_picker_dims_its_rows` |
+| State | A disabled picker dims its rows. The scroll thumb's active segment is not dimmed; no test asserts that. | `lunatui-widgets/tests/file_picker.rs::a_disabled_picker_dims_its_rows` |
 | Edge case | The active row past the last entry is ignored. | `lunatui-widgets/tests/file_picker.rs::the_active_row_past_the_last_entry_is_ignored` |
 | Layout | Too small areas draw nothing and do not panic. | `lunatui-widgets/tests/file_picker.rs::too_small_areas_draw_nothing_and_do_not_panic` |
 | Pointer | Hit testing maps rows to entries after scrolling. | `lunatui-widgets/tests/file_picker.rs::hit_testing_maps_rows_to_entries_after_scrolling` |

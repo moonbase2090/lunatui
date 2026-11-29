@@ -59,7 +59,7 @@ The square and the bar are drawn with `▀` half blocks, two color samples per c
 
 ## Layout
 
-The picker needs at least six columns and two rows; in less it draws what fits, and a narrow or short area leaves out the square and bar. A wide picker shows the value too. An empty or tiny area draws nothing. It measures at most its natural size. Drawing allocates nothing.
+The picker needs at least six columns and two rows; in less it draws what fits, and a narrow or short area leaves out the square and bar. A wide picker shows the value too. An area with no cells draws nothing. Any non-empty area draws at least the swatch and hex row, even a one-cell area, which gets a swatch cell; tiny areas do not panic. It measures at most its natural size. Drawing allocates nothing.
 
 ## Input and state
 
@@ -89,7 +89,7 @@ The application keeps a `ColorPickerState`. The color is held as hue in degrees,
 | `backspace` | Removes the last typed digit. Returns whether there was one. |
 | `cancel_hex` | Drops the typed digits and shows the color again. |
 | `commit_hex` | Applies the typed digits when they are three (`F80` for `FF8800`) or six. Returns whether a color was applied; otherwise the digits stay for more typing. |
-| `pointer` | Sets the part under a point from a click or drag in a picker drawn in an area, and focuses it. Returns whether the position was on the square or the hue bar. A position outside both is ignored. Dragging past an edge clamps to that edge, so call it with the position the drag began on to keep a drag in the square. |
+| `pointer` | Sets the part under a point from a click or drag in a picker drawn in an area. A point inside the square or the hue bar sets that part and focuses it, and returns true. A point in the hex row focuses the hex entry and returns false. A point anywhere else changes nothing and returns false. A point outside the square or bar does not clamp to its edge, so a drag that leaves the square stops updating it; call `pointer` again with a point inside. |
 
 ## Named control and agent
 
@@ -128,7 +128,7 @@ The application keeps a `ColorPickerState`. The color is held as hue in degrees,
 | Pointer | Clicking the hex row focuses the entry without changing the color. | `lunatui-widgets/tests/color_picker.rs::clicking_the_hex_row_focuses_the_entry_without_changing_the_color` |
 | Pointer | Clicks outside the picker change nothing. | `lunatui-widgets/tests/color_picker.rs::clicks_outside_the_picker_change_nothing` |
 | Pointer | Pointer positions follow the area origin. | `lunatui-widgets/tests/color_picker.rs::pointer_positions_follow_the_area_origin` |
-| Layout | Empty and tiny areas draw nothing and do not panic. | `lunatui-widgets/tests/color_picker.rs::empty_and_tiny_areas_draw_nothing_and_do_not_panic` |
+| Layout | A zero-sized area draws nothing; tiny areas do not panic. A one-cell area still draws a swatch cell, which the test does not assert. | `lunatui-widgets/tests/color_picker.rs::empty_and_tiny_areas_draw_nothing_and_do_not_panic` |
 | Layout | It measures at most its natural size. | `lunatui-widgets/tests/color_picker.rs::it_measures_at_most_its_natural_size` |
 | Color model | Hsv is clamped and the hue wraps. | `lunatui-widgets/tests/color_picker.rs::hsv_is_clamped_and_the_hue_wraps` |
 | Color model | A hue just below zero wraps to zero not 360. | `lunatui-widgets/tests/color_picker.rs::a_hue_just_below_zero_wraps_to_zero_not_360` |
