@@ -65,7 +65,7 @@ log.mark_read(id);
 
 ## Appearance and states
 
-The header is a bold bar on `surface.1` with the title `Notifications` and, on the right, the unread count in the accent color followed by `unread`, or `All read` dimmed. The count is dropped when it does not fit. Each row shows a mark (`●` while unread, `○` once read) in the kind's color, the time label dimmed, the message, and a dimmed `×` to dismiss it. Unread messages are bold and read ones dim. The selected row is filled with the accent across its width. An empty log says `No notifications`. A disabled center dims everything.
+The header is a bold bar on `surface.1` with the title `Notifications` and, on the right, the unread count in the accent color followed by `unread`, or `All read` dimmed. The count is dropped when it does not fit. Each row shows a mark (`●` while unread, `○` once read) in the kind's color, the time label dimmed, the message, and a dimmed `×` to dismiss it. Unread messages are bold and read ones dim. The selected row is `surface.0` text on an accent fill across its width, and that styling replaces the kind color of its mark, so the mark shows no kind color there. An empty log says `No notifications`. A disabled center dims the header, the rows' text and the marks, but not the selected row's accent fill.
 
 ## Layout
 
@@ -107,6 +107,7 @@ The application owns the log and the selected position and handles keys: moving 
 | Log | A log holds at least one entry. | `lunatui-widgets/tests/notification_center.rs::a_log_holds_at_least_one_entry` |
 | Pointer | Dismiss clear and read marks report what they found. | `lunatui-widgets/tests/notification_center.rs::dismiss_clear_and_read_marks_report_what_they_found` |
 | Layout | A header only area leaves the rows below alone. | `lunatui-widgets/tests/notification_center.rs::a_header_only_area_leaves_the_rows_below_alone` |
+| Disabled with a selected row | The accent fill of the selected row is not dimmed. | `no test yet` |
 | Agent reads or dismisses an entry | No role or action exists for it. | `no test yet` |
 
 ## Related
