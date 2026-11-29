@@ -8,6 +8,12 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Changed
+
+- Graphite text (the `graphite-text` feature) now reads the bundled fonts with `skrifa` and draws glyphs with `ab_glyph_rasterizer`, replacing `fontdue` and the unmaintained `ttf-parser` it pulled in (RUSTSEC-2026-0192). `cargo deny` no longer ignores that advisory. Line metrics, glyph choice and text widths are unchanged; glyph edges on curves can differ by a few coverage levels. `BundledText::load` now takes under a millisecond.
+
+## [0.1.47] - 2026-11-29
+
 ### Added
 
 - An element documentation standard in `docs/elements`, with page templates, a checker (`scripts/check-element-docs.py`) and pilot pages for `Button` (both crates), `TextInput` and `Tabs`.
@@ -21,7 +27,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Changed
 
-- Graphite text (the `graphite-text` feature) now reads the bundled fonts with `skrifa` and draws glyphs with `ab_glyph_rasterizer`, replacing `fontdue` and the unmaintained `ttf-parser` it pulled in (RUSTSEC-2026-0192). `cargo deny` no longer ignores that advisory. Line metrics, glyph choice and text widths are unchanged; glyph edges on curves can differ by a few coverage levels. `BundledText::load` now takes under a millisecond.
+- The website gallery describes each recording in words and keeps the activity monitor readable on narrow screens.
 
 ### Fixed
 

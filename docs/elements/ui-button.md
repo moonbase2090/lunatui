@@ -13,7 +13,7 @@ A one-row clickable label in five variants and three sizes, and a toggle that st
 | Role | `AccessibilityRole::Button` for `Button`, `AccessibilityRole::Checkbox` for `Toggle` |
 | Agent actions | `focus`, `activate` for `Button`; `focus`, `toggle` for `Toggle` |
 | State | `ButtonState` (re-exported from `lunatui-widgets`) |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 

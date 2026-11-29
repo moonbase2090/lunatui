@@ -13,7 +13,7 @@ A three-cell track with a knob at the on or off end, followed by a label.
 | Role | `AccessibilityRole::Checkbox` |
 | Agent actions | `focus`, `toggle` |
 | State | none for the switch; the application keeps a `bool` and a `ButtonState` |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 

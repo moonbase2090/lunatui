@@ -13,7 +13,7 @@ A month grid for choosing a date or a range of dates, with previous and next mon
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Calendar` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps the cursor `Date`, the selection and the bounds |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 
