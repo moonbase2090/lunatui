@@ -60,7 +60,7 @@ The application owns the query and the caret and handles keys. These functions a
 
 | Method | Effect |
 |---|---|
-| `filter` | The items that match, in order, with the ranges to highlight. The query is split on whitespace and an item matches when it contains every term. A term ignores ASCII case unless it has an uppercase letter. An empty query matches every item. |
+| `filter` | A `SearchMatch` record for each item that matches, in order: the item's index in the slice and the byte ranges to highlight. The query is split on whitespace and an item matches when it contains every term. A term ignores ASCII case unless it has an uppercase letter. An empty query matches every item. |
 | `step` | The match after (or before) the current one out of the total, wrapping around. From `None`, forward gives the first and backward the last; `None` when there are no matches. |
 | `put_highlighted` | Draws text with the byte ranges in the hit style, cut to a width. The ranges are those of a `SearchMatch`. |
 | `clear_area` | The cells of the clear button, empty while the query is empty or the row is narrower than twelve columns. |

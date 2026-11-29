@@ -47,7 +47,7 @@ ComboBox::new(text.as_str(), caret, &options)
 | `max_rows` | `6` | The most rows the list may take, at least one. |
 | `state` | `WidgetState::Normal` | Focused draws the caret and the arrow in the accent color; disabled dims the field and the list rows, but not the active row. |
 | `with_matches` | filter on every draw | Uses the result of `SearchBox::filter` for this text and these options instead of filtering on every draw and hit test. The application keeps it in step with the text. |
-| `matches` | | The options that match the text, in order, with the ranges to highlight. |
+| `matches` | | A `SearchMatch` record for each option that matches the text, in order: the option's index and the byte ranges to highlight. Map each record's index back to the options. |
 
 ## Appearance and states
 
