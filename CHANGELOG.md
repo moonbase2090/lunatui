@@ -12,6 +12,10 @@ Every PR adds its entry under **Unreleased**.
 
 - Element pages in `docs/elements` for `Breadcrumbs`, `List`, `Table` and `DataTable`, with `DataTable` marked as the canonical table for applications.
 
+### Changed
+
+- Graphite text (the `graphite-text` feature) now reads the bundled fonts with `skrifa` and draws glyphs with `ab_glyph_rasterizer`, replacing `fontdue` and the unmaintained `ttf-parser` it pulled in (RUSTSEC-2026-0192). `cargo deny` no longer ignores that advisory. Line metrics, glyph choice and text widths are unchanged; glyph edges on curves can differ by a few coverage levels. `BundledText::load` now takes under a millisecond.
+
 ## [0.1.47] - 2026-11-29
 
 ### Added
