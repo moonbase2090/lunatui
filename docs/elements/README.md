@@ -24,6 +24,8 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `TextArea` | [`text-area.md`](text-area.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
 | `ColorPicker` | [`color-picker.md`](color-picker.md) | `lunatui-widgets` | none | none |
 | `FilePicker` | [`file-picker.md`](file-picker.md) | `lunatui-widgets` | none | none |
+| `CommandPalette` | [`command-palette.md`](command-palette.md) | `lunatui-widgets` | none | none |
+| `KeyHintBar` | [`key-hint-bar.md`](key-hint-bar.md) | `lunatui-widgets` | `Button` per hint | `focus`, `activate` |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 

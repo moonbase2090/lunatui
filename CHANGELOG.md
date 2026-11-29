@@ -16,6 +16,7 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `TagInput`, `DatePicker` and the monthly calendar.
 - An element page in `docs/elements` for `TextArea`.
 - Element pages in `docs/elements` for `ColorPicker` and `FilePicker`.
+- Element pages in `docs/elements` for `CommandPalette` and `KeyHintBar`.
 
 ### Fixed
 
