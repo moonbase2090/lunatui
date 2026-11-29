@@ -8,7 +8,7 @@ A progress bar for a known share done, stacked colored segments, or work of unkn
 |---|---|
 | Type | `lunatui_widgets::ProgressBar`, `lunatui_widgets::ProgressTone` |
 | Crate | `lunatui-widgets` |
-| Feature | `progress` (part of `all-widgets`, not a default feature); native bands need `pixel-progress`, a default feature |
+| Feature | `progress`, which is on by default because the default feature `pixel-progress` enables it, and is part of `all-widgets`; native bands need `pixel-progress` |
 | Source | `lunatui-widgets/src/progress_bar.rs` |
 | Role | none |
 | Agent actions | none |
