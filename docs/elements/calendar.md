@@ -57,7 +57,7 @@ month.render(Rect::new(0, 0, month.width(), month.height()), &mut cx);
 
 ## Appearance and states
 
-Without `state`, the widget follows ratatui: explicit styles only, and a blank cell for days outside the month unless `show_surrounding` is set. Calling `state` paints headers and dates from theme tokens where no explicit style is given: the month title uses the accent, the selected day uses the accent (normal) or the focus ring and bold (focused), surrounding days are dimmed, and a disabled calendar is dimmed. `DateStyle` supplies per-date styles: the last matching sample wins, and a sample list also says whether a date has an event.
+Without `state`, the widget follows ratatui: explicit styles only, and a blank cell for days outside the month unless `show_surrounding` is set. Calling `state` paints headers and dates from theme tokens only where no explicit style is given. `default_style` and the surrounding-day style from `show_surrounding` are explicit, so they are used as given and the state does not dim or recolor those cells. Where tokens apply: the month title uses the accent, the selected day uses the accent (normal) or the focus ring and bold (focused), surrounding days are dimmed, and a disabled calendar is dimmed. `DateStyle` supplies per-date styles: the last matching sample wins, and a sample list also says whether a date has an event.
 
 ## Layout
 

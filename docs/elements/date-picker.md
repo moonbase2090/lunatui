@@ -54,11 +54,11 @@ cursor = picker.clamped(DatePicker::shift_months(cursor, -1));
 
 ## Appearance and states
 
-The header shows the month with previous and next arrows in the accent color; the arrows dim when the bounds stop navigation. A weekday row follows, then the days in cells three columns wide. A single chosen date or the two ends of a range are `surface.0` text on an `accent` fill; days between them sit on a `surface.1` band. Today is `accent` on `surface.0`. Days outside the bounds are dimmed. Focused, the cursor day is underlined. Disabled dims everything and shows no cursor.
+The header shows the month with previous and next arrows in the accent color; the arrows dim when the bounds stop navigation. A weekday row follows, then the days in cells three columns wide. A single chosen date or the two ends of a range are `surface.0` text on an `accent` fill; days between them sit on a `surface.1` band. Today is `accent` on `surface.0`, except that a day strictly inside a chosen range keeps the band, and a range end keeps its fill, even when it is today. The order is: range end, then inside the range, then today, then a plain day. Days outside the bounds are dimmed. Focused, the cursor day is underlined. Disabled dims everything and shows no cursor.
 
 ## Layout
 
-The picker is always 21 columns by 8 rows, so the layout does not jump between months; a month that needs six rows fills them. A narrow or short area clips instead of overflowing, and an empty area draws nothing. `measure` returns the fixed size.
+The picker is always 21 columns by 8 rows, so the layout does not jump between months; a month that needs six rows fills them. A narrow or short area clips instead of overflowing, and an empty area draws nothing. `measure` returns the fixed size clamped to the available space, so an area smaller than 21 by 8 gets less.
 
 ## Input and state
 

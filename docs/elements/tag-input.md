@@ -54,7 +54,7 @@ Each chip is the label between padding with a `×`, on `surface.1`; the selected
 
 ## Layout
 
-Chips flow left to right and wrap to the next row; the field follows the last chip on its row, or starts its own row when fewer than eight columns remain. A chip wider than the area is clipped and keeps its cross. When the chips need more rows than the area has, the last rows are shown so the field stays in view. `rows` reports the rows needed for a width, and `measure` reports it for the area.
+Chips flow left to right and wrap to the next row; the field follows the last chip on its row, or starts its own row when fewer than eight columns remain. A chip wider than the area is clipped; its cross is kept while the clipped cell is at least four columns wide and dropped below that. When the chips need more rows than the area has, the last rows are shown so the field stays in view. `rows` reports the rows needed for a width, and `measure` reports it for the area.
 
 ## Input and state
 
@@ -71,7 +71,7 @@ The application owns the tags, the text, the caret and which chip is selected, a
 
 ## Named control and agent
 
-`TagInput` has no role of its own. Wrap it in a `NamedControl` with the role `TagInput`. The role takes `focus`, `set_value` and `activate`. An application that lets an agent drive the field keeps a `TagState` and applies requests with `Act`: `set_value` replaces the typed text, and `activate` commits it as a tag, the way Enter does. A duplicate or empty text is dropped, and `activate` with nothing to commit is `Outcome::Handled`. See [named controls](../named-controls.md).
+`TagInput` has no role of its own. Wrap it in a `NamedControl` with the role `TagInput`. The role takes `focus`, `set_value` and `activate`. An application that lets an agent drive the field keeps a `TagState` and applies requests with `Act`: `set_value` replaces the typed text, and `activate` commits it as a tag, the way Enter does. A duplicate or empty text is dropped. `activate` with an empty text buffer is `Outcome::Handled`; whitespace-only text is not empty before it is trimmed, so it is cleared and the outcome is `Outcome::Changed`. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -91,7 +91,7 @@ The application owns the tags, the text, the caret and which chip is selected, a
 | Disabled | Dims chips and the field. | `lunatui-widgets/tests/tag_input.rs::a_disabled_input_dims_chips_and_the_field` |
 | `rows` and `measure` | Report what the chips need. | `lunatui-widgets/tests/tag_input.rs::rows_and_measure_report_what_the_chips_need` |
 | `tag_at` and `remove_at` | Find chips and their crosses. | `lunatui-widgets/tests/tag_input.rs::tag_at_and_remove_at_find_chips_and_their_crosses` |
-| Clipped chip | Keeps its cross. | `lunatui-widgets/tests/tag_input.rs::a_clipped_chip_keeps_its_cross` |
+| Clipped chip | Keeps its cross while its cell is at least four columns wide; below that it has no cross. The test covers a six-column area. | `lunatui-widgets/tests/tag_input.rs::a_clipped_chip_keeps_its_cross` |
 | `field_area` | Is the rest of the last chip row. | `lunatui-widgets/tests/tag_input.rs::field_area_is_the_rest_of_the_last_chip_row` |
 | More rows than the area | Shows the last rows; hit testing follows. | `lunatui-widgets/tests/tag_input.rs::too_many_rows_show_the_last_ones_and_hit_testing_follows` |
 | Empty area | Draws nothing. | `lunatui-widgets/tests/tag_input.rs::an_empty_area_draws_nothing` |
