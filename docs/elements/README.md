@@ -41,6 +41,10 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Popover` | [popover.md](popover.md) | `lunatui-widgets` | none | none |
 | `Tooltip` | [tooltip.md](tooltip.md) | `lunatui-widgets` | none | none |
 | `Overlay` | [overlay.md](overlay.md) | `lunatui-widgets` | none | none |
+| `Breadcrumbs` | [breadcrumbs.md](breadcrumbs.md) | `lunatui-widgets` | none | none |
+| `List`, `ListState` | [list.md](list.md) | `lunatui-widgets` | `ListItem` per row | `focus`, `select`, `activate` |
+| `Table`, `TableState` | [table.md](table.md) | `lunatui-widgets` | `ListItem` per row, `Button` per header | `select`, `activate` |
+| `DataTable` (canonical table) | [data-table.md](data-table.md) | `lunatui-data-table` | `ListItem` per row, `Button` per header | `select`, `activate` |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
