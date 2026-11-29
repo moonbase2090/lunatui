@@ -12,6 +12,8 @@ mod fonts;
 #[cfg(feature = "symbol-font-fallback")]
 pub use fonts::{FontRun, HostFontMetrics, HostTextMetrics};
 #[cfg(feature = "graphite-text")]
+mod outline;
+#[cfg(feature = "graphite-text")]
 mod text;
 #[cfg(feature = "graphite-text")]
 pub(crate) use text::Glyph;

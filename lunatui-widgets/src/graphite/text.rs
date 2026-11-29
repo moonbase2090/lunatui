@@ -5,9 +5,9 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use fontdue::{Font, FontSettings, Metrics};
 use lunatui_fonts::{Family, Weight};
 
+use super::outline::{Font, Metrics};
 use super::{Face, TextMetrics};
 
 const CACHE_BYTES: usize = 4 * 1024 * 1024;
@@ -93,7 +93,7 @@ static IBM_PLEX_SANS: BundledText = BundledText::new(UiFont::IbmPlexSans);
 static NOTO_SANS: BundledText = BundledText::new(UiFont::NotoSans);
 static INTER_COMPACT: BundledText = BundledText::new(UiFont::InterCompact);
 
-type GlyphKey = (usize, u16, u32);
+type GlyphKey = (usize, u32, u32);
 
 struct GlyphCache {
     bytes: usize,
@@ -145,9 +145,10 @@ impl BundledText {
     /// Parses every font file this text can draw with that is not parsed yet, so later text
     /// draws without that cost.
     ///
-    /// Parsing the full set takes tens of milliseconds natively; [`UiFont::InterCompact`] takes a
-    /// few. A program on a per-call CPU budget can draw its first frames without this text and
-    /// call `load` in a later call.
+    /// Parsing reads only the tables that map characters and measure text; glyph outlines are read
+    /// when a glyph is first drawn. The full set parses in well under a millisecond natively. A
+    /// program on a per-call CPU budget can still draw its first frames without this text and call
+    /// `load` in a later call.
     pub fn load(&self) {
         for slot in 0..SLOTS {
             let _ = self.font(slot);
@@ -178,11 +179,11 @@ impl BundledText {
             return None;
         }
         let font = self.font(*chain(face).first()?)?;
-        let metrics = font.horizontal_line_metrics(px)?;
+        let (ascent, descent, line_gap) = font.line_metrics(px);
         Some(LineMetrics {
-            ascent: metrics.ascent,
-            descent: -metrics.descent,
-            line_gap: metrics.line_gap,
+            ascent,
+            descent: -descent,
+            line_gap,
         })
     }
 
@@ -208,7 +209,7 @@ impl BundledText {
             let key = (slot, index, px.to_bits());
             cache.with(
                 key,
-                || font.rasterize_indexed(index, px),
+                || font.rasterize(index, px),
                 |metrics, coverage| {
                     if metrics.width == 0 || metrics.height == 0 {
                         return;
@@ -234,7 +235,7 @@ impl BundledText {
         face: Face,
         px: f32,
         text: &str,
-        mut each: impl FnMut(usize, &'s Font, u16, f32),
+        mut each: impl FnMut(usize, &'s Font, u32, f32),
     ) -> f32 {
         let fonts = chain(face);
         let mut pen = 0.0;
@@ -246,15 +247,15 @@ impl BundledText {
                 continue;
             };
             each(slot, font, index, pen);
-            pen += font.metrics_indexed(index, px).advance_width;
+            pen += font.advance(index, px);
         }
         pen
     }
 
-    fn pick(&self, fonts: &[usize], character: char) -> Option<(usize, &Font, u16)> {
+    fn pick(&self, fonts: &[usize], character: char) -> Option<(usize, &Font, u32)> {
         let found = fonts.iter().find_map(|&slot| {
             let font = self.font(slot)?;
-            let index = font.lookup_glyph_index(character);
+            let index = font.glyph_index(character);
             (index != 0).then_some((slot, font, index))
         });
         found.or_else(|| {
@@ -267,7 +268,7 @@ impl BundledText {
         let file = self.file(slot)?;
         self.fonts
             .get(slot)?
-            .get_or_init(|| Font::from_bytes(file, FontSettings::default()).ok())
+            .get_or_init(|| Font::parse(file))
             .as_ref()
     }
 
@@ -368,9 +369,7 @@ fn round(value: f32) -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use fontdue::Metrics;
-
-    use super::{CACHE_BYTES, GlyphCache};
+    use super::{CACHE_BYTES, GlyphCache, Metrics};
 
     fn cache() -> GlyphCache {
         GlyphCache {

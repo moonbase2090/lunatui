@@ -311,10 +311,12 @@ fn compact_text_measures_every_character_it_keeps_like_the_full_fonts() -> Resul
         (Face::Mono, Family::JetBrainsMono, Weight::Regular),
     ];
     for (face, family, weight) in faces {
-        let font =
-            fontdue::Font::from_bytes(family.data(weight), fontdue::FontSettings::default())?;
+        let font = skrifa::FontRef::new(family.data(weight)).map_err(|_| "font")?;
+        let charmap = skrifa::MetadataProvider::charmap(&font);
         let mut kept = 0;
-        for character in compact_chars().filter(|c| font.lookup_glyph_index(*c) != 0) {
+        for character in
+            compact_chars().filter(|c| charmap.map(*c).is_some_and(|g| g.to_u32() != 0))
+        {
             let text = character.to_string();
             assert_eq!(
                 compact.width(face, 20.0, &text),
