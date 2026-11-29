@@ -52,7 +52,7 @@ The bar is one row: `measure` returns the available width and one row, and an em
 
 ## Named control and agent
 
-With `controls(ItemControls::new(first))` and a hit map attached, each hint drawn in full is a control with the role `Button`, named by the command's title, with the chord it shows as its `shortcut` (for example `Ctrl+S`) and the id `first + n` for the `n`th command that has a chord. A hint the row clips, and a command with no chord, are left out. An agent `activate`s a hint; the application takes the request with `Agent::take`, subtracts `first` from the id, maps it back to its command and runs it. Registering the controls does not change what is drawn. The shortcut is in the snapshot but not in the accessibility export. See [named controls](../named-controls.md).
+With `controls(ItemControls::new(first))` and a hit map attached, each hint drawn in full is a control with the role `Button`, named by the command's title, with the chord it shows as its `shortcut` (for example `Ctrl+S`) and the id `first + n` for the `n`th command that has a chord. A hint the row clips, and a command with no chord, are left out. An agent `activate`s a hint; the application takes the request with `Agent::take`, subtracts `first` from the id, maps it back to its command and runs it. Registering the controls does not change what is drawn. The shortcut is in the snapshot; it is not written to the accessibility export, which the tests here do not check. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -74,6 +74,8 @@ With `controls(ItemControls::new(first))` and a hit map attached, each hint draw
 | Agent activates a hint | The application runs that command. | `lunatui-widgets/tests/agent_hints.rs::an_agent_activates_a_hint_and_the_app_runs_that_command` |
 | Registering the hints | Does not change what is drawn. | `lunatui-widgets/tests/agent_hints.rs::registering_the_hints_does_not_change_what_is_drawn` |
 | Snapshot JSON | Carries the shortcut and the mnemonic. | `lunatui-widgets/tests/agent_hints.rs::the_snapshot_json_carries_the_shortcut_and_the_mnemonic` |
+| `focus` | The role takes `focus`; an agent can focus a hint. Only `activate` is exercised here. | `no test yet` |
+| Accessibility export | The shortcut is left out of it. | `no test yet` |
 
 ## Related
 

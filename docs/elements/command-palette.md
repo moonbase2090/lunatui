@@ -71,7 +71,7 @@ The panel is centred in the area and fits a small area; oversized hints and tiny
 |---|---|
 | `matches` | A `SearchMatch` record for each entry that matches the query, in entry order: the entry's index and the byte ranges to highlight. Run `matches()[selected].index` on Enter. |
 | `area` | The cells the panel covers inside an area. |
-| `layer` | The palette's layer for the application's layer stack: a modal layer over the panel. Esc closes it, a press outside it is dropped, and focus goes back to the opener. |
+| `layer` | The palette's layer for the application's layer stack: a modal layer over the panel. Esc closes it and a press outside it is dropped. When an opener is supplied, focus goes back to it on close; with `None`, no focus is returned. |
 | `entry_at` | The position among `matches` of the row drawn at a point inside an area. |
 | `SearchBox::step` | Moves the selection through the matches, wrapping around. |
 
@@ -109,6 +109,9 @@ The panel is centred in the area and fits a small area; oversized hints and tiny
 | Pointer | Rightmost list cell is clickable but the right border is not. | `lunatui-widgets/tests/command_palette.rs::rightmost_list_cell_is_clickable_but_the_right_border_is_not` |
 | Matching | Query and match count have a blank column between them. | `lunatui-widgets/tests/command_palette.rs::query_and_match_count_have_a_blank_column_between_them` |
 | Agent drives the palette | No role or action exists for it. | `no test yet` |
+| Prompt, query, placeholder and count styles | The prompt is accent and bold; the query is `text.primary` on `surface.1`; the placeholder and count are dimmed. | `no test yet` |
+| Default backdrop | A fade of 0.55 behind the panel. | `no test yet` |
+| `layer` | Esc closes the modal layer, a press outside is dropped, and focus returns to the opener when one is given. The generic layer stack tests cover layers; none builds this palette's layer. | `no test yet` |
 
 ## Related
 
