@@ -11,6 +11,7 @@ Every PR adds its entry under **Unreleased**.
 ### Added
 
 - An element documentation standard in `docs/elements`, with page templates, a checker (`scripts/check-element-docs.py`) and pilot pages for `Button` (both crates), `TextInput` and `Tabs`.
+- Element pages in `docs/elements` for `NumberInput`, `Slider`, `SearchBox`, `Select` and `ComboBox`.
 
 ## [0.1.46] - 2026-11-28
 

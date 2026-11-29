@@ -8,8 +8,13 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Button`, `Toggle` (design system) | [`ui-button.md`](ui-button.md) | `lunatui-button` | `Button`, `Checkbox` | `focus`, `activate`; `focus`, `toggle` |
 | `TextInput` | [`text-input.md`](text-input.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
 | `Tabs` | [`tabs.md`](tabs.md) | `lunatui-widgets` | `Tab` | `focus`, `select` |
+| `ComboBox` | [`combo-box.md`](combo-box.md) | `lunatui-widgets` | `ComboBox` | `focus`, `activate`, `set_value` |
+| `NumberInput` | [`number-input.md`](number-input.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
+| `SearchBox` | [`search-box.md`](search-box.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
+| `Select` | [`select.md`](select.md) | `lunatui-widgets` | `ComboBox` | `focus`, `activate`, `set_value` |
+| `Slider` | [`slider.md`](slider.md) | `lunatui-widgets` | `Slider` | `focus`, `set_value` |
 
-These four pages are the pilot for the standard. The other widgets follow.
+The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
 ## Check the pages
 
