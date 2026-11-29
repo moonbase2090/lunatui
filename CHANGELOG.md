@@ -20,6 +20,7 @@ Every PR adds its entry under **Unreleased**.
 ### Fixed
 
 - A `Switch` from `lunatui-choice` now reports whether it is on to agents, so an agent's snapshot shows its state.
+- The `ColorPickerState::pointer` documentation now says what the code does when a drag leaves the square or the hue bar.
 
 ## [0.1.46] - 2026-11-28
 

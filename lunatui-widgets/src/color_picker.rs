@@ -292,9 +292,10 @@ impl ColorPickerState {
     }
 
     /// Sets the part under `(column, row)` from a click or drag in a picker drawn in `area`, and
-    /// focuses it. Returns whether the position was on the square or the hue bar. A position
-    /// outside both is ignored. Dragging past an edge of the part clamps to that edge, so call it
-    /// with the position the drag began on to keep a drag in the square.
+    /// focuses it. Returns whether the position was on the square or the hue bar. A position on
+    /// the hex row focuses the hex entry and returns false; a position anywhere else is ignored.
+    /// A position outside the square or the bar does not clamp to its edge, so a drag that leaves
+    /// the square stops updating it until it comes back inside.
     pub fn pointer(&mut self, column: u16, row: u16, area: Rect) -> bool {
         let layout = Layout::new(area);
         if let Some(square) = layout.square.filter(|rect| contains(*rect, column, row)) {
