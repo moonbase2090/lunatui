@@ -13,7 +13,7 @@ A group of options of which one is selected, drawn `◉ Selected` and `○ Other
 | Role | none for the group; each option is a `RadioButton` control the application registers |
 | Agent actions | `focus`, `select` per option |
 | State | none; the application keeps the selected and focused index, or a `RadioState` |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.47 |
 
 ## When to use
 
