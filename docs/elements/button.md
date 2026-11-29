@@ -134,7 +134,7 @@ A disabled button is a disabled control: `act` returns `ActError::Disabled` and 
 | Escape while pressed | The press is dropped with no click. | `no test yet` |
 | Terminal does not report key releases | `release` is never called by that path; use the pointer or have the app click on the press. | `no test yet` |
 | Label with wide characters | Measured by display width, not by characters. | `lunatui-widgets/tests/button.rs::measures_the_label_with_padding_on_each_side` |
-| Explicit `style` | Replaces every token color, in every state. | `lunatui-widgets/tests/button.rs::an_explicit_style_replaces_the_theme` |
+| Explicit `style` | Replaces every token color and attribute, in every state. | `lunatui-widgets/tests/button.rs::an_explicit_style_replaces_the_theme` |
 | Agent activates a disabled button | `ActError::Disabled`; no request is queued. The test drives the `lunatui-button` type, which reports the same role and disabled state; none drives this type. | `no test yet` |
 
 ## Related
