@@ -13,7 +13,7 @@ One month in the same grid as ratatui's `Monthly`, with event styles, markers an
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Calendar` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps a `Date`, which implements `Act` |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 

@@ -8,8 +8,11 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+## [0.1.48] - 2026-11-29
+
 ### Added
 
+- Element pages in `docs/elements` for the dialogs and floating panels (`Dialog`, `AlertDialog`, `Popup`, `Popover`, `Tooltip`, `Overlay`) and the navigation and scrolling widgets (`Accordion`, `Menu`, `ScrollView`, `Scrollbar`, `SplitTree`, `Tree`).
 - Element pages in `docs/elements` for `Breadcrumbs`, `List`, `Table` and `DataTable`, with `DataTable` marked as the canonical table for applications.
 
 ### Changed

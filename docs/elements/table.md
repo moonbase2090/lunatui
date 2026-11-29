@@ -13,7 +13,7 @@ A table over a row source with constraint-sized columns, a header, styles at eve
 | Role | none for the table; the application registers `ListItem` per visible row and `Button` per header |
 | Agent actions | `select` and `activate` on a row, `activate` on a header, applied with `TableState::act` and `act_header` |
 | State | `TableState` |
-| Checked at | 0.1.47 |
+| Checked at | 0.1.48 |
 
 ## When to use
 
