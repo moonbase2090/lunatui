@@ -10,6 +10,10 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- Element pages in `docs/elements` for `Spinner`, `ProgressBar`, `StatusDot`, and `Badge` with `Kbd`.
+
+### Added
+
 - Element pages in `docs/elements` for `Toast` with `ToastStack`, `NotificationCenter` with `NotificationLog`, and `StatusBar`.
 
 ## [0.1.48] - 2026-11-29
