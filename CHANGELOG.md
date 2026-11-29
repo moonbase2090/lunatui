@@ -21,6 +21,10 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `ColorPicker` and `FilePicker`.
 - Element pages in `docs/elements` for `CommandPalette` and `KeyHintBar`.
 
+### Changed
+
+- The website gallery describes each recording in words and keeps the activity monitor readable on narrow screens.
+
 ### Fixed
 
 - A `Switch` from `lunatui-choice` now reports whether it is on to agents, so an agent's snapshot shows its state.
