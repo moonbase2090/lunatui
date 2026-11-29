@@ -59,7 +59,7 @@ The square and the bar are drawn with `▀` half blocks, two color samples per c
 
 ## Layout
 
-The picker needs at least six columns and two rows; in less it draws what fits, and a narrow or short area leaves out the square and bar. A wide picker shows the value too. An area with no cells draws nothing. Any non-empty area draws at least the swatch and hex row, even a one-cell area, which gets a swatch cell; tiny areas do not panic. It measures at most its natural size. Drawing allocates nothing.
+The picker needs at least six columns and two rows; in less it draws what fits, and a narrow or short area leaves out the square and bar. A wide picker shows the value too. An area with no cells draws nothing. Any non-empty area draws as much of the swatch and hex row as fits: a one-cell area shows only the swatch cell, with no hex characters; tiny areas do not panic. It measures at most its natural size. Drawing allocates nothing.
 
 ## Input and state
 
@@ -128,7 +128,8 @@ The application keeps a `ColorPickerState`. The color is held as hue in degrees,
 | Pointer | Clicking the hex row focuses the entry without changing the color. | `lunatui-widgets/tests/color_picker.rs::clicking_the_hex_row_focuses_the_entry_without_changing_the_color` |
 | Pointer | Clicks outside the picker change nothing. | `lunatui-widgets/tests/color_picker.rs::clicks_outside_the_picker_change_nothing` |
 | Pointer | Pointer positions follow the area origin. | `lunatui-widgets/tests/color_picker.rs::pointer_positions_follow_the_area_origin` |
-| Layout | A zero-sized area draws nothing; tiny areas do not panic. A one-cell area still draws a swatch cell, which the test does not assert. | `lunatui-widgets/tests/color_picker.rs::empty_and_tiny_areas_draw_nothing_and_do_not_panic` |
+| Layout | A zero-sized area draws nothing; tiny areas do not panic. | `lunatui-widgets/tests/color_picker.rs::empty_and_tiny_areas_draw_nothing_and_do_not_panic` |
+| Layout | A one-cell area draws only the swatch cell. | `no test yet` |
 | Layout | It measures at most its natural size. | `lunatui-widgets/tests/color_picker.rs::it_measures_at_most_its_natural_size` |
 | Color model | Hsv is clamped and the hue wraps. | `lunatui-widgets/tests/color_picker.rs::hsv_is_clamped_and_the_hue_wraps` |
 | Color model | A hue just below zero wraps to zero not 360. | `lunatui-widgets/tests/color_picker.rs::a_hue_just_below_zero_wraps_to_zero_not_360` |
