@@ -217,6 +217,13 @@ jobs:
       - run: ./scripts/check-gallery-real-output.sh
       - run: ./scripts/trim-cast-selftest.sh
 
+  element-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/check-element-docs.py
+      - run: python3 scripts/check-element-docs.py --self-test
+
   web-sandbox:
     runs-on: ubuntu-latest
     steps:
