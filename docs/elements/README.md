@@ -8,6 +8,12 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Button`, `Toggle` (design system) | [`ui-button.md`](ui-button.md) | `lunatui-button` | `Button`, `Checkbox` | `focus`, `activate`; `focus`, `toggle` |
 | `TextInput` | [`text-input.md`](text-input.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
 | `Tabs` | [`tabs.md`](tabs.md) | `lunatui-widgets` | `Tab` | `focus`, `select` |
+| `Tree` | [`tree.md`](tree.md) | `lunatui-widgets` | ListItem | focus, select, activate |
+| `Menu` | [`menu.md`](menu.md) | `lunatui-widgets` | MenuItem | focus, select, activate |
+| `Accordion` | [`accordion.md`](accordion.md) | `lunatui-widgets` | Disclosure | focus, toggle |
+| `SplitTree` | [`split.md`](split.md) | `lunatui-widgets` | none | none |
+| `Scrollbar` | [`scrollbar.md`](scrollbar.md) | `lunatui-widgets` | none | none |
+| `ScrollView` | [`scroll-view.md`](scroll-view.md) | `lunatui-widgets` | child controls only | child actions only |
 | `ComboBox` | [`combo-box.md`](combo-box.md) | `lunatui-widgets` | `ComboBox` | `focus`, `activate`, `set_value` |
 | `NumberInput` | [`number-input.md`](number-input.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
 | `SearchBox` | [`search-box.md`](search-box.md) | `lunatui-widgets` | `TextInput` | `focus`, `set_value` |
