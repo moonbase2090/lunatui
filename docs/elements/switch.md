@@ -58,7 +58,7 @@ The application keeps the `bool` and a `ButtonState` and flips the value on a cl
 
 ## Named control and agent
 
-`Switch` reports the role `Checkbox`, its label as the name and its disabled state. It does not report a checked value, so an agent's snapshot shows the control without its on or off state. The role takes `focus` and `toggle`: an agent `toggle`s it and the application flips its `bool`, which `Act` for `bool` does. A disabled switch makes `act` return `ActError::Disabled`. See [named controls](../named-controls.md).
+`Switch` reports the role `Checkbox`, its label as the name and its disabled state. It reports whether it is on as the checked value, so an agent's snapshot shows its state. The role takes `focus` and `toggle`: an agent `toggle`s it and the application flips its `bool`, which `Act` for `bool` does. A disabled switch makes `act` return `ActError::Disabled`. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -69,8 +69,8 @@ The application keeps the `bool` and a `ButtonState` and flips the value on a cl
 | `measure` | Glyph, gap and label. | `lunatui-choice/tests/choice.rs::measure_is_glyph_gap_and_label` |
 | Surface | `on_surface` sets the surface behind the switch. | `lunatui-choice/tests/choice.rs::on_sets_the_surface_behind_a_choice` |
 | Label wider than the area | Clipped; tiny areas do not panic. | `lunatui-choice/tests/choice.rs::label_is_clipped_and_tiny_areas_do_not_panic` |
-| Snapshot shows no on or off state | The control has no checked value. | `no test yet` |
-| Agent toggles a switch | The application flips its `bool`. | `no test yet` |
+| Snapshot | Says whether the switch is on or off. | `lunatui-field/tests/agent_switch.rs::the_snapshot_says_whether_a_switch_is_on` |
+| Agent toggles a switch | The application flips its `bool`, and the next snapshot shows the new state. | `lunatui-field/tests/agent_switch.rs::an_agent_toggles_a_switch_and_the_next_snapshot_shows_it` |
 
 ## Related
 
@@ -83,3 +83,4 @@ The application keeps the `bool` and a `ButtonState` and flips the value on a cl
 
 - `lunatui-choice/tests/choice.rs::switch_knob_sits_at_the_end_for_on_and_the_start_for_off`
 - `lunatui-choice/tests/choice.rs::switch_states_match_the_checkbox`
+- `lunatui-field/tests/agent_switch.rs::the_snapshot_says_whether_a_switch_is_on`

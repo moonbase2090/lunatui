@@ -14,6 +14,10 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `NumberInput`, `Slider`, `SearchBox`, `Select` and `ComboBox`.
 - Element pages in `docs/elements` for `Checkbox`, `Switch`, `Radio`, `RadioGroup` and `Toggle`.
 
+### Fixed
+
+- A `Switch` from `lunatui-choice` now reports whether it is on to agents, so an agent's snapshot shows its state.
+
 ## [0.1.46] - 2026-11-28
 
 ### Added
