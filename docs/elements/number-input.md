@@ -55,7 +55,7 @@ count = input.nudge(-1);
 
 ## Appearance and states
 
-The field is `surface.1` with the number in `text.primary`, right-aligned between the two buttons. Focused, the number is `accent` and bold. Disabled, everything is dimmed. While `edit` text cannot be committed, the text is drawn in `fail` (unless disabled). A button that cannot move the value any further, because the value is at the bound, is dimmed (`at_min` and `at_max` report this). With `edit` set and the state `Focused`, an inverted caret is drawn at the caret position, counting the prefix; unfocused, no caret is drawn. An explicit `style` colors the text.
+The field is `surface.1` with the number in `text.primary`, right-aligned between the two buttons. Focused, the number is `accent` and bold. Disabled, everything is dimmed. While `edit` text cannot be committed, the text is drawn in `fail`, unless the state is disabled or an explicit `style` is supplied. A button that cannot move the value any further, because the value is at the bound, is dimmed (`at_min` and `at_max` report this). With `edit` set and the state `Focused`, an inverted caret is drawn at the caret position, counting the prefix; unfocused, no caret is drawn. An explicit `style` sets the text color and wins over the focused, fail and default colors; the dim and bold attributes still follow the state.
 
 ## Layout
 
