@@ -59,6 +59,8 @@ This section follows the PRD §3.2 sketch and is provisional until DD-3 (public 
 | It implements `Widget` with `render(&self, area: Rect, cx: &mut RenderCx<'_>)` and `measure(&self, avail: Size) -> Size`. `Size` is defined in `lunatui-core`. `render` takes `&self` and never consumes the widget. | Review |
 | State that must survive frames (focus, hover, animation, scroll) lives in the app or the runtime, keyed by the widget's ID (PRD §2.2), not in the widget. | Review |
 | Every visual state has a styled snapshot test (M6). | Review |
+| Every public widget has a page in `docs/elements` that follows `docs/elements/STANDARD.md` and a row in its README. A public type of `lunatui-widgets` that implements `Widget` or `StatefulWidget` and is named in no page fails the check, apart from the exemptions listed in the script. | CI: `python3 scripts/check-element-docs.py` (the element-docs job) |
+| A PR that changes a widget's behavior updates its page and its `Checked at` row in the same change. | Review |
 
 ## 6. Tests and test names
 
