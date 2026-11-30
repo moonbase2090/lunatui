@@ -11,6 +11,7 @@ Every PR adds its entry under **Unreleased**.
 ### Added
 
 - Element pages in `docs/elements` for `Spinner`, `ProgressBar`, `StatusDot`, and `Badge` with `Kbd`.
+- Element pages in `docs/elements` for `CodeView`, `DiffView`, `LogView`, `HexViewer` and `PseudoTerminal`.
 
 ### Added
 
