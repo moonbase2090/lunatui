@@ -8,7 +8,7 @@ A free-form drawing surface: shapes and text placed by coordinates, drawn with s
 |---|---|
 | Type | `lunatui_widgets::Canvas`, `lunatui_widgets::canvas::Context`, `lunatui_widgets::canvas::Painter`, `lunatui_widgets::canvas::Shape`, `lunatui_widgets::canvas::Points`, `lunatui_widgets::canvas::Line`, `lunatui_widgets::canvas::Rectangle`, `lunatui_widgets::canvas::Circle` |
 | Crate | `lunatui-widgets` |
-| Feature | `canvas` (off by default; part of `all-widgets`); `pixel-canvas` is on by default and adds native pixels |
+| Feature | `canvas` (on by default, because the default feature `pixel-canvas` enables it; part of `all-widgets`); `pixel-canvas` adds native pixels |
 | Source | `lunatui-widgets/src/canvas.rs` |
 | Role | none |
 | Agent actions | none |

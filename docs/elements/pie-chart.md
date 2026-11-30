@@ -8,7 +8,7 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 |---|---|
 | Type | `lunatui_widgets::PieChart`, `lunatui_widgets::PieSlice`, `lunatui_widgets::PieLayout`, `lunatui_widgets::PixelPieChart` |
 | Crate | `lunatui-widgets` |
-| Feature | `pie-chart` (off by default; part of `all-widgets`); `pixel-pie-chart` is on by default and adds `PixelPieChart` |
+| Feature | `pie-chart` (on by default, because the default feature `pixel-pie-chart` enables it; part of `all-widgets`); `pixel-pie-chart` adds `PixelPieChart` |
 | Source | `lunatui-widgets/src/pie_chart.rs`, `lunatui-widgets/src/pie_chart/pixel.rs` |
 | Role | none |
 | Agent actions | none |

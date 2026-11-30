@@ -8,7 +8,7 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 |---|---|
 | Type | `lunatui_widgets::Chart`, `lunatui_widgets::Dataset`, `lunatui_widgets::Axis`, `lunatui_widgets::GraphType`, `lunatui_widgets::LegendPosition`, `lunatui_widgets::Marker` |
 | Crate | `lunatui-widgets` |
-| Feature | `chart` (off by default; part of `all-widgets`); `pixel-chart` is on by default and adds antialiased pixel plots |
+| Feature | `chart` (on by default, because the default feature `pixel-chart` enables it; part of `all-widgets`); `pixel-chart` adds antialiased pixel plots |
 | Source | `lunatui-widgets/src/chart.rs` |
 | Role | none |
 | Agent actions | none |

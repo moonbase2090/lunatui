@@ -8,7 +8,7 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 |---|---|
 | Type | `lunatui_widgets::BarChart`, `lunatui_widgets::Bar`, `lunatui_widgets::BarGroup`, `lunatui_widgets::BarDirection` |
 | Crate | `lunatui-widgets` |
-| Feature | `barchart` (off by default; part of `all-widgets`); `pixel-barchart` is on by default and adds antialiased bar ends |
+| Feature | `barchart` (on by default, because the default feature `pixel-barchart` enables it; part of `all-widgets`); `pixel-barchart` adds antialiased bar ends |
 | Source | `lunatui-widgets/src/bar_chart.rs` |
 | Role | none |
 | Agent actions | none |
