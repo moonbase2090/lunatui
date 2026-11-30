@@ -8,7 +8,7 @@ A directed acyclic graph of boxes with input and output ports, laid out in colum
 |---|---|
 | Type | `lunatui_widgets::NodeGraph`, `lunatui_widgets::NodeGraphView`, `lunatui_widgets::GraphNode`, `lunatui_widgets::NodeConnection`, `lunatui_widgets::NodeGraphError` |
 | Crate | `lunatui-widgets` |
-| Feature | `node-graph` (off by default; part of `all-widgets`); `pixel-node-graph` is on by default and adds antialiased borders and connections |
+| Feature | `node-graph` (on by default, because the default feature `pixel-node-graph` enables it; part of `all-widgets`); `pixel-node-graph` adds antialiased borders and connections |
 | Source | `lunatui-widgets/src/node_graph.rs`, `lunatui-widgets/src/node_graph/view.rs` |
 | Role | none |
 | Agent actions | none |
