@@ -13,7 +13,7 @@ Large letters drawn from a bitmap font, packed into terminal cells at one of sev
 | Role | none |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

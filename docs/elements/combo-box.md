@@ -13,7 +13,7 @@ A one-row text field with a drop-down list of the options that match what was ty
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::ComboBox` |
 | Agent actions | `focus`, `activate`, `set_value` |
 | State | none; the application keeps the text, the caret, the open flag and the active row |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the slices, the highlight and the reveal |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

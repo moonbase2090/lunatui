@@ -13,7 +13,7 @@ Tags drawn as chips that wrap across rows, each with a `×`, followed by a text 
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::TagInput` |
 | Agent actions | `focus`, `set_value`, `activate` |
 | State | `TagState` for an application that lets an agent drive the field; otherwise the application keeps the tags, the text, the caret and the selected chip |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the values |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

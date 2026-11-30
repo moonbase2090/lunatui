@@ -13,7 +13,7 @@ A parsed Markdown document laid out and drawn to fit the width, with a scroll of
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the `Document` and the scroll row |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

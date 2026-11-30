@@ -13,7 +13,7 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the points and bounds |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

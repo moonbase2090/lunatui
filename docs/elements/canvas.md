@@ -13,7 +13,7 @@ A free-form drawing surface: shapes and text placed by coordinates, drawn with s
 | Role | none |
 | Agent actions | none |
 | State | none; the paint closure runs on every render |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

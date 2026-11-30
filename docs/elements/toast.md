@@ -13,7 +13,7 @@ Short messages that appear over the screen and go away: a boxed toast in the cor
 | Role | none |
 | Agent actions | none |
 | State | `ToastStack`, kept by the application |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

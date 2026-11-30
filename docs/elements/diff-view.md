@@ -13,7 +13,7 @@ A unified diff of one file, drawn with hunk headers, line numbers, colored added
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the parsed `Diff` and the scroll row |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

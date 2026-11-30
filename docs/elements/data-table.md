@@ -13,7 +13,7 @@ The canonical table for applications: a bordered data table over a row source in
 | Role | none for the table; the application registers `ListItem` per visible row and `Button` per header, as for `Table` |
 | Agent actions | as for [`table.md`](table.md): `select` and `activate` on a row, `activate` on a header |
 | State | `TableState` (re-exported from `lunatui-widgets`) |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

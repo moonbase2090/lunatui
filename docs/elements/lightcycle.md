@@ -13,7 +13,7 @@ A decorative animated trail that runs around the edge of its area, drawn with Br
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the clock |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

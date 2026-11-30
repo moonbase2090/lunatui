@@ -13,7 +13,7 @@ A bold label above any control widget, with a muted help line or a validation me
 | Role | the body widget's role, `TextInput` when the body has none, or the role set with `role` |
 | Agent actions | whatever the registered role takes |
 | State | none; the application keeps the values the fields show |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

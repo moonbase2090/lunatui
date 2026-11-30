@@ -13,7 +13,7 @@ A one-row progress line: `━` for the filled part and `─` for the rest.
 | Role | none |
 | Agent actions | none |
 | State | none; the application passes the ratio each frame |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 
