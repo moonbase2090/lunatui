@@ -46,7 +46,7 @@ The path is an octagon, a rectangle with chamfered corners, traced along the edg
 
 ## Layout
 
-The path scales with the area: the chamfer is a quarter of the smaller sub-cell side, at least one. An area with no width or height draws nothing. `measure` asks for one cell, clamped to the available size, so give the widget an area from the layout.
+The path scales with the area: the chamfer is a quarter of the smaller sub-cell side, at least one, and never more than half of a side less one sub-cell, so in an area one cell wide it is zero and the path is a plain rectangle. An area with no width or height draws nothing. `measure` asks for one cell, clamped to the available size, so give the widget an area from the layout.
 
 ## Input and state
 
