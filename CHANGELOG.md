@@ -17,6 +17,7 @@ Every PR adds its entry under **Unreleased**.
 ### Added
 
 - Element pages in `docs/elements` for `Toast` with `ToastStack`, `NotificationCenter` with `NotificationLog`, and `StatusBar`.
+- Element pages in `docs/elements` for `Gauge`, `LineGauge`, `Sparkline`, `Heatmap` and `Timeline`.
 
 ## [0.1.48] - 2026-11-29
 

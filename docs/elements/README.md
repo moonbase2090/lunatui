@@ -56,6 +56,11 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Image` | [image.md](image.md) | `lunatui-widgets` | none | none |
 | `BigText` | [big-text.md](big-text.md) | `lunatui-widgets` | none | none |
 | `MarkdownView` | [markdown-view.md](markdown-view.md) | `lunatui-widgets` | none | none |
+| `Gauge` | [gauge.md](gauge.md) | `lunatui-widgets` | none | none |
+| `LineGauge` | [line-gauge.md](line-gauge.md) | `lunatui-widgets` | none | none |
+| `Sparkline` | [sparkline.md](sparkline.md) | `lunatui-widgets` | none | none |
+| `Heatmap` | [heatmap.md](heatmap.md) | `lunatui-widgets` | none | none |
+| `Timeline` | [timeline.md](timeline.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
