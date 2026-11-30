@@ -21,6 +21,7 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `Chart`, `BarChart`, `PieChart` with `PixelPieChart`, and `Canvas`.
 - Element pages in `docs/elements` for `NodeGraph` and `MermaidView`.
 - Element pages in `docs/elements` for `CodeView`, `DiffView`, `LogView`, `HexViewer` and `PseudoTerminal`.
+- Element pages in `docs/elements` for `LayoutDebug`, `Lightcycle` and `WidgetList`.
 
 ## [0.1.48] - 2026-11-29
 

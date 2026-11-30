@@ -72,6 +72,9 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `LogView`, `LogBuffer` | [log-view.md](log-view.md) | `lunatui-widgets` | none | none |
 | `HexViewer`, `HexViewerState` | [hex-viewer.md](hex-viewer.md) | `lunatui-widgets` | none | none |
 | `PseudoTerminal`, `TerminalScreen` | [pseudo-terminal.md](pseudo-terminal.md) | `lunatui-widgets` | none | none |
+| `LayoutDebug` | [layout-debug.md](layout-debug.md) | `lunatui-widgets` | none | none |
+| `Lightcycle` | [lightcycle.md](lightcycle.md) | `lunatui-widgets` | none | none |
+| `WidgetList`, `WidgetListState` | [widget-list.md](widget-list.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
