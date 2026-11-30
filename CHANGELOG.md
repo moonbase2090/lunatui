@@ -8,14 +8,13 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+## [0.1.49] - 2026-11-30
+
 ### Added
 
 - README gallery recordings for `Paragraph` and `LineGauge`, with two new `widget_preview` cases (`paragraph`, `line-gauge`).
 - Element pages in `docs/elements` for `Spinner`, `ProgressBar`, `StatusDot`, and `Badge` with `Kbd`.
 - Element pages in `docs/elements` for `Paragraph` with `TextView`, `Image`, `BigText` and `MarkdownView`.
-
-### Added
-
 - Element pages in `docs/elements` for `Toast` with `ToastStack`, `NotificationCenter` with `NotificationLog`, and `StatusBar`.
 - Element pages in `docs/elements` for `Gauge`, `LineGauge`, `Sparkline`, `Heatmap` and `Timeline`.
 - Element pages in `docs/elements` for `Chart`, `BarChart`, `PieChart` with `PixelPieChart`, and `Canvas`.

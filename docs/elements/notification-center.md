@@ -13,7 +13,7 @@ A list of past notifications, newest first, under a header that counts the unrea
 | Role | none |
 | Agent actions | none |
 | State | `NotificationLog`, kept by the application, and the selected position |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

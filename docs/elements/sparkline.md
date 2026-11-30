@@ -13,7 +13,7 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the samples |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

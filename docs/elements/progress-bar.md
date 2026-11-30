@@ -13,7 +13,7 @@ A progress bar for a known share done, stacked colored segments, or work of unkn
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the ratio or tick |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

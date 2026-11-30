@@ -13,7 +13,7 @@ A matrix of readings drawn as colored blocks in five theme bands, with row and c
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the readings, the scale and the selected cell |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

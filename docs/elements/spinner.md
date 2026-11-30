@@ -13,7 +13,7 @@ A one-cell animation frame from a pattern or a named preset. The widget is state
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the frame number |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A hex dump of a byte slice: an offset column, the bytes in hex and the same byte
 | Role | none |
 | Agent actions | none |
 | State | `HexViewerState`, kept by the application between frames |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A scrollable time axis of labeled lanes holding spans and milestones, as in a Ga
 | Role | none |
 | Agent actions | none |
 | State | `TimelineView` for the window; the application owns the selection and the first lane |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

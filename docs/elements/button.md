@@ -13,7 +13,7 @@ A one-row clickable label with three variants, drawn from theme tokens, plus the
 | Role | `AccessibilityRole::Button` |
 | Agent actions | `focus`, `activate` |
 | State | `ButtonState` |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

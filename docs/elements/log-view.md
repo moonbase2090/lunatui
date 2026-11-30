@@ -13,7 +13,7 @@ A scrolling list of log entries with a level-colored label, an optional target c
 | Role | none |
 | Agent actions | none |
 | State | `LogBuffer`, filled by the application; the scroll offset is the application's |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

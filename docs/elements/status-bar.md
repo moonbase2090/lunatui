@@ -13,7 +13,7 @@ A single-line status strip: text, plus segments drawn from the left edge and seg
 | Role | none |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A one-line label with a space of padding on each side, in a tone and a fill look
 | Role | none |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 

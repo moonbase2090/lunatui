@@ -13,7 +13,7 @@ Plain text drawn row by row in one style, with optional word wrapping and a scro
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the scroll offset |
-| Checked at | 0.1.48 |
+| Checked at | 0.1.49 |
 
 ## When to use
 
