@@ -52,6 +52,10 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `ProgressBar` | [progress-bar.md](progress-bar.md) | `lunatui-widgets` | none | none |
 | `StatusDot` | [status-dot.md](status-dot.md) | `lunatui-widgets` | none | none |
 | `Badge`, `Kbd` | [badge.md](badge.md) | `lunatui-badge` | none | none |
+| `Chart`, `Dataset`, `Axis` | [chart.md](chart.md) | `lunatui-widgets` | none | none |
+| `BarChart`, `Bar`, `BarGroup` | [bar-chart.md](bar-chart.md) | `lunatui-widgets` | none | none |
+| `PieChart`, `PixelPieChart` | [pie-chart.md](pie-chart.md) | `lunatui-widgets` | none | none |
+| `Canvas` | [canvas.md](canvas.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
