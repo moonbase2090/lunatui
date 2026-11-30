@@ -8,7 +8,7 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 |---|---|
 | Type | `lunatui_widgets::Sparkline`, `lunatui_widgets::SparklineBar`, `lunatui_widgets::SparklineValue`, `lunatui_widgets::BarSet`, `lunatui_widgets::Baseline`, `lunatui_widgets::RenderDirection`, `lunatui_widgets::NINE_LEVELS`, `lunatui_widgets::THREE_LEVELS` |
 | Crate | `lunatui-widgets` |
-| Feature | `sparkline` (off by default; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` are on by default and add the pixel and Graphite drawing |
+| Feature | `sparkline` (on by default, because the default feature `pixel-sparkline` enables it; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` add the pixel and Graphite drawing |
 | Source | `lunatui-widgets/src/sparkline.rs` |
 | Role | none |
 | Agent actions | none |
