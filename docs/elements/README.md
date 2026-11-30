@@ -56,6 +56,17 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Image` | [image.md](image.md) | `lunatui-widgets` | none | none |
 | `BigText` | [big-text.md](big-text.md) | `lunatui-widgets` | none | none |
 | `MarkdownView` | [markdown-view.md](markdown-view.md) | `lunatui-widgets` | none | none |
+| `Gauge` | [gauge.md](gauge.md) | `lunatui-widgets` | none | none |
+| `LineGauge` | [line-gauge.md](line-gauge.md) | `lunatui-widgets` | none | none |
+| `Sparkline` | [sparkline.md](sparkline.md) | `lunatui-widgets` | none | none |
+| `Heatmap` | [heatmap.md](heatmap.md) | `lunatui-widgets` | none | none |
+| `Timeline` | [timeline.md](timeline.md) | `lunatui-widgets` | none | none |
+| `Chart`, `Dataset`, `Axis` | [chart.md](chart.md) | `lunatui-widgets` | none | none |
+| `BarChart`, `Bar`, `BarGroup` | [bar-chart.md](bar-chart.md) | `lunatui-widgets` | none | none |
+| `PieChart`, `PixelPieChart` | [pie-chart.md](pie-chart.md) | `lunatui-widgets` | none | none |
+| `Canvas` | [canvas.md](canvas.md) | `lunatui-widgets` | none | none |
+| `NodeGraph`, `NodeGraphView` | [node-graph.md](node-graph.md) | `lunatui-widgets` | none | none |
+| `MermaidDiagram`, `MermaidView` | [mermaid.md](mermaid.md) | `lunatui-widgets` | none | none |
 | `CodeView`, `CodeViewState` | [code-view.md](code-view.md) | `lunatui-widgets` | none | none |
 | `Diff`, `DiffView` | [diff-view.md](diff-view.md) | `lunatui-widgets` | none | none |
 | `LogView`, `LogBuffer` | [log-view.md](log-view.md) | `lunatui-widgets` | none | none |

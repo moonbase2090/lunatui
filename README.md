@@ -476,6 +476,22 @@ The service board keeps equal-size Cells and antialiased Pixels views of all ten
 
 Screenshots: [CPU](docs/media/sparkline.png), [Errors](docs/media/sparkline-errors.png). Recorded from a clean source tree at `489ed9f350a8a7e24f11d4399d0b61f6a9e6e236` after merging current main in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_sparkline FEATURES=image-presenter WIDTH=200 HEIGHT=44 FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:Right,6:Right,9:Right,12:Right,15:Right,18:b,21:b scripts/record-pixels.sh`: 200×44 cells, 2601×1101 pixels, 30 fps, 24 seconds, lossless WebP 108,664 bytes. All eight steps hold for 2.7–3.3 seconds. All 720 source frames and all eight WebP frames match the seven inspected states; restoring Pixels repeats the earlier Connections frame exactly. The stills are unmodified video frames at 1 and 10 seconds. No compositing or dropped frames.
 
+### Paragraph
+
+Two panes of the same text. The left pane wraps with `TextWrap { trim: true }` while its width shrinks and grows, so the lines re-break at spaces. The right pane draws the text without wrapping and scrolls it sideways with the column offset shown under it. Each pane is cleared before every frame because `Paragraph` writes only the cells its text covers.
+
+<img src="docs/media/paragraph.webp" alt="Paragraph widget: wrapped text in a pane that changes width, and unwrapped text scrolling sideways, in the dark theme" width="1028">
+
+Screenshot: [docs/media/paragraph.png](docs/media/paragraph.png), a frame at four seconds. Recorded with `scripts/record-showcase.sh` (`CASE=paragraph`, `HEIGHT=14`, 120×14 at 2x scale, `FRAMES=240`, dark, lossless animated WebP, about 8 seconds plus a 2-second hold, 1.9 MB).
+
+### LineGauge
+
+Five transfers with a `LineGauge` each, filling at different speeds in the accent, ok, warn, focus and fail colors. The last one stays at one percent to show that any progress above zero draws at least one cell.
+
+<img src="docs/media/line-gauge.webp" alt="LineGauge widget: five transfer lines filling at different speeds, with a small last one showing a single cell, in the dark theme" width="1028">
+
+Screenshot: [docs/media/line-gauge.png](docs/media/line-gauge.png), a frame at four seconds. Recorded with `scripts/record-showcase.sh` (`CASE=line-gauge`, `HEIGHT=14`, 120×14 at 2x scale, `FRAMES=240`, dark, lossless animated WebP, about 8 seconds plus a 2-second hold, 143 KB).
+
 ### Effects
 
 A release-pipeline panel drawn with real widgets, then faded in, held and faded out with `lunatui_runtime::effect::Effect`. The panel on the left is native; the panel on the right is ratatui with a small hand-written fade, because ratatui has no effect system. Both produce the same cells at every frame.
