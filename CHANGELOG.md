@@ -20,6 +20,7 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `Gauge`, `LineGauge`, `Sparkline`, `Heatmap` and `Timeline`.
 - Element pages in `docs/elements` for `Chart`, `BarChart`, `PieChart` with `PixelPieChart`, and `Canvas`.
 - Element pages in `docs/elements` for `NodeGraph` and `MermaidView`.
+- Element pages in `docs/elements` for `CodeView`, `DiffView`, `LogView`, `HexViewer` and `PseudoTerminal`.
 
 ## [0.1.48] - 2026-11-29
 

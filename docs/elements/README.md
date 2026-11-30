@@ -67,6 +67,11 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `Canvas` | [canvas.md](canvas.md) | `lunatui-widgets` | none | none |
 | `NodeGraph`, `NodeGraphView` | [node-graph.md](node-graph.md) | `lunatui-widgets` | none | none |
 | `MermaidDiagram`, `MermaidView` | [mermaid.md](mermaid.md) | `lunatui-widgets` | none | none |
+| `CodeView`, `CodeViewState` | [code-view.md](code-view.md) | `lunatui-widgets` | none | none |
+| `Diff`, `DiffView` | [diff-view.md](diff-view.md) | `lunatui-widgets` | none | none |
+| `LogView`, `LogBuffer` | [log-view.md](log-view.md) | `lunatui-widgets` | none | none |
+| `HexViewer`, `HexViewerState` | [hex-viewer.md](hex-viewer.md) | `lunatui-widgets` | none | none |
+| `PseudoTerminal`, `TerminalScreen` | [pseudo-terminal.md](pseudo-terminal.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
