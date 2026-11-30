@@ -36,6 +36,14 @@ FACTS = [
     "State",
     "Checked at",
 ]
+EXEMPT = {
+    "Block": "a frame, not an element; its use is covered by every page",
+    "NamedControl": "a wrapper that attaches a name; see docs/named-controls.md",
+}
+IMPL_WIDGET = re.compile(
+    r"^impl(?:<[^>]*>)?\s+(?:Widget|StatefulWidget)(?:<[^>]*>)?\s+for\s+&?(?:'\w+\s+)?(?:mut\s+)?(\w+)",
+    re.M,
+)
 NO_TEST = "`no test yet`"
 TEST_REF = re.compile(r"`([\w./-]+\.rs)::(\w+)`")
 SPAN = re.compile(r"`([^`]+)`")
@@ -197,6 +205,39 @@ def pages():
     return sorted(path for path in PAGES.glob("*.md") if path.name not in NOT_PAGES)
 
 
+def public_widgets(root=ROOT):
+    """Names of public types in lunatui-widgets that implement Widget or StatefulWidget."""
+    sources = [path.read_text() for path in sorted((root / "lunatui-widgets" / "src").rglob("*.rs"))]
+    implemented = {name for text in sources for name in IMPL_WIDGET.findall(text)}
+    declared = {
+        name
+        for text in sources
+        for name in re.findall(r"^pub (?:struct|enum) (\w+)", text, re.M)
+    }
+    return sorted(implemented & declared)
+
+
+def uncovered(texts, root=ROOT):
+    """Problems for public widgets that no page names in its Type row, and stale exemptions."""
+    named = set()
+    for text in texts:
+        for row in table_rows(section_lines(text, "Facts")):
+            if len(row) == 2 and row[0] == "Type":
+                named.update(re.findall(r"`(?:\w+::)*(\w+)`", row[1]))
+    widgets = public_widgets(root)
+    problems = [
+        f"public widget `{name}` has no element page: add one, or name it in the Type row of an existing page"
+        for name in widgets
+        if name not in named and name not in EXEMPT
+    ]
+    problems += [
+        f"exemption `{name}` is not a public widget any more: remove it"
+        for name in EXEMPT
+        if name not in widgets
+    ]
+    return problems
+
+
 def check_all():
     failed = False
     found = pages()
@@ -207,6 +248,9 @@ def check_all():
         for problem in check_page(page.read_text()):
             print(f"{page.relative_to(ROOT)}: {problem}")
             failed = True
+    for problem in uncovered([page.read_text() for page in found]):
+        print(f"docs/elements: {problem}")
+        failed = True
     if not failed:
         print(f"ok: {len(found)} element pages")
     return 1 if failed else 0
@@ -253,6 +297,21 @@ def self_test():
             print(f"NOT REJECTED: {label}")
             failed = True
     del tabs, button
+    every = [(PAGES / page.name).read_text() for page in pages()]
+    if uncovered(every):
+        print(f"self-test: every public widget must be covered: {uncovered(every)}")
+        failed = True
+    without = [text for text in every if "`lunatui_widgets::Tabs`" not in text]
+    if len(without) == len(every) or not uncovered(without):
+        print("NOT REJECTED: a public widget with no page")
+        failed = True
+    else:
+        print("rejected: a public widget with no page")
+    if not uncovered(every, ROOT / "docs"):
+        print("NOT REJECTED: a stale exemption")
+        failed = True
+    else:
+        print("rejected: a stale exemption")
     return 1 if failed else 0
 
 

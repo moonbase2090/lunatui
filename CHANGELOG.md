@@ -22,6 +22,7 @@ Every PR adds its entry under **Unreleased**.
 - Element pages in `docs/elements` for `NodeGraph` and `MermaidView`.
 - Element pages in `docs/elements` for `CodeView`, `DiffView`, `LogView`, `HexViewer` and `PseudoTerminal`.
 - Element pages in `docs/elements` for `LayoutDebug`, `Lightcycle` and `WidgetList`.
+- `scripts/check-element-docs.py` now fails when a public widget of `lunatui-widgets` has no element page.
 
 ## [0.1.48] - 2026-11-29
 
