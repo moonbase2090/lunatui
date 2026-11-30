@@ -52,6 +52,10 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `ProgressBar` | [progress-bar.md](progress-bar.md) | `lunatui-widgets` | none | none |
 | `StatusDot` | [status-dot.md](status-dot.md) | `lunatui-widgets` | none | none |
 | `Badge`, `Kbd` | [badge.md](badge.md) | `lunatui-badge` | none | none |
+| `Paragraph`, `TextView` | [paragraph.md](paragraph.md) | `lunatui-widgets` | none | none |
+| `Image` | [image.md](image.md) | `lunatui-widgets` | none | none |
+| `BigText` | [big-text.md](big-text.md) | `lunatui-widgets` | none | none |
+| `MarkdownView` | [markdown-view.md](markdown-view.md) | `lunatui-widgets` | none | none |
 | `CodeView`, `CodeViewState` | [code-view.md](code-view.md) | `lunatui-widgets` | none | none |
 | `Diff`, `DiffView` | [diff-view.md](diff-view.md) | `lunatui-widgets` | none | none |
 | `LogView`, `LogBuffer` | [log-view.md](log-view.md) | `lunatui-widgets` | none | none |
