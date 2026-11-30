@@ -65,6 +65,8 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `BarChart`, `Bar`, `BarGroup` | [bar-chart.md](bar-chart.md) | `lunatui-widgets` | none | none |
 | `PieChart`, `PixelPieChart` | [pie-chart.md](pie-chart.md) | `lunatui-widgets` | none | none |
 | `Canvas` | [canvas.md](canvas.md) | `lunatui-widgets` | none | none |
+| `NodeGraph`, `NodeGraphView` | [node-graph.md](node-graph.md) | `lunatui-widgets` | none | none |
+| `MermaidDiagram`, `MermaidView` | [mermaid.md](mermaid.md) | `lunatui-widgets` | none | none |
 
 The first four pages are the pilot for the standard. The input and action widgets are being documented in batches; the other widgets follow.
 
