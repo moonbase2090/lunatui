@@ -10,6 +10,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- README gallery recordings for `Paragraph` and `LineGauge`, with two new `widget_preview` cases (`paragraph`, `line-gauge`).
 - Element pages in `docs/elements` for `Spinner`, `ProgressBar`, `StatusDot`, and `Badge` with `Kbd`.
 
 ### Added

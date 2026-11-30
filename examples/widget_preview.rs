@@ -22,13 +22,13 @@ use lunatui_theme::{Profile, Theme, Token, Variant};
 use lunatui_widgets::{
     Accordion, AccordionSection, Alignment, BigText, Block, BorderType, Breadcrumbs, ComboBox,
     Constraint, Date, DatePicker, DateStyle, Diff, DiffLayout, DiffView, DividerId, FileEntry,
-    FileKind, FilePicker, Gauge, HexViewer, HexViewerState, KeyHintBar, List, LogBuffer, LogEntry,
-    LogLevel, LogView, MarkdownView, Menu, MenuItem, MenuState, Monthly, NotificationCenter,
-    NotificationId, NotificationLog, NumberInput, PaneId, Paragraph, PixelSize, RadioFlow,
-    RadioGroup, RenderCx, Scrollbar, SearchBox, SearchMatch, Select, Slider, Sparkline, SplitAxis,
-    SplitDrag, SplitTree, StatusBar, TabMove, Table, Tabs, TabsDrag, TagInput, TextInput,
-    ToastKind, ToastScope, ToastStack, Toggle, Tree, TreeItem, TreeState, VecSource, Widget,
-    WidgetState,
+    FileKind, FilePicker, Gauge, HexViewer, HexViewerState, KeyHintBar, LineGauge, List, LogBuffer,
+    LogEntry, LogLevel, LogView, MarkdownView, Menu, MenuItem, MenuState, Monthly,
+    NotificationCenter, NotificationId, NotificationLog, NumberInput, PaneId, Paragraph, PixelSize,
+    RadioFlow, RadioGroup, RenderCx, Scrollbar, SearchBox, SearchMatch, Select, Slider, Sparkline,
+    SplitAxis, SplitDrag, SplitTree, StatusBar, TabMove, Table, Tabs, TabsDrag, TagInput,
+    TextInput, TextWrap, ToastKind, ToastScope, ToastStack, Toggle, Tree, TreeItem, TreeState,
+    VecSource, Widget, WidgetState,
 };
 
 #[cfg(feature = "text-area")]
@@ -347,6 +347,16 @@ const PREVIEWS: &[Preview] = &[
         name: "sparkline",
         native: sparkline_native,
         baseline: sparkline_baseline,
+    },
+    Preview {
+        name: "paragraph",
+        native: paragraph_native,
+        baseline: paragraph_baseline,
+    },
+    Preview {
+        name: "line-gauge",
+        native: line_gauge_native,
+        baseline: line_gauge_baseline,
     },
     Preview {
         name: "deploy",
@@ -1980,6 +1990,142 @@ fn sparkline_native(
     grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
     spark_scene::render_scene(area, tick, false, &mut RenderCx::new(grid, clusters, theme));
 }
+
+const PARAGRAPH_TEXT: &str = "Release 0.1.48 moves Graphite text to skrifa and adds an element page for every widget.\nEach page lists its construction methods, the states it draws, how a person and an agent drive it, and the tests behind every claim.\nThe wrap setting breaks a line at spaces and splits a word that is wider than the pane.";
+
+fn paragraph_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    let muted = theme.resolve(Token::TextMuted);
+    let ground = Style::new().fg(text).bg(surface);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    Block::default()
+        .style(Style::new().fg(text))
+        .render(area, &mut cx);
+    let border = Style::new().fg(theme.resolve(Token::Border)).bg(surface);
+    let left_width = area.width / 2;
+    let wrapped_block = Block::bordered()
+        .title("wrap, trim on")
+        .border_style(border)
+        .style(ground);
+    let wrapped_area = Rect::new(area.x, area.y, left_width, area.height);
+    let wrapped_inner = wrapped_block.inner(wrapped_area);
+    wrapped_block.render(wrapped_area, &mut cx);
+    cx.fill(wrapped_inner, ground, ' ');
+    let sway = u16::try_from(tri(
+        tick,
+        120,
+        0,
+        u64::from(wrapped_inner.width.saturating_sub(18)),
+    ))
+    .unwrap_or(0);
+    let width = wrapped_inner.width.saturating_sub(sway).max(8);
+    Paragraph::new(PARAGRAPH_TEXT)
+        .wrap(TextWrap { trim: true })
+        .style(Style::new().fg(text))
+        .render(
+            Rect::new(
+                wrapped_inner.x,
+                wrapped_inner.y,
+                width,
+                wrapped_inner.height,
+            ),
+            &mut cx,
+        );
+    let plain_block = Block::bordered()
+        .title("no wrap, scrolled")
+        .border_style(border)
+        .style(ground);
+    let plain_area = Rect::new(
+        area.x + left_width,
+        area.y,
+        area.width - left_width,
+        area.height,
+    );
+    let plain_inner = plain_block.inner(plain_area);
+    plain_block.render(plain_area, &mut cx);
+    cx.fill(plain_inner, ground, ' ');
+    let across = u16::try_from(tri(tick, 160, 0, 90)).unwrap_or(0);
+    Paragraph::new(PARAGRAPH_TEXT)
+        .scroll((0, across))
+        .style(Style::new().fg(text))
+        .render(plain_inner, &mut cx);
+    Paragraph::new(format!("columns skipped: {across}"))
+        .style(Style::new().fg(muted))
+        .render(
+            Rect::new(
+                plain_inner.x,
+                plain_inner.y + plain_inner.height.saturating_sub(1),
+                plain_inner.width,
+                1,
+            ),
+            &mut cx,
+        );
+}
+
+fn paragraph_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn line_gauge_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    let ground = Style::new().fg(text).bg(surface);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    Block::default()
+        .style(Style::new().fg(text))
+        .render(area, &mut cx);
+    let border = Style::new().fg(theme.resolve(Token::Border)).bg(surface);
+    let block = Block::bordered()
+        .title("transfers")
+        .border_style(border)
+        .style(ground);
+    let inner = block.inner(area);
+    block.render(area, &mut cx);
+    let rows: [(&str, u32, Token); 5] = [
+        ("assets.tar", 2, Token::Accent),
+        ("index.json", 5, Token::Ok),
+        ("cache.bin", 3, Token::Warn),
+        ("report.pdf", 7, Token::FocusRing),
+        ("tiny.log", 1, Token::Fail),
+    ];
+    for (index, (name, speed, token)) in rows.iter().enumerate() {
+        let y = inner.y + u16::try_from(index * 2).unwrap_or(0);
+        if y >= inner.y + inner.height {
+            break;
+        }
+        let ratio = if *name == "tiny.log" {
+            if tick < 20 { 0.0 } else { 0.01 }
+        } else {
+            f32::from(u16::try_from((tick * speed) % 300).unwrap_or(0)) / 300.0
+        };
+        let label_width = 12;
+        Paragraph::new(*name)
+            .style(Style::new().fg(text))
+            .render(Rect::new(inner.x + 1, y, label_width, 1), &mut cx);
+        let line_x = inner.x + 1 + label_width;
+        let line_width = inner.width.saturating_sub(label_width + 9);
+        LineGauge::new(ratio)
+            .filled_style(Style::new().fg(theme.resolve(*token)))
+            .unfilled_style(Style::new().fg(theme.resolve(Token::Border)))
+            .render(Rect::new(line_x, y, line_width, 1), &mut cx);
+        Paragraph::new(format!("{:>3.0}%", ratio * 100.0))
+            .style(Style::new().fg(text))
+            .render(Rect::new(line_x + line_width + 1, y, 5, 1), &mut cx);
+    }
+}
+
+fn line_gauge_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
 
 fn deploy_native(
     grid: &mut Grid,
