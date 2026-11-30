@@ -53,7 +53,7 @@ The text is drawn in the one `style` you give. The widget has no focus, hover or
 
 ## Layout
 
-Without `wrap`, each line of the text is one row, cut at the right edge of the area. With `wrap`, a line is broken at spaces, and a word longer than the width is broken inside the word. A break space stays at the end of the row it follows. A newline always starts a row.
+Without `wrap`, each line of the text is one row, cut at the right edge of the area. With `wrap`, a line is broken at spaces, and a word longer than the width is broken inside the word. A break space stays at the end of the row it follows when it fits in the width; with `trim` on, a separator that falls past the width is dropped. A newline always starts a row.
 
 The vertical scroll skips that many rows from the top of the laid-out text. The horizontal scroll skips that many columns from the left of every row. A wide character that straddles the offset is kept whole, so the row can start at its first cell. A wide character that does not fit at the right edge is left out and its cell keeps what was there.
 

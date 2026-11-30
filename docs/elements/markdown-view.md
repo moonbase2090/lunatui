@@ -62,7 +62,7 @@ Text uses the `TextPrimary` token unless `background` sets a foreground. Marks:
 | Bullet list | `•`, `◦`, `▪` by depth, with a hanging indent. |
 | Numbered list | Numbers aligned on the dot. |
 | Task item | `☑` or `☐`. |
-| Code block | Rows padded to the width on `Surface1`, with a padding row above and below, the info string as a label row, and long lines cut. |
+| Code block | Rows padded to the width on `Surface1`, with a padding row above and below, the first word of the info string as a label row, and long lines cut. |
 | Table | Boxed, with column alignment from the header; a cell too wide for the area is cut with `…`. |
 
 `Disabled` dims every cell. A `background` style is applied to every cell of the area.
