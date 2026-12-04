@@ -64,8 +64,9 @@ fn damaged_pages_report_the_broken_rule() -> io::Result<()> {
             "public widget `Demo` has no element page",
         ),
     ];
+    let page = PAGE.replace("\r\n", "\n");
     for (from, to, expected) in cases {
-        fs::write(root.join("docs/elements/demo.md"), PAGE.replace(from, to))?;
+        fs::write(root.join("docs/elements/demo.md"), page.replace(from, to))?;
         let issues = warnings(root)?;
         assert!(
             issues.iter().any(|s| s.contains(expected)),
