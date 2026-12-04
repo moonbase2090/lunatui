@@ -12,5 +12,9 @@ publish = false
 workspace = true
 
 [dependencies]
+regex = "1"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 syn = { version = "2.0.119", features = ["full", "visit"] }
+
+[dev-dependencies]
+tempfile = "3"

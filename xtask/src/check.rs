@@ -3,6 +3,7 @@
 
 mod comments;
 mod docs;
+mod elements;
 mod errors;
 mod expectations;
 mod manifests;
@@ -63,6 +64,14 @@ pub(crate) fn run() -> ExitCode {
 }
 
 fn violations() -> io::Result<Vec<Violation>> {
+    match elements::warnings(Path::new(".")) {
+        Ok(warnings) => {
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+        }
+        Err(error) => eprintln!("warning: element docs: {error}"),
+    }
     let mut found = Vec::new();
     let mut expected = Vec::new();
     for path in git::tracked_files("*.rs")? {
