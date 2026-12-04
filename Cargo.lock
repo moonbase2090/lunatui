@@ -2987,7 +2987,9 @@ name = "xtask"
 version = "0.1.49"
 dependencies = [
  "proc-macro2",
+ "regex",
  "syn 2.0.119",
+ "tempfile",
 ]
 
 [[package]]

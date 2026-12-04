@@ -8,6 +8,10 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Added
+
+- `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
+
 ## [0.1.49] - 2026-11-30
 
 ### Added

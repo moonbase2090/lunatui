@@ -48,6 +48,8 @@ The first table on the page, under `## Facts`, with these rows in this order. A 
 
 ## Check
 
+Run `cargo xtask check` to see element-page warnings alongside the repository checks. The dedicated element-docs CI job runs the strict checks below.
+
 ```sh
 python3 scripts/check-element-docs.py
 python3 scripts/check-element-docs.py --self-test
