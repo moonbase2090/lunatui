@@ -317,3 +317,9 @@ name = "activity_monitor_live"
 path = "../examples/activity_monitor_live.rs"
 test = true
 required-features = ["image-presenter"]
+
+[[example]]
+name = "graphite_form_controls"
+path = "../examples/graphite_form_controls.rs"
+test = true
+required-features = ["image-presenter"]

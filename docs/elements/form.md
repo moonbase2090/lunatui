@@ -11,7 +11,7 @@ Labelled fields in a shared label column with a tab order, required markers, hin
 | Feature | always on |
 | Source | `lunatui-field/src/form.rs`, `lunatui-field/src/state.rs` |
 | Role | none for the form; each field registers its body's role |
-| Agent actions | whatever each body's role takes |
+| Agent actions | `focus`, `set_value` for text fields, or the registered body’s actions |
 | State | `FormState` |
 | Checked at | 0.1.49 |
 
@@ -57,6 +57,8 @@ form.render(Rect::new(0, 0, 40, 8), &mut cx);
 
 ## Appearance and states
 
+Graphite keeps the shared label column, tab order and input rectangles. It paints proportional labels, required marks and messages. A text body uses the focused field’s outline and caret. A declined pixel submission preserves the cell rendering.
+
 A label is drawn in the foreground color. The focused field's label is the accent color and bold; a disabled field's label is dimmed and never highlighted. A required field adds ` *` after its label in the destructive color. The message under an input is the hint, dimmed, or `✖` and the error in the destructive color, which replaces the hint. A field's body draws itself.
 
 ## Layout
@@ -82,6 +84,8 @@ Each field takes its input rows plus one message row, with the gap between field
 | `layout` | Where each field's parts sit when the form fills an area: a `FieldArea` per field with its row, label, input and message rectangles. |
 
 ## Named control and agent
+
+Each field retains its own ID in either mode. An app applies `focus` to its form state and `set_value` to its text model. The next snapshot exposes focus, validation and the values the fields publish.
 
 Each field registers its body as a control as [`field.md`](field.md) describes, with the id from `Field::id` or `first_id` plus the field's index. A form needs an id for each field when rendered with a hit map. An agent finds a field's control by role and name and acts as the body's role allows; the form has no actions of its own. Pressing a field to focus it is the application's step: the pointer tests do it with `layout`. See [named controls](../named-controls.md).
 
@@ -136,3 +140,5 @@ Each field registers its body as a control as [`field.md`](field.md) describes, 
 
 - `lunatui-field/tests/form.rs::each_field_gets_a_label_an_input_and_a_message_row`
 - `lunatui-field/tests/form.rs::tab_walks_the_fields_in_order_and_wraps`
+- `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task`
+- `examples/graphite_form_controls.rs::graphite_fields_keep_the_cell_hit_map_and_paint_the_focused_caret`

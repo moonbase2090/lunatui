@@ -46,6 +46,8 @@ on = !on;
 
 ## Appearance and states
 
+Graphite draws the switch as a rounded track with its thumb at the on or off end. The label stays inside its original row. A declined pixel submission preserves the cell rendering.
+
 The track is `━━●` when on and `●━━` when off, then one cell, then the label. On uses the primary color, bold; off uses the border color. Focused, the track is drawn in the ring color and bold with a bold label; disabled dims the track and draws the label muted and dimmed. The states match the checkbox's.
 
 ## Layout
@@ -57,6 +59,8 @@ The switch fills the area it is given and clips the label. It measures as three 
 The application keeps the `bool` and a `ButtonState` and flips the value on a click, as for [`checkbox.md`](checkbox.md).
 
 ## Named control and agent
+
+A named switch publishes `checked` after a keyboard or API toggle.
 
 `Switch` reports the role `Checkbox`, its label as the name and its disabled state. It reports whether it is on as the checked value, so an agent's snapshot shows its state. The role takes `focus` and `toggle`: an agent `toggle`s it and the application flips its `bool`, which `Act` for `bool` does. A disabled switch makes `act` return `ActError::Disabled`. See [named controls](../named-controls.md).
 
@@ -84,3 +88,4 @@ The application keeps the `bool` and a `ButtonState` and flips the value on a cl
 - `lunatui-choice/tests/choice.rs::switch_knob_sits_at_the_end_for_on_and_the_start_for_off`
 - `lunatui-choice/tests/choice.rs::switch_states_match_the_checkbox`
 - `lunatui-field/tests/agent_switch.rs::the_snapshot_says_whether_a_switch_is_on`
+- `lunatui-field/tests/agent_switch.rs::an_agent_toggles_a_switch_and_the_next_snapshot_shows_it`
