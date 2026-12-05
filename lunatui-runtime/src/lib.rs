@@ -69,7 +69,8 @@ pub use focus::{FocusDirection, FocusGroup, FocusManager};
 pub use frame::RenderFrame;
 #[cfg(feature = "app")]
 pub use hit::{
-    AccessibilityRole, AmbiguousControl, Control, ControlMetadata, HitId, HitMap, HitPoint,
+    AccessibilityRole, AmbiguousControl, Control, ControlMetadata, ControlRange, HitId, HitMap,
+    HitPoint, ScrollPosition,
 };
 pub use input::Input;
 #[cfg(feature = "app")]
