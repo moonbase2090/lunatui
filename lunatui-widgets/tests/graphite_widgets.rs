@@ -6,9 +6,10 @@
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget};
 use lunatui_runtime::RenderMode;
-use lunatui_theme::{Theme, Variant};
+use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
-    Baseline, List, RenderCx, RenderDirection, Sparkline, SparklineBar, VecSource, Widget,
+    Alignment, Baseline, BigText, LineGauge, List, ProgressBar, ProgressTone, RenderCx,
+    RenderDirection, Sparkline, SparklineBar, VecSource, Widget, WidgetState,
 };
 
 const CELL: (u32, u32) = (16, 32);
@@ -465,4 +466,426 @@ fn repeated_lane_bars_match_bars_drawn_alone() {
             );
         }
     }
+}
+
+fn token_rgb(token: Token) -> [u8; 3] {
+    rgb(Theme::builtin(Variant::Dark).resolve(token))
+}
+
+fn ink_in(image: &ImageSource, columns: std::ops::Range<u32>, color: [u8; 3]) -> u32 {
+    let mut count = 0;
+    for x in columns {
+        for y in 0..image.size().height() {
+            if pixel(image, x, y) == color {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+fn not_back_in(image: &ImageSource, columns: std::ops::Range<u32>) -> u32 {
+    let mut count = 0;
+    for x in columns {
+        for y in 0..image.size().height() {
+            if pixel(image, x, y) != rgb(BACK) {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+fn only_image(host: &Host) -> &(Rect, ImageSource) {
+    assert_eq!(host.images.len(), 1, "one image");
+    &host.images[0]
+}
+
+#[test]
+fn a_line_gauge_draws_the_cell_mode_cells_when_pixels_are_not_shown() {
+    let variants = [
+        LineGauge::new(0.0),
+        LineGauge::new(0.3),
+        LineGauge::new(1.0),
+        LineGauge::new(0.5).pixels(false),
+        LineGauge::new(0.5)
+            .filled_style(Style::new().fg(GREEN))
+            .unfilled_style(Style::new().fg(BLUE)),
+    ];
+    for gauge in &variants {
+        for area in [Rect::new(1, 0, 8, 1), Rect::new(0, 1, 5, 3)] {
+            assert_same_cells_unless_painted(gauge, area);
+        }
+    }
+}
+
+#[test]
+fn a_line_gauge_without_pixels_keeps_its_cells_in_graphite_mode() {
+    let gauge = LineGauge::new(0.5).pixels(false);
+    let area = Rect::new(1, 0, 8, 1);
+    let (expected, _) = render(&gauge, area, RenderMode::Cell, None);
+    let mut host = Host::new(true);
+    let (graphite, _) = render(&gauge, area, RenderMode::Graphite, Some(&mut host));
+    assert!(host.images.is_empty(), "no image for a cells-only gauge");
+    assert_eq!(cells(&graphite), cells(&expected));
+}
+
+#[test]
+fn a_graphite_line_gauge_ends_its_fill_at_the_exact_ratio() {
+    let gauge = LineGauge::new(0.3)
+        .filled_style(Style::new().fg(GREEN))
+        .unfilled_style(Style::new().fg(BLUE));
+    let area = Rect::new(1, 0, 8, 1);
+    let mut host = Host::new(true);
+    let (grid, clusters) = render(&gauge, area, RenderMode::Graphite, Some(&mut host));
+    let (at, image) = only_image(&host);
+    assert_eq!(*at, area);
+    assert_eq!(image.size().width(), 8 * CELL.0);
+    assert_eq!(grid.row_display(0, &clusters), "x        xx");
+    let middle = CELL.1 / 2;
+    assert_eq!(pixel(image, 20, middle), rgb(GREEN), "inside the fill");
+    assert_eq!(pixel(image, 30, middle), rgb(GREEN), "inside the fill");
+    assert_eq!(pixel(image, 41, middle), rgb(BLUE), "between 38 and 48 px");
+    assert_eq!(
+        pixel(image, 100, middle),
+        rgb(BLUE),
+        "the rest of the track"
+    );
+    assert_eq!(pixel(image, 20, 1), rgb(BACK), "the track is a thin line");
+    assert_eq!(
+        pixel(image, 126, middle),
+        rgb(BLUE),
+        "the track runs to its end"
+    );
+}
+
+#[test]
+fn a_graphite_line_gauge_uses_theme_colors_by_default_and_shows_any_progress() {
+    let area = Rect::new(0, 0, 8, 1);
+    let mut empty = Host::new(true);
+    render(
+        &LineGauge::new(0.0),
+        area,
+        RenderMode::Graphite,
+        Some(&mut empty),
+    );
+    let (_, image) = only_image(&empty);
+    let (accent, rest) = (token_rgb(Token::Accent), token_rgb(Token::Surface1));
+    assert_eq!(
+        ink_in(image, 0..image.size().width(), accent),
+        0,
+        "no fill at zero"
+    );
+    assert_eq!(pixel(image, 64, 16), rest);
+    let mut tiny = Host::new(true);
+    render(
+        &LineGauge::new(0.01),
+        area,
+        RenderMode::Graphite,
+        Some(&mut tiny),
+    );
+    let (_, image) = only_image(&tiny);
+    assert_eq!(pixel(image, 4, 16), accent, "a little progress still shows");
+    let mut full = Host::new(true);
+    render(
+        &LineGauge::new(1.0),
+        area,
+        RenderMode::Graphite,
+        Some(&mut full),
+    );
+    let (_, image) = only_image(&full);
+    assert_eq!(pixel(image, 120, 16), accent, "full reaches the end");
+    assert_eq!(
+        ink_in(image, 0..image.size().width(), rest),
+        0,
+        "nothing left over"
+    );
+}
+
+#[test]
+fn a_progress_bar_draws_the_cell_mode_cells_when_pixels_are_not_shown() {
+    let variants = [
+        ProgressBar::new().ratio(0.4),
+        ProgressBar::new()
+            .ratio(0.4)
+            .label("cpu")
+            .show_percent(true),
+        ProgressBar::new()
+            .segment(0.2, ProgressTone::Ok)
+            .segment(0.3, ProgressTone::Fail),
+        ProgressBar::new().indeterminate(7),
+        ProgressBar::new().ratio(0.7).state(WidgetState::Disabled),
+        ProgressBar::new()
+            .ratio(0.7)
+            .state(WidgetState::Focused)
+            .label("a"),
+        ProgressBar::new().ratio(0.7).pixels(false),
+    ];
+    for bar in &variants {
+        for area in [Rect::new(1, 0, 12, 1), Rect::new(0, 1, 9, 2)] {
+            assert_same_cells_unless_painted(bar, area);
+        }
+    }
+}
+
+#[test]
+fn a_progress_bar_without_pixels_keeps_its_cells_in_graphite_mode() {
+    let bar = ProgressBar::new().ratio(0.4).label("cpu").pixels(false);
+    let area = Rect::new(1, 0, 12, 1);
+    let (expected, _) = render(&bar, area, RenderMode::Cell, None);
+    let mut host = Host::new(true);
+    let (graphite, _) = render(&bar, area, RenderMode::Graphite, Some(&mut host));
+    assert_eq!(cells(&graphite), cells(&expected));
+}
+
+#[test]
+fn a_graphite_progress_bar_draws_label_track_and_percent_in_the_same_cells() {
+    let bar = ProgressBar::new()
+        .ratio(0.5)
+        .label("ab")
+        .show_percent(true)
+        .style(Style::new().fg(GREEN));
+    let area = Rect::new(0, 0, 24, 1);
+    let mut host = Host::new(true);
+    let (grid, clusters) = render(&bar, area, RenderMode::Graphite, Some(&mut host));
+    let (at, image) = only_image(&host);
+    assert_eq!(*at, area);
+    assert_eq!(
+        grid.row_display(0, &clusters),
+        format!("{}xx", " ".repeat(24)),
+        "no cells left"
+    );
+    let (track, end) = (3 * CELL.0, 19 * CELL.0);
+    let middle = CELL.1 / 2;
+    assert_eq!(pixel(image, track + 60, middle), rgb(GREEN), "filled half");
+    assert_eq!(
+        pixel(image, track + 200, middle),
+        token_rgb(Token::Surface1),
+        "unfilled half"
+    );
+    assert!(not_back_in(image, 0..track) > 20, "the label is drawn");
+    assert!(
+        not_back_in(image, end..24 * CELL.0) > 20,
+        "the percent is drawn"
+    );
+    assert_eq!(
+        ink_in(image, track + 140..track + 256, rgb(GREEN)),
+        0,
+        "the fill ends at 128 px"
+    );
+}
+
+#[test]
+fn graphite_progress_segments_meet_in_order_and_an_indeterminate_block_moves() {
+    let area = Rect::new(0, 0, 8, 1);
+    let bar = ProgressBar::new()
+        .segment(0.25, ProgressTone::Ok)
+        .segment(0.25, ProgressTone::Fail);
+    let mut host = Host::new(true);
+    render(&bar, area, RenderMode::Graphite, Some(&mut host));
+    let (_, image) = only_image(&host);
+    let middle = CELL.1 / 2;
+    assert_eq!(pixel(image, 16, middle), token_rgb(Token::Ok));
+    assert_eq!(pixel(image, 48, middle), token_rgb(Token::Fail));
+    assert_eq!(pixel(image, 100, middle), token_rgb(Token::Surface1));
+
+    let mut moving = Host::new(true);
+    render(
+        &ProgressBar::new().indeterminate(24),
+        area,
+        RenderMode::Graphite,
+        Some(&mut moving),
+    );
+    let (_, image) = only_image(&moving);
+    let accent = token_rgb(Token::Accent);
+    assert_eq!(pixel(image, 64, middle), accent, "the block is mid-track");
+    assert_eq!(pixel(image, 8, middle), token_rgb(Token::Surface1));
+    assert_eq!(pixel(image, 120, middle), token_rgb(Token::Surface1));
+}
+
+#[test]
+fn a_zero_length_graphite_progress_segment_changes_nothing() {
+    let area = Rect::new(0, 0, 8, 1);
+    let plain = ProgressBar::new().segment(0.5, ProgressTone::Ok);
+    let padded = ProgressBar::new()
+        .segment(0.5, ProgressTone::Ok)
+        .segment(0.0, ProgressTone::Fail)
+        .segment(f64::NAN, ProgressTone::Warn);
+    let mut one = Host::new(true);
+    render(&plain, area, RenderMode::Graphite, Some(&mut one));
+    let mut two = Host::new(true);
+    render(&padded, area, RenderMode::Graphite, Some(&mut two));
+    let (_, a) = only_image(&one);
+    let (_, b) = only_image(&two);
+    assert_eq!(a.rgba8_pixels(), b.rgba8_pixels());
+    let mut full = Host::new(true);
+    let spill = ProgressBar::new()
+        .segment(1.0, ProgressTone::Ok)
+        .segment(0.5, ProgressTone::Fail);
+    render(&spill, area, RenderMode::Graphite, Some(&mut full));
+    let (_, image) = only_image(&full);
+    assert_eq!(
+        ink_in(image, 0..image.size().width(), token_rgb(Token::Fail)),
+        0,
+        "a segment past the end adds nothing"
+    );
+}
+
+#[test]
+fn a_graphite_line_gauge_with_no_number_stays_empty_like_the_cells() {
+    let area = Rect::new(0, 0, 8, 1);
+    for ratio in [f32::NAN, f32::NEG_INFINITY] {
+        let mut host = Host::new(true);
+        render(
+            &LineGauge::new(ratio),
+            area,
+            RenderMode::Graphite,
+            Some(&mut host),
+        );
+        let (_, image) = only_image(&host);
+        assert_eq!(
+            ink_in(image, 0..image.size().width(), token_rgb(Token::Accent)),
+            0,
+            "no fill for {ratio}"
+        );
+    }
+}
+
+#[test]
+fn a_disabled_graphite_progress_bar_is_dimmed_toward_its_track() {
+    let area = Rect::new(0, 0, 8, 1);
+    let mut normal = Host::new(true);
+    render(
+        &ProgressBar::new().ratio(0.5),
+        area,
+        RenderMode::Graphite,
+        Some(&mut normal),
+    );
+    let mut disabled = Host::new(true);
+    render(
+        &ProgressBar::new().ratio(0.5).state(WidgetState::Disabled),
+        area,
+        RenderMode::Graphite,
+        Some(&mut disabled),
+    );
+    let middle = CELL.1 / 2;
+    let full = pixel(&only_image(&normal).1, 16, middle);
+    let dim = pixel(&only_image(&disabled).1, 16, middle);
+    let rest = token_rgb(Token::Surface1);
+    assert_eq!(full, token_rgb(Token::Accent));
+    for channel in 0..3 {
+        let (a, b) = (u16::from(full[channel]), u16::from(rest[channel]));
+        assert_eq!(u16::from(dim[channel]), a.midpoint(b), "channel {channel}");
+    }
+}
+
+#[test]
+fn big_text_draws_the_cell_mode_cells_when_pixels_are_not_shown() {
+    let variants = [
+        BigText::new("42"),
+        BigText::new("B").alignment(Alignment::Center),
+        BigText::new("12:30").font(lunatui_widgets::BigTextFont::FiveBySeven),
+        BigText::new("42").pixels(false),
+        BigText::new("42").style(Style::new().fg(GREEN)),
+    ];
+    for text in &variants {
+        for area in [Rect::new(1, 0, 20, 8), Rect::new(0, 1, 4, 3)] {
+            assert_same_cells_unless_painted(text, area);
+        }
+    }
+}
+
+#[test]
+fn big_text_without_pixels_keeps_its_cells_in_graphite_mode() {
+    let text = BigText::new("42").pixels(false);
+    let area = Rect::new(1, 0, 20, 8);
+    let (expected, _) = render(&text, area, RenderMode::Cell, None);
+    let mut host = Host::new(true);
+    let (graphite, _) = render(&text, area, RenderMode::Graphite, Some(&mut host));
+    assert!(host.images.is_empty(), "no image for bitmap text");
+    assert_eq!(cells(&graphite), cells(&expected));
+}
+
+#[test]
+fn graphite_big_text_fills_the_rows_the_bitmap_uses_in_the_text_color() {
+    let text = BigText::new("42").style(Style::new().fg(GREEN));
+    let area = Rect::new(1, 0, 40, 12);
+    let rows = text.measure(lunatui_core::Size::new(40, 12)).height;
+    let mut host = Host::new(true);
+    let (grid, clusters) = render(&text, area, RenderMode::Graphite, Some(&mut host));
+    let (at, image) = only_image(&host);
+    assert_eq!(
+        *at,
+        Rect::new(1, 0, 40, rows),
+        "the rows the bitmap would fill"
+    );
+    assert_eq!(image.size().height(), u32::from(rows) * CELL.1);
+    assert_eq!(
+        grid.row_display(0, &clusters),
+        format!("x{}xx", " ".repeat(40))
+    );
+    let width = image.size().width();
+    let green = ink_in(image, 0..width, rgb(GREEN));
+    assert!(green > 100, "solid type in the given color: {green}");
+    let left: u32 = ink_in(image, 0..width / 2, rgb(GREEN));
+    assert!(
+        left > 0 && ink_in(image, width / 2..width, rgb(GREEN)) == 0,
+        "left aligned"
+    );
+    let theme_text = token_rgb(Token::TextPrimary);
+    let mut themed = Host::new(true);
+    render(
+        &BigText::new("42"),
+        area,
+        RenderMode::Graphite,
+        Some(&mut themed),
+    );
+    assert!(ink_in(&only_image(&themed).1, 0..width, theme_text) > 100);
+}
+
+#[test]
+fn graphite_big_text_aligns_and_shrinks_to_fit_the_width() {
+    let area = Rect::new(0, 0, 20, 12);
+    let width = 20 * CELL.0;
+    let mut right = Host::new(true);
+    render(
+        &BigText::new("1").alignment(Alignment::Right),
+        area,
+        RenderMode::Graphite,
+        Some(&mut right),
+    );
+    let (_, image) = only_image(&right);
+    let text = token_rgb(Token::TextPrimary);
+    assert_eq!(ink_in(image, 0..width / 2, text), 0, "right aligned");
+    assert!(ink_in(image, width / 2..width, text) > 0);
+
+    let mut wide = Host::new(true);
+    render(
+        &BigText::new("88888888888888888888"),
+        area,
+        RenderMode::Graphite,
+        Some(&mut wide),
+    );
+    let (_, image) = only_image(&wide);
+    assert!(
+        ink_in(image, width - 40..width, text) > 0,
+        "shrunk to fill the width, not clipped by it"
+    );
+    let rows_with_ink = (0..image.size().height())
+        .filter(|&y| (0..width).any(|x| pixel(image, x, y) == text))
+        .count();
+    assert!(
+        rows_with_ink * 4 < usize::try_from(image.size().height()).unwrap_or(0),
+        "twenty wide glyphs shrink the type, not just clip it: {rows_with_ink} rows"
+    );
+}
+
+#[test]
+fn graphite_big_text_with_nothing_to_show_keeps_the_cells() {
+    let text = BigText::new("   ");
+    let area = Rect::new(0, 0, 10, 8);
+    assert_same_cells_unless_painted(&text, area);
+    let mut host = Host::new(true);
+    render(&text, area, RenderMode::Graphite, Some(&mut host));
+    assert!(host.images.is_empty(), "nothing to draw");
 }

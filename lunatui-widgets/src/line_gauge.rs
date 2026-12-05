@@ -5,6 +5,9 @@ use lunatui_core::{Rect, Size, Style};
 
 use crate::{RenderCx, Widget};
 
+#[cfg(feature = "pixel-cx")]
+mod graphite;
+
 /// One-row progress line: `━` for the filled part and `─` for the rest.
 ///
 /// The filled part rounds up to a whole cell, so any progress above zero shows.
@@ -26,6 +29,7 @@ pub struct LineGauge {
     ratio: f32,
     filled: Style,
     unfilled: Style,
+    pixels: bool,
 }
 
 impl LineGauge {
@@ -36,6 +40,7 @@ impl LineGauge {
             ratio: ratio.clamp(0.0, 1.0),
             filled: Style::new(),
             unfilled: Style::new(),
+            pixels: true,
         }
     }
 
@@ -52,6 +57,14 @@ impl LineGauge {
         self.unfilled = style;
         self
     }
+
+    /// Draws a smooth rounded line in Graphite mode, with the fill ending at the exact ratio.
+    /// Set this to false to keep the cell line there too. Other modes always draw cells.
+    #[must_use]
+    pub const fn pixels(mut self, enabled: bool) -> Self {
+        self.pixels = enabled;
+        self
+    }
 }
 
 fn filled_cells(width: u16, ratio: f32) -> u16 {
@@ -63,6 +76,10 @@ fn filled_cells(width: u16, ratio: f32) -> u16 {
 impl Widget for LineGauge {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         if area.width == 0 || area.height == 0 {
+            return;
+        }
+        #[cfg(feature = "pixel-cx")]
+        if self.pixels && graphite::paint(self, area, cx) {
             return;
         }
         let filled = filled_cells(area.width, self.ratio);

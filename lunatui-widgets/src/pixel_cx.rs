@@ -84,6 +84,7 @@ impl PixelCx<'_> {
         self.fill_path(&path, color, opacity)
     }
 
+    #[cfg(feature = "sparkline")]
     pub(crate) fn is_uniform(&self, rect: Rect) -> bool {
         let Some(rows) = self.rows(rect) else {
             return false;
@@ -103,6 +104,7 @@ impl PixelCx<'_> {
         })
     }
 
+    #[cfg(feature = "sparkline")]
     pub(crate) fn copy_block(&mut self, from: Rect, x: usize) -> bool {
         let (Some(rows), Some(_)) = (
             self.rows(from),
@@ -124,6 +126,7 @@ impl PixelCx<'_> {
         true
     }
 
+    #[cfg(feature = "sparkline")]
     fn rows(&self, rect: Rect) -> Option<std::iter::StepBy<std::ops::Range<usize>>> {
         let width = usize::try_from(self.pixmap.width()).ok()?;
         let height = usize::try_from(self.pixmap.height()).ok()?;

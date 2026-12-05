@@ -10,6 +10,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- Graphite mode for `LineGauge`, `ProgressBar` and `BigText`. With a sink that takes pixels, `LineGauge` draws a rounded line whose fill ends at the exact ratio, `ProgressBar` draws a rounded track with continuous segments, a moving indeterminate block and proportional label and percentage text, and `BigText` draws large smooth type that fills the bitmap's rows and shrinks to fit. Each has `pixels(false)` to keep cells. Cell output is unchanged. The new `graphite_gauges` example writes real-output frames.
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
 ## [0.1.49] - 2026-11-30
