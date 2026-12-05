@@ -8,6 +8,8 @@ use lunatui_theme::Token;
 
 use crate::{RenderCx, Widget, WidgetState};
 
+#[cfg(feature = "graphite-text")]
+mod graphite;
 #[cfg(feature = "pixel-progress")]
 mod pixel;
 
@@ -144,7 +146,8 @@ impl<'a> ProgressBar<'a> {
         self
     }
 
-    /// Uses antialiased native bands when the frame supports them.
+    /// Uses antialiased native bands when the frame supports them, and a smooth rounded bar with
+    /// proportional text in Graphite mode.
     ///
     /// Native bands preserve continuous segment boundaries and dim every color when disabled.
     /// Set this to false to keep eighth-block cells. Builds without `pixel-progress` use cells.
@@ -237,6 +240,10 @@ impl<'a> ProgressBar<'a> {
 impl Widget for ProgressBar<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         if area.width == 0 || area.height == 0 {
+            return;
+        }
+        #[cfg(feature = "graphite-text")]
+        if graphite::paint(self, area, cx) {
             return;
         }
         let disabled = matches!(self.state, WidgetState::Disabled);

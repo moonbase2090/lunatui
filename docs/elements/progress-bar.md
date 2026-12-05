@@ -9,7 +9,7 @@ A progress bar for a known share done, stacked colored segments, or work of unkn
 | Type | `lunatui_widgets::ProgressBar`, `lunatui_widgets::ProgressTone` |
 | Crate | `lunatui-widgets` |
 | Feature | `progress`, which is on by default because the default feature `pixel-progress` enables it, and is part of `all-widgets`; native bands need `pixel-progress` |
-| Source | `lunatui-widgets/src/progress_bar.rs` |
+| Source | `lunatui-widgets/src/progress_bar.rs`, `lunatui-widgets/src/progress_bar/graphite.rs`, `lunatui-widgets/src/progress_bar/pixel.rs` |
 | Role | none |
 | Agent actions | none |
 | State | none; the application keeps the ratio or tick |
@@ -48,13 +48,15 @@ ProgressBar::new().indeterminate(tick).render(Rect::new(0, 1, 40, 1), &mut cx);
 | `show_percent` | `false` | Shows the filled share as a whole percentage after the bar. An indeterminate bar shows nothing. |
 | `state` | `WidgetState::Normal` | Focused draws the label bold; disabled dims everything. |
 | `style` | none | Draws the filled part in the style's foreground instead of theme colors. |
-| `pixels` | `true` | Uses antialiased native bands when the frame supports them. Set it to `false` to keep eighth-block cells. Builds without `pixel-progress` use cells. |
+| `pixels` | `true` | Uses antialiased native bands when the frame supports them, and the smooth rounded bar in Graphite mode. Set it to `false` to keep eighth-block cells. Builds without `pixel-progress` use cells outside Graphite mode. |
 | `percent` | | The filled share as a whole percentage, or `None` for an indeterminate bar. |
 | `track_area` | | The cells the bar covers in an area: what is left of the width after the label and the widest percentage text. |
 
 ## Appearance and states
 
 The filled part is drawn in the theme color of each segment's tone: `Accent`, `Ok`, `Warn` or `Fail`. The unfilled part is the raised surface color. The fill ends on an eighth of a cell, and a cell where two segments meet shows both colors (the first two when several edges fall in one cell). The label and percentage are `text.primary`. A disabled bar dims everything and a focused one draws the label bold. An explicit `style` replaces the segment colors.
+
+In Graphite mode, when the sink takes pixels, the bar is a rounded track three eighths of a cell tall, centered in the area, with each segment drawn as a continuous fill that ends at its exact share. Segments are drawn longest first, so they meet in the order they were added. The label and percentage are proportional text, the label cut with an ellipsis to its cells and the percentage right aligned. The indeterminate block moves along the track in the same steps. A disabled bar mixes every fill halfway toward the track and draws its text in `text.muted`. The cells under the bar are blanked, and the label and track keep the same cells as in Cell mode.
 
 ## Layout
 
@@ -72,6 +74,10 @@ The bar fills every row of its area, with the label before it and the widest per
 
 | Case | What happens | Test |
 |---|---|---|
+| Graphite layout | Label, track and percentage are drawn in the cells they take in Cell mode. | `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_progress_bar_draws_label_track_and_percent_in_the_same_cells` |
+| Graphite segments | Segments meet in order and the indeterminate block moves. | `lunatui-widgets/tests/graphite_widgets.rs::graphite_progress_segments_meet_in_order_and_an_indeterminate_block_moves` |
+| Graphite disabled | A disabled bar is dimmed halfway toward its track. | `lunatui-widgets/tests/graphite_widgets.rs::a_disabled_graphite_progress_bar_is_dimmed_toward_its_track` |
+| Cell output | Cell mode, a declining sink and `pixels(false)` draw the cells unchanged. | `lunatui-widgets/tests/graphite_widgets.rs::a_progress_bar_draws_the_cell_mode_cells_when_pixels_are_not_shown` |
 | Fill | A ratio fills whole cells from the left. | `lunatui-widgets/tests/progress_bar.rs::a_ratio_fills_whole_cells_from_the_left` |
 | Fill | The fill ends on an eighth of a cell. | `lunatui-widgets/tests/progress_bar.rs::the_fill_ends_on_an_eighth_of_a_cell` |
 | Fill | Ratios are clamped and nan counts as zero. | `lunatui-widgets/tests/progress_bar.rs::ratios_are_clamped_and_nan_counts_as_zero` |
@@ -106,3 +112,7 @@ The bar fills every row of its area, with the label before it and the widest per
 
 - `lunatui-widgets/tests/progress_bar.rs::a_ratio_fills_whole_cells_from_the_left`
 - `lunatui-widgets/tests/progress_bar.rs::stacked_segments_follow_each_other_and_share_the_cell_where_they_meet`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_progress_bar_draws_label_track_and_percent_in_the_same_cells`
+- `lunatui-widgets/tests/graphite_widgets.rs::graphite_progress_segments_meet_in_order_and_an_indeterminate_block_moves`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_disabled_graphite_progress_bar_is_dimmed_toward_its_track`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_progress_bar_draws_the_cell_mode_cells_when_pixels_are_not_shown`
