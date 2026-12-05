@@ -5,8 +5,10 @@
     python3 scripts/check-element-docs.py --self-test  corrupt a real page and require a failure
 """
 
+import importlib.util
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -237,6 +239,15 @@ def uncovered(texts, root=ROOT):
     return problems
 
 
+def site_builder():
+    spec = importlib.util.spec_from_file_location(
+        "build_site_elements", ROOT / "scripts" / "build-site-elements.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def check_all():
     failed = False
     found = pages()
@@ -249,6 +260,9 @@ def check_all():
             failed = True
     for problem in uncovered([page.read_text() for page in found]):
         print(f"docs/elements: {problem}")
+        failed = True
+    for problem in site_builder().check():
+        print(problem)
         failed = True
     if not failed:
         print(f"ok: {len(found)} element pages")
@@ -311,6 +325,33 @@ def self_test():
         failed = True
     else:
         print("rejected: a stale exemption")
+    builder = site_builder()
+    out = ROOT / "site" / "elements.html"
+    current = out.read_text(encoding="utf-8")
+    extra = {"file": "zz-new.md", "title": "ZzNew", "summary": "A new element.", "facts": {}}
+    with tempfile.TemporaryDirectory() as tmp:
+        stale = Path(tmp) / "elements.html"
+        if builder.check(out):
+            print("self-test: site/elements.html must be current")
+            failed = True
+        stale.write_text(current, encoding="utf-8")
+        if not builder.check(stale, extra=[extra]):
+            print("NOT REJECTED: a new element page that the site list lacks")
+            failed = True
+        else:
+            print("rejected: a new element page that the site list lacks")
+        stale.write_text(current.replace("<h3>", "<h3 >", 1), encoding="utf-8")
+        if not builder.check(stale):
+            print("NOT REJECTED: an edited site list")
+            failed = True
+        else:
+            print("rejected: an edited site list")
+        stale.unlink()
+        if not builder.check(stale):
+            print("NOT REJECTED: a missing site list")
+            failed = True
+        else:
+            print("rejected: a missing site list")
     return 1 if failed else 0
 
 
