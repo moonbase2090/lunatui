@@ -352,11 +352,11 @@ impl<'a> BigText<'a> {
                         if *bit == b'#' {
                             let cell_x = x.saturating_add(u16::try_from(column * 2).unwrap_or(0));
                             if cell_x < right {
-                                cx.put_char_patched(cell_x, y, '█', row_style);
+                                cx.put_char_patched_inline(cell_x, y, '█', row_style);
                             }
                             let second = cell_x.saturating_add(1);
                             if second < right {
-                                cx.put_char_patched(second, y, '█', row_style);
+                                cx.put_char_patched_inline(second, y, '█', row_style);
                             }
                         }
                     }
@@ -379,7 +379,7 @@ impl<'a> BigText<'a> {
                 if x >= right {
                     break;
                 }
-                cx.put_char_patched(x, y, *glyph, row_style);
+                cx.put_char_patched_inline(x, y, *glyph, row_style);
                 x = x.saturating_add(1);
             }
         }
