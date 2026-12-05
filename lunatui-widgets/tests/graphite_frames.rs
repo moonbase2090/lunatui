@@ -280,6 +280,25 @@ fn accordion_headers_turn_their_chevron_and_mark_the_focused_one() {
         chevron(&closed),
         "open and closed carets differ"
     );
+    let back = pixel(&open[0].2, 1, 1);
+    let ink_row = |image: &ImageSource, y: u32| inked(image, 8..26, y..y + 1, back);
+    let ink_column = |image: &ImageSource, x: u32| inked(image, x..x + 1, 6..26, back);
+    assert!(
+        ink_row(&open[0].2, 13) > ink_row(&open[0].2, 19) + 4,
+        "an open caret points down: wide above, narrow below"
+    );
+    assert!(
+        ink_column(&closed[0].2, 13) > ink_column(&closed[0].2, 19) + 4,
+        "a closed caret points right: tall on the left, short on the right"
+    );
+    assert!(
+        ink_column(&open[0].2, 13) <= ink_column(&open[0].2, 19) + 4,
+        "an open caret is not a right-pointing one"
+    );
+    assert!(
+        ink_row(&closed[0].2, 13) <= ink_row(&closed[0].2, 19) + 4,
+        "a closed caret is not a down-pointing one"
+    );
     let accent = token(Token::Accent);
     assert_eq!(
         pixel(&open[1].2, 1, CELL.1 / 2),
