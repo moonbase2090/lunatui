@@ -462,6 +462,7 @@ impl<'a> RenderCx<'a> {
         feature = "pie-chart",
         feature = "sparkline"
     ))]
+    #[inline]
     pub(crate) fn put_char_patched(&mut self, x: u16, y: u16, glyph: char, style: Style) {
         let existing = self
             .grid
