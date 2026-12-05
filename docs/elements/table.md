@@ -120,6 +120,18 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 
 `Table` registers no controls itself. The application registers one `NamedControl` per visible row with the role `ListItem` and one per header with the role `Button`, each named by the cell text, as the agent tests do. Name rows in the order shown, so a sorted table selects the right source row. An agent finds a row or a header by role and name and `select`s or `activate`s it. The application takes the request with `Agent::take`, subtracts the base id to get the row or column, and calls `TableState::act(row, &action)` or `act_header(&source, column, columns, &action)`, lent to `Request::apply` with `ActWith`. `act` returns `Outcome::Ignored` for a row that does not exist and for any other action, and `Outcome::Handled` for a row that already holds the cursor alone. See [named controls](../named-controls.md).
 
+What a person does to a table, and what an agent can do about it:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Click a row, or move the cursor with the arrow, Page Up and Page Down keys | `select` the row by name | `act` puts the cursor on that row and drops any range. | `lunatui-widgets/tests/agent_act_table.rs::an_agent_puts_the_cursor_on_a_row_by_its_name` |
+| Click a header | `activate` the header by name | `act_header` sorts by that column, or reverses it when it is already sorted. | `lunatui-widgets/tests/agent_act_table.rs::a_header_activate_sorts_the_rows_then_reverses_them` |
+| Pick a row in a sorted table | `select` the row by name | Rows are named in the order shown, so the right source row is chosen. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
+| Extend the selection with Shift, or select every row | none yet | A gap: `select` sets one row, so an agent cannot build a range or select all. | `no test yet` |
+| Drag a header divider to resize a column | none yet | A gap: no action sets a column width. | `no test yet` |
+| Scroll the table | none yet | A gap: `Table` takes no scroll action, and the application registers only the rows in view, so an agent cannot reach rows scrolled out. | `no test yet` |
+| See the cursor row and the sorted column | Whatever states the application sets on the controls it registers | `Table` registers nothing itself, so the page cannot promise a reading. | `no test yet` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
