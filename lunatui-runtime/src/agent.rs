@@ -462,7 +462,19 @@ impl Request {
 }
 
 /// One control as an agent sees it.
+///
+/// Downstream code reads a control by field and cannot build one with a struct literal or match
+/// it without `..`, because fields can be added:
+///
+/// ```compile_fail,E0639
+/// use lunatui_runtime::AgentControl;
+///
+/// fn literal(control: AgentControl) -> AgentControl {
+///     AgentControl { destructive: true, ..control }
+/// }
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct AgentControl {
     /// Application-defined identity.
     pub id: HitId,
