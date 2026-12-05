@@ -10,9 +10,9 @@ A scrolling list of log entries with a level-colored label, an optional target c
 | Crate | `lunatui-widgets` |
 | Feature | `log-view` (off by default; part of `all-widgets`) |
 | Source | `lunatui-widgets/src/log_view.rs` |
-| Role | none |
-| Agent actions | none |
-| State | `LogBuffer`, filled by the application; the scroll offset is the application's |
+| Role | `Log` for the viewport, `Checkbox` for a follow control and `TextInput` for a filter |
+| Agent actions | `scroll` on the named log, `toggle` on follow, `set_value` on the filter |
+| State | `LogBuffer` holds entries. `LogViewState` stores the query, follow setting and scroll distance. |
 | Checked at | 0.1.49 |
 
 ## When to use
@@ -56,6 +56,10 @@ LogView::new(&buffer)
 | Method | Default | Effect |
 |---|---|---|
 | `new` | all levels, no filters, following, no target column, `Normal` | A view of the buffer. |
+| `control` | none | Registers the visible log lines and scroll position under a name. |
+| `position` | | Reports the first visible entry, viewport height and matching count. |
+| `view_state` | | Applies a `LogViewState` to the view. |
+| `act` | | On `LogViewState`, applies the named filter, follow or scroll request. |
 | `min_level` | `LogLevel::Trace` | Hides entries below the level. |
 | `target` | none | Shows only entries whose target starts with the prefix. |
 | `query` | none | Shows only entries whose message or target contains the text, and highlights the match. Case is ignored unless the query has an uppercase letter. |
@@ -67,6 +71,8 @@ LogView::new(&buffer)
 | `max_scroll` | | The largest useful scroll for a number of rows. |
 
 ## Appearance and states
+
+Graphite draws proportional text on each visible row. Severity keeps its color, timestamps and targets are muted, and matching message text keeps its highlight.
 
 A row is the stamp if there is one, the level label (`TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`), the target if its column is on, and the first line of the message. Each level has its own label color; trace is dim, and messages use the text color. Stamps and targets are dim. The matched part of a message is highlighted. A disabled view dims every entry. The area is filled with the background.
 
@@ -80,7 +86,9 @@ One entry is one row, oldest first, and only the first line of a message is draw
 
 ## Named control and agent
 
-`LogView` has no accessibility role and no agent action. An agent reads the entries from the application's buffer. See [named controls](../named-controls.md).
+Apply `view_state(&state)` and `control(id, name)` to the view. The log snapshot contains the visible lines and their position in the filtered stream. Positive scroll values move toward newer entries. Moving away from the tail pauses follow. Reaching the tail by scrolling resumes it.
+
+Use a named checkbox for follow and a named text input for the filter. Route their actions, and scrolling on the log, to `LogViewState::act(view.position(rows), action)`. Filtering a paused log starts at the first match. When follow is on, filtering shows the latest matches.
 
 ## Limits and edge cases
 
@@ -117,7 +125,7 @@ One entry is one row, oldest first, and only the first line of a message is draw
 | `measure` | One row per matching entry up to the space. | `lunatui-widgets/tests/log_view.rs::measure_is_one_row_per_matching_entry_up_to_the_space` |
 | Empty area | Draws nothing. | `lunatui-widgets/tests/log_view.rs::an_empty_area_draws_nothing` |
 | Scrolled view | Does not draw below its area. | `lunatui-widgets/tests/log_view.rs::a_scrolled_view_does_not_draw_below_its_area` |
-| Agent reads the log | No role or action exists for it. | `no test yet` |
+| Agent reads the log | Filtered messages and viewport bounds match the keyboard result. | `examples/graphite_data_views.rs::log_filter_follow_and_calendar_navigation_match_named_requests` |
 
 ## Related
 
@@ -131,3 +139,6 @@ One entry is one row, oldest first, and only the first line of a message is draw
 - `lunatui-widgets/tests/log_view.rs::rows_show_the_level_and_message_oldest_first`
 - `lunatui-widgets/tests/log_view.rs::following_shows_the_newest_rows`
 - `lunatui-widgets/tests/log_view.rs::the_query_keeps_matching_messages_and_targets`
+- `examples/graphite_data_views.rs::log_filter_follow_and_calendar_navigation_match_named_requests`
+- `examples/graphite_data_views.rs::data_views_preserve_cells_on_decline_and_rasterize_each_region`
+- `examples/graphite_data_views.rs::pausing_follow_keeps_the_same_lines_after_append`

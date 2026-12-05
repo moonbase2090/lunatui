@@ -11,6 +11,8 @@ Every PR adds its entry under **Unreleased**.
 ### Added
 
 - An agent can scroll and read state it could not before. `Action::Scroll(rows)` (`ActionKind::Scroll`, `scroll` in a snapshot) moves a scrollable control's view, and `ScrollPosition` implements `Act` so a request can drive it, stopping at either end. Four roles are new: `Text`, `Meter`, `Log` and `Table`; `Log` and `Table` take `Scroll`. `Action::Move(places)` (`ActionKind::Move`, `move`) asks a `Tab` to take another position and reaches a change guard as `Reorder`. `ControlMetadata::range` and `ControlMetadata::scroll` add a bounded reading (`ControlRange`) and a view position (`ScrollPosition`) to the agent snapshot as `range` and `scroll` and to a `Subscription`; the accessibility export still writes neither. `AgentControl` and `ControlValue` carry the two new fields.
+- Table, DataTable, LogView and Monthly now render proportional text in Graphite mode. Named controls expose table sorting and scrolling, log filtering and follow mode, and the selected calendar date.
+
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
 ## [0.1.49] - 2026-11-30
