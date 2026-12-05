@@ -44,6 +44,8 @@ mod file_picker;
 mod gauge;
 #[cfg(any(feature = "graphite-render", feature = "pixel-cx"))]
 pub mod graphite;
+#[cfg(feature = "graphite-text")]
+mod graphite_ui;
 #[cfg(feature = "heatmap")]
 mod heatmap;
 #[cfg(feature = "hex-viewer")]

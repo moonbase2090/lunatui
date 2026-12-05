@@ -162,6 +162,7 @@ impl<S: RowSource> Widget for List<S> {
                         disabled: false,
                         shortcut: None,
                         mnemonic: None,
+                        checked: None,
                     },
                     Rect::new(area.x, line, area.width, 1),
                 );

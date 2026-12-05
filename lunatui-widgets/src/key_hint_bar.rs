@@ -111,6 +111,7 @@ impl Widget for KeyHintBar<'_> {
                         disabled: false,
                         shortcut: Some(&chord.to_string()),
                         mnemonic: None,
+                        checked: None,
                     },
                     Rect::new(start, area.y, x - start, 1),
                 );

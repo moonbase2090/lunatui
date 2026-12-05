@@ -767,6 +767,7 @@ impl<T> Menu<'_, T> {
                 disabled: item.disabled,
                 shortcut: None,
                 mnemonic: item.mnemonic,
+                checked: None,
             },
             area,
         );

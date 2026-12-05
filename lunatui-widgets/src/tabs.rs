@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Rect, Size, Style, clip_display_prefix, width};
-use lunatui_runtime::{Change, ChangeContext, ChangeReason, ChangeSource};
+use lunatui_runtime::{Action, Change, ChangeContext, ChangeReason, ChangeSource};
+
+#[cfg(feature = "graphite-text")]
+mod graphite;
 
 use crate::named_control::Item;
 use crate::{ItemControls, RenderCx, Widget};
@@ -279,6 +282,7 @@ impl Widget for Tabs {
                             disabled: false,
                             shortcut: None,
                             mnemonic: None,
+                            checked: None,
                         },
                         rect,
                     );
@@ -289,6 +293,8 @@ impl Widget for Tabs {
             Some(boxed) if area.height >= 3 => self.render_boxed(boxed, area, cx),
             _ => self.render_plain(area, cx),
         }
+        #[cfg(feature = "graphite-text")]
+        graphite::paint(self, area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
@@ -317,6 +323,26 @@ impl TabMove {
             let item = items.remove(self.from);
             items.insert(self.to, item);
         }
+    }
+
+    /// The move an agent's [`Action::Move`] asks for on the tab at `from` among `len` tabs: the
+    /// tab goes that many places later when positive and earlier when negative, and stops at
+    /// either end. `None` when the request is another action, `from` is not a tab, or the tab would
+    /// stay where it is.
+    #[must_use]
+    pub fn from_action(from: usize, len: usize, action: &Action) -> Option<Self> {
+        let Action::Move(places) = action else {
+            return None;
+        };
+        if from >= len {
+            return None;
+        }
+        let to = if *places < 0 {
+            from.saturating_sub(places.unsigned_abs())
+        } else {
+            from.saturating_add(places.unsigned_abs()).min(len - 1)
+        };
+        (to != from).then_some(Self { from, to })
     }
 
     /// Reorders items and follows the selected item after one policy decision.
