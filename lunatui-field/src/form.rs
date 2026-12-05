@@ -237,31 +237,40 @@ impl<'a> Form<'a> {
     }
 }
 
+fn render_label(
+    field: &Field<'_>,
+    area: Rect,
+    cx: &mut RenderCx<'_>,
+    label_style: Style,
+    error_style: Style,
+) {
+    #[cfg(feature = "graphite-text")]
+    if field.pixel_label(area, cx, label_style) {
+        return;
+    }
+    let label_room = area.width;
+    cx.put_str(
+        area.x,
+        area.y,
+        clip_display_prefix(&field.label, label_room),
+        label_style,
+    );
+    if field.required {
+        let at = area.x
+            + u16::try_from(width(&field.label))
+                .unwrap_or(u16::MAX)
+                .min(label_room);
+        let room = (area.x + label_room).saturating_sub(at);
+        cx.put_str(at, area.y, clip_display_prefix(MARKER, room), error_style);
+    }
+}
+
 impl Widget for Form<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         for field_area in self.layout(area) {
             let field = &self.fields[field_area.index];
             let (label_style, error_style) = self.field_styles(cx, field_area.index);
-            let label_room = field_area.label.width;
-            cx.put_str(
-                field_area.label.x,
-                field_area.label.y,
-                clip_display_prefix(&field.label, label_room),
-                label_style,
-            );
-            if field.required {
-                let at = field_area.label.x
-                    + u16::try_from(width(&field.label))
-                        .unwrap_or(u16::MAX)
-                        .min(label_room);
-                let room = (field_area.label.x + label_room).saturating_sub(at);
-                cx.put_str(
-                    at,
-                    field_area.label.y,
-                    clip_display_prefix(MARKER, room),
-                    error_style,
-                );
-            }
+            render_label(field, field_area.label, cx, label_style, error_style);
             let fallback = self.first_id.and_then(|first| {
                 u32::try_from(field_area.index)
                     .ok()
@@ -273,7 +282,7 @@ impl Widget for Form<'_> {
                 "form control IDs overflow"
             );
             field.register(field_area.input, cx, fallback);
-            field.render_body(field_area.input, cx);
+            field.render_body(field_area.input, cx, self.focus == Some(field_area.index));
             let message = field_area.message;
             let (text, style) = match (&field.error, field.help.as_ref()) {
                 (Some(error), _) => (format!("✖ {error}"), error_style),
@@ -285,6 +294,19 @@ impl Widget for Form<'_> {
                 ),
                 (None, _) => continue,
             };
+            #[cfg(feature = "graphite-text")]
+            if Field::pixel_message(
+                message,
+                cx,
+                &text,
+                if field.error.is_some() {
+                    error_style.fg
+                } else {
+                    cx.token(Role::Muted.token())
+                },
+            ) {
+                continue;
+            }
             cx.put_str(
                 message.x,
                 message.y,
