@@ -7,7 +7,9 @@ use lunatui_term::MouseEvent;
 mod accessibility;
 pub(crate) use accessibility::write_string;
 mod control;
-pub use control::{AccessibilityRole, AmbiguousControl, Control, ControlMetadata};
+pub use control::{
+    AccessibilityRole, AmbiguousControl, Control, ControlMetadata, ControlRange, ScrollPosition,
+};
 
 /// Stable identifier for an interactive region (PRD §2.9).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

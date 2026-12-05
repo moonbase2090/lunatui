@@ -73,6 +73,26 @@ checked state, selected and invalid flags, and the actions the role takes. These
 field supplies no value to either. `ComboBox` is added to the roles for a closed list of options,
 and `MenuItem` for an entry of a menu bar or panel.
 
+## Read state and scrolling
+
+Four roles are added for controls a person reads rather than edits: `Text` (`text`), `Meter`
+(`meter`), `Log` (`log`) and `Table` (`table`). `ProgressBar` stays the role of a bar that shows
+progress. `Log` and `Table` take `Focus` and a new `Scroll` action; `Text` and `Meter` take
+none. `Action::Scroll(isize)` moves a scrollable control's view by rows and reports the reason
+`Navigate` to a change guard, since it moves the view and changes no value.
+
+`ControlMetadata` gains two more agent-only facets next to the value: `range`, a `ControlRange` of
+whole-number `min`, `max` and `now`, and `scroll`, a `ScrollPosition` of `offset`, `visible` and
+`total` rows. The snapshot writes them as `range` and `scroll`, `null` when absent, and a
+`Subscription` compares them. The version-2 export is unchanged apart from the four new role names:
+it writes neither facet, and a `Text` control's text is its `value`, which the export never writes.
+Both facet types hold their own bounds, so an application cannot report a reading outside its
+range or an offset past the last full view. `ScrollPosition` implements `Act` so an application
+that keeps its offset in one can apply a request directly.
+
+Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
+fractional reading reports it in a unit that makes it whole, such as percent or tenths.
+
 ## One field model
 
 `lunatui-field` owns both `Field` and `Form`. A field holds the label/name,

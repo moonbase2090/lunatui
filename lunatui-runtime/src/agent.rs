@@ -12,7 +12,7 @@ use lunatui_core::Rect;
 use crate::hit::write_string;
 use crate::{
     AccessibilityRole, AmbiguousControl, Change, ChangeContext, ChangeReason, ChangeSource,
-    Control, HitId, HitMap, LayerId, Outcome,
+    Control, ControlRange, HitId, HitMap, LayerId, Outcome, ScrollPosition,
 };
 
 /// Most controls returned by one [`Agent::query`] call.
@@ -32,6 +32,8 @@ pub enum ActionKind {
     Select,
     /// Replace the control's value.
     SetValue,
+    /// Move the view of a scrollable control by rows.
+    Scroll,
 }
 
 impl ActionKind {
@@ -44,6 +46,7 @@ impl ActionKind {
             Self::Toggle => "toggle",
             Self::Select => "select",
             Self::SetValue => "set_value",
+            Self::Scroll => "scroll",
         }
     }
 
@@ -63,6 +66,7 @@ impl ActionKind {
             AccessibilityRole::TagInput => &[Self::Focus, Self::SetValue, Self::Activate],
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
+            AccessibilityRole::Log | AccessibilityRole::Table => &[Self::Focus, Self::Scroll],
             _ => &[],
         }
     }
@@ -82,6 +86,9 @@ pub enum Action {
     Select,
     /// Replace the control's value.
     SetValue(String),
+    /// Move the view of a scrollable control by this many rows: down when positive, up when
+    /// negative.
+    Scroll(isize),
 }
 
 impl Action {
@@ -89,7 +96,7 @@ impl Action {
     #[must_use]
     pub const fn reason(&self) -> ChangeReason {
         match self {
-            Self::Focus => ChangeReason::Navigate,
+            Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
             Self::Activate => ChangeReason::Activate,
             Self::Toggle => ChangeReason::Toggle,
             Self::Select => ChangeReason::Select,
@@ -106,6 +113,7 @@ impl Action {
             Self::Toggle => ActionKind::Toggle,
             Self::Select => ActionKind::Select,
             Self::SetValue(_) => ActionKind::SetValue,
+            Self::Scroll(_) => ActionKind::Scroll,
         }
     }
 }
@@ -457,6 +465,10 @@ pub struct AgentControl {
     pub value: Option<String>,
     /// Whether an on/off control is on, or `None` for a control that is not one.
     pub checked: Option<bool>,
+    /// Where a bounded reading stands, or `None` for a control that has none.
+    pub range: Option<ControlRange>,
+    /// Which rows a scrollable control shows, or `None` for a control that does not scroll.
+    pub scroll: Option<ScrollPosition>,
     /// The keyboard shortcut a person sees for the control, such as `Ctrl+S`.
     pub shortcut: Option<String>,
     /// The letter that chooses the control while its menu is open.
@@ -689,9 +701,28 @@ fn write_control(writer: &mut impl Write, control: &AgentControl) -> io::Result<
     }
     write!(
         writer,
-        ",\"area\":{{\"x\":{},\"y\":{},\"width\":{},\"height\":{}}}}}",
+        ",\"area\":{{\"x\":{},\"y\":{},\"width\":{},\"height\":{}}}",
         control.area.x, control.area.y, control.area.width, control.area.height
-    )
+    )?;
+    writer.write_all(b",\"range\":")?;
+    match control.range {
+        Some(range) => write!(
+            writer,
+            "{{\"min\":{},\"max\":{},\"now\":{}}}",
+            range.min, range.max, range.now
+        )?,
+        None => writer.write_all(b"null")?,
+    }
+    writer.write_all(b",\"scroll\":")?;
+    match control.scroll {
+        Some(scroll) => write!(
+            writer,
+            "{{\"offset\":{},\"visible\":{},\"total\":{}}}",
+            scroll.offset, scroll.visible, scroll.total
+        )?,
+        None => writer.write_all(b"null")?,
+    }
+    writer.write_all(b"}")
 }
 
 /// Lets an agent read the named controls of the last frame and change them by name.
@@ -1061,6 +1092,10 @@ pub struct ControlValue {
     pub value: Option<String>,
     /// Whether an on/off control is on.
     pub checked: Option<bool>,
+    /// Where a bounded reading stands.
+    pub range: Option<ControlRange>,
+    /// Which rows a scrollable control shows.
+    pub scroll: Option<ScrollPosition>,
     /// Disabled, focused, selected and invalid, in that order, for those that hold.
     pub states: Vec<ControlState>,
 }
@@ -1129,6 +1164,8 @@ impl Subscription {
             let value = ControlValue {
                 value: agent.value,
                 checked: agent.checked,
+                range: agent.range,
+                scroll: agent.scroll,
                 states: agent.states,
             };
             if let Some(seen) = &self.seen {
@@ -1183,6 +1220,8 @@ fn agent_control(control: Control<'_>, focused: Option<HitId>) -> AgentControl {
         role: control.role,
         value: control.value.map(str::to_owned),
         checked: control.checked,
+        range: control.range,
+        scroll: control.scroll,
         shortcut: control.shortcut.map(str::to_owned),
         mnemonic: control.mnemonic,
         destructive: control.is_destructive(),
@@ -1229,6 +1268,21 @@ impl Act for bool {
             Outcome::Changed
         } else {
             Outcome::Ignored
+        }
+    }
+}
+
+impl Act for ScrollPosition {
+    fn act(&mut self, action: &Action) -> Outcome {
+        let Action::Scroll(rows) = action else {
+            return Outcome::Ignored;
+        };
+        let moved = self.scrolled(*rows);
+        if moved == *self {
+            Outcome::Handled
+        } else {
+            *self = moved;
+            Outcome::Changed
         }
     }
 }
