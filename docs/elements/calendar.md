@@ -10,7 +10,7 @@ One month in the same grid as ratatui's `Monthly`, with event styles, markers an
 | Crate | `lunatui-widgets` |
 | Feature | `calendar` (part of `all-widgets`, not a default feature) |
 | Source | `lunatui-widgets/src/calendar.rs` (`Monthly`, `Date`) |
-| Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Calendar` |
+| Role | `Calendar` with `Monthly::control` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps a `Date`, which implements `Act` |
 | Checked at | 0.1.49 |
@@ -57,6 +57,8 @@ month.render(Rect::new(0, 0, month.width(), month.height()), &mut cx);
 
 ## Appearance and states
 
+Graphite centers weekday labels and day numbers in the seven columns. The selected date has a rounded outline and event markers appear as dots below their dates.
+
 Without `state`, the widget follows ratatui: explicit styles only, and a blank cell for days outside the month unless `show_surrounding` is set. Calling `state` paints headers and dates from theme tokens only where no explicit style is given. `default_style` and the surrounding-day style from `show_surrounding` are explicit, so they are used as given and the state does not dim or recolor those cells. Where tokens apply: the month title uses the accent, the selected day uses the accent (normal) or the focus ring and bold (focused), surrounding days are dimmed, and a disabled calendar is dimmed. `DateStyle` supplies per-date styles: the last matching sample wins, and a sample list also says whether a date has an event.
 
 ## Layout
@@ -69,7 +71,7 @@ The grid is 21 columns wide (the day grid) plus the frame, and as many week rows
 
 ## Named control and agent
 
-`Monthly` has no role of its own. Wrap it in a `NamedControl` with the role `Calendar` and a name. The role takes `focus` and `set_value`. `Date` implements `Act`: `Action::SetValue` takes a date as `YYYY-MM-DD` with a four-digit year (and an optional leading minus sign) and a two-digit month and day, and the application applies the request to its `Date` with `Act`. `Outcome::Changed` when the date moved, `Outcome::Handled` when it is the same date, and `Outcome::Ignored` for text that is not a date that exists, such as `2026-02-30`. See [named controls](../named-controls.md).
+Call `control(id, name)` to publish the selected date in the snapshot. Send `set_value` with an ISO date and apply the request with `Date::act`. To navigate with page keys, call `shift_months` on the current date. January 31 moves to the last day of February. The same destination can be selected by name and read back from the next frame.
 
 ## Limits and edge cases
 
@@ -102,3 +104,5 @@ The grid is 21 columns wide (the day grid) plus the frame, and as many week rows
 
 - `lunatui-widgets/tests/calendar.rs::february_2015_matches_ratatui`
 - `lunatui-widgets/tests/calendar.rs::selected_style_covers_the_day_and_one_cell_on_each_side`
+- `examples/graphite_data_views.rs::log_filter_follow_and_calendar_navigation_match_named_requests`
+- `examples/graphite_data_views.rs::data_views_preserve_cells_on_decline_and_rasterize_each_region`

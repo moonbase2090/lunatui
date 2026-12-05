@@ -10,8 +10,8 @@ A table over a row source with constraint-sized columns, a header, styles at eve
 | Crate | `lunatui-widgets` |
 | Feature | always on |
 | Source | `lunatui-widgets/src/table.rs`, `lunatui-widgets/src/table_state.rs` |
-| Role | none for the table; the application registers `ListItem` per visible row and `Button` per header |
-| Agent actions | `select` and `activate` on a row, `activate` on a header, applied with `TableState::act` and `act_header` |
+| Role | `Table` for the viewport, `ListItem` for visible rows and `Button` for headers |
+| Agent actions | `scroll` on the viewport, `select` and `activate` on rows, `activate` on headers |
 | State | `TableState` |
 | Checked at | 0.1.49 |
 
@@ -74,6 +74,8 @@ state.sort(&source, 1, SortDirection::Descending);
 
 ## Appearance and states
 
+Graphite fits proportional text within each column, preserves column alignment and draws the sort marker on the active header. The canonical `DataTable` uses the same row renderer inside its frame.
+
 Every row of the area is cleared across its full width, including rows below the last data row, so a second render leaves nothing behind. The focused row's highlight style covers the whole row, gaps included. Column styles are layered over the table style, and cell styles over the row and column styles. The focused row's highlight replaces the row's other styles, with cell styles still layered on top. A `TableState` adds a range selection drawn in the selection style, a sort marker (`▲` or `▼`) after the sorted column's title, and column widths. The marker follows the column's alignment and fits short and centred columns. Cells are read through the source's cell accessor when it has one, and the solved columns are kept between renders of the same area, so a table over such a source draws without allocating.
 
 ## Layout
@@ -118,7 +120,9 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 
 ## Named control and agent
 
-`Table` registers no controls itself. The application registers one `NamedControl` per visible row with the role `ListItem` and one per header with the role `Button`, each named by the cell text, as the agent tests do. Name rows in the order shown, so a sorted table selects the right source row. An agent finds a row or a header by role and name and `select`s or `activate`s it. The application takes the request with `Agent::take`, subtracts the base id to get the row or column, and calls `TableState::act(row, &action)` or `act_header(&source, column, columns, &action)`, lent to `Request::apply` with `ActWith`. `act` returns `Outcome::Ignored` for a row that does not exist and for any other action, and `Outcome::Handled` for a row that already holds the cursor alone. See [named controls](../named-controls.md).
+Pass `TableControls::new(viewport_id, name, row_ids, header_ids)` to `controls`. Each visible row takes its name from the first column and its ID from the display index. Headers keep their column index when sorted. The viewport snapshot includes the scroll position and, when sorted, the column name and direction. Read the selected state on each row.
+
+Dispatch row requests to `TableState::act`, header requests to `act_header` and viewport scrolling to `act_viewport`. Positive scroll values move down. An existing cursor stays inside the new viewport.
 
 What a person does to a table, and what an agent can do about it:
 
@@ -185,3 +189,5 @@ What a person does to a table, and what an agent can do about it:
 - `lunatui-widgets/tests/table.rs::table_renders_visible_rows_only`
 - `lunatui-widgets/tests/table_upgrades.rs::sorting_keeps_the_cursor_on_its_source_row`
 - `lunatui-widgets/tests/agent_act_table.rs::an_agent_puts_the_cursor_on_a_row_by_its_name`
+- `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll`
+- `examples/graphite_data_views.rs::data_views_preserve_cells_on_decline_and_rasterize_each_region`
