@@ -114,6 +114,13 @@ fn tabs_move_with_left_and_right_and_wrap() {
         tabs.handle(&key(KeyCode::End)).into_value(),
         Some(Outcome::Changed)
     );
+    assert_eq!(tabs.selected(), 2, "End selects the last tab");
+    assert_eq!(
+        tabs.handle(&key(KeyCode::Home)).into_value(),
+        Some(Outcome::Changed)
+    );
+    assert_eq!(tabs.selected(), 0, "Home selects the first tab");
+    tabs.handle(&key(KeyCode::End));
     assert_eq!(tabs.handle(&key(KeyCode::Down)).into_value(), None);
     tabs.sync(2);
     assert_eq!(
