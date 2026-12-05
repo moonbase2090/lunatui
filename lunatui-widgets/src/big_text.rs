@@ -394,11 +394,9 @@ impl<'a> BigText<'a> {
     }
 }
 
-impl Widget for BigText<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        if area.width == 0 || area.height == 0 {
-            return;
-        }
+impl BigText<'_> {
+    #[inline]
+    fn render_cells(&self, area: Rect, cx: &mut RenderCx<'_>) {
         let style = self.paint_style(cx);
         let cell_h = if self.font == BigTextFont::FiveBySeven {
             7
@@ -409,16 +407,36 @@ impl Widget for BigText<'_> {
             area.x
                 .saturating_add(aligned_offset(self.alignment, area.width, self.columns()));
         let rows = cell_h.min(area.height);
-        #[cfg(feature = "graphite-text")]
-        if self.pixels
-            && cx.mode() == lunatui_runtime::RenderMode::Graphite
-            && graphite::paint(&self.clone(), area, rows, cx)
-        {
-            return;
-        }
         for cell_row in 0..rows {
             self.paint_row(area, cx, style, origin_x, cell_row);
         }
+    }
+
+    #[cfg(feature = "graphite-text")]
+    #[inline(never)]
+    fn render_pixels(&self, area: Rect, cx: &mut RenderCx<'_>) -> bool {
+        let cell_h = if self.font == BigTextFont::FiveBySeven {
+            7
+        } else {
+            self.resolved_size().cells().1
+        };
+        graphite::paint(self, area, cell_h.min(area.height), cx)
+    }
+}
+
+impl Widget for BigText<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        if area.width == 0 || area.height == 0 {
+            return;
+        }
+        #[cfg(feature = "graphite-text")]
+        if self.pixels
+            && cx.mode() == lunatui_runtime::RenderMode::Graphite
+            && self.render_pixels(area, cx)
+        {
+            return;
+        }
+        self.render_cells(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
