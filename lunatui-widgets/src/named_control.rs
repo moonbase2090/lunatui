@@ -186,6 +186,7 @@ impl ItemControls {
                 .disabled(item.disabled)
                 .layer(self.layer)
                 .selected(item.selected)
+                .checked(item.checked)
                 .mnemonic(item.mnemonic);
             match item.shortcut {
                 Some(shortcut) => metadata.shortcut(shortcut),
@@ -203,4 +204,5 @@ pub(crate) struct Item<'a> {
     pub(crate) disabled: bool,
     pub(crate) shortcut: Option<&'a str>,
     pub(crate) mnemonic: Option<char>,
+    pub(crate) checked: Option<bool>,
 }

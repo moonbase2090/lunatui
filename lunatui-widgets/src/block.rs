@@ -3,8 +3,13 @@
 
 use lunatui_core::{Rect, Size, Style, clip_display_prefix, symbols::border, width};
 
+#[cfg(feature = "graphite-text")]
+mod graphite;
+
 use crate::borders::{BorderType, Borders};
 use crate::padding::Padding;
+use lunatui_runtime::{AccessibilityRole, ControlMetadata, HitId};
+
 use crate::{RenderCx, Widget};
 
 /// Horizontal alignment for block titles.
@@ -50,6 +55,7 @@ pub struct Block {
     style: Style,
     padding: Padding,
     title_inset: u16,
+    control: Option<HitId>,
 }
 
 impl Default for Block {
@@ -73,6 +79,7 @@ impl Block {
             style: Style::new(),
             padding: Padding::ZERO,
             title_inset: 0,
+            control: None,
         }
     }
 
@@ -179,6 +186,15 @@ impl Block {
             alignment: Some(alignment),
             style: Some(style),
         });
+        self
+    }
+
+    /// Registers the block as a `Text` named control with id `id` when the frame has a hit map,
+    /// so an agent can read its title: the first title is both the control's name and its value.
+    /// A block without a title registers nothing.
+    #[must_use]
+    pub const fn control(mut self, id: HitId) -> Self {
+        self.control = Some(id);
         self
     }
 
@@ -328,6 +344,24 @@ impl Block {
         area: Rect,
         cx: &mut RenderCx<'_>,
     ) {
+        self.visit_titles(position, alignment, area, |placement| {
+            put_symbol(
+                cx,
+                placement.x,
+                placement.y,
+                placement.text,
+                placement.style,
+            );
+        });
+    }
+
+    fn visit_titles<'a>(
+        &'a self,
+        position: TitlePosition,
+        alignment: Alignment,
+        area: Rect,
+        mut visit: impl FnMut(Placement<'a>),
+    ) {
         let band = self.titles_band(area, position);
         if band.width == 0 {
             return;
@@ -367,13 +401,12 @@ impl Block {
             if w == 0 {
                 break;
             }
-            put_symbol(
-                cx,
+            visit(Placement {
                 x,
-                band.y,
+                y: band.y,
                 text,
-                entry.style.unwrap_or(self.titles_style),
-            );
+                style: entry.style.unwrap_or(self.titles_style),
+            });
             x = x.saturating_add(w);
         }
     }
@@ -391,6 +424,23 @@ impl Block {
         let x = band.x.saturating_add(self.title_inset.min(band.width));
         let text = clip_display_prefix(title, band.x + band.width - x);
         put_symbol(cx, x, band.y, text, self.titles_style);
+    }
+
+    fn register_title(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let Some(id) = self.control else {
+            return;
+        };
+        let Some(title) = self
+            .titles
+            .iter()
+            .find(|entry| !entry.text.trim().is_empty())
+        else {
+            return;
+        };
+        cx.register_control(Some(id), area, 0, || {
+            ControlMetadata::new(title.text.as_str(), AccessibilityRole::Text)
+                .value(title.text.as_str())
+        });
     }
 
     fn titles_band(&self, area: Rect, position: TitlePosition) -> Rect {
@@ -418,6 +468,11 @@ impl Widget for Block {
             return;
         }
         cx.set_style(area, self.style);
+        self.register_title(area, cx);
+        #[cfg(feature = "graphite-text")]
+        if graphite::paint(self, area, cx) {
+            return;
+        }
         self.render_borders(area, cx);
         self.render_titles(area, cx);
     }
@@ -425,6 +480,13 @@ impl Widget for Block {
     fn measure(&self, avail: Size) -> Size {
         Size::new(2, 2).clamp(avail)
     }
+}
+
+struct Placement<'a> {
+    x: u16,
+    y: u16,
+    text: &'a str,
+    style: Style,
 }
 
 fn title_width(entry: &TitleEntry) -> u16 {
