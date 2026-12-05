@@ -326,6 +326,7 @@ fn ticks(value: u64, max: u64, cells: u16) -> u16 {
     u16::try_from(scaled).unwrap_or(u16::MAX)
 }
 
+#[inline]
 fn put_styled(cx: &mut RenderCx<'_>, x: u16, y: u16, text: &str, style: Style) {
     let mut column = x;
     for glyph in text.chars() {
