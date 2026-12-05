@@ -11,7 +11,7 @@ A horizontal strip of tab titles with one selected, in a plain one-row form or a
 | Feature | always on |
 | Source | `lunatui-widgets/src/tabs.rs`, `lunatui-widgets/src/input_state.rs` (`TabsState`) |
 | Role | `AccessibilityRole::Tab`, one control per visible tab when registered |
-| Agent actions | `focus`, `select` |
+| Agent actions | `focus`, `select`, `move` |
 | State | `TabsState` for the keyboard, `TabsDrag` for pointer reordering |
 | Checked at | 0.1.49 |
 
@@ -56,6 +56,8 @@ Draw the view for `state.selected()` in the area below the strip.
 
 ## Appearance and states
 
+In Graphite mode, when the frame's sink takes pixels, the strip is drawn as one smooth image over its cells: a rounded track behind the tabs, with the selected tab raised in a rounded pill, titles in the proportional font (semibold when selected), and the unselected titles softened. The tabs keep their cell positions, so `tab_areas`, the hit map and the named controls are the same in both modes. A boxed strip draws the same track on its label row and leaves the rows above and below blank. When the sink declines, the strip draws its Cell form below.
+
 A plain strip draws the titles on one row, one blank cell apart, the selected one in `highlight_style`. A boxed strip draws the selected title in a rounded box that opens into the divider line below, with one blank cell of padding on each side of every title and the tabs one cell apart. The strip has no focus, hover or disabled look of its own; the application picks the styles it passes.
 
 ## Layout
@@ -87,13 +89,13 @@ A plain strip is one row and a boxed strip is three, and `measure` returns the a
 | `from` | The index of the tab being dragged. |
 | `target` | The index the tab would take if released now. |
 
-A press that never leaves its own tab is a click and reorders nothing. `TabMove::apply` moves the title in the application's own list; `TabMove::apply_with` also moves the selection and takes a change guard; `TabMove::selection` gives the new selected index for a move.
+`TabMove::from_action` gives the move an agent's `Action::Move` asks for, so a drag and an agent produce the same `TabMove`. A press that never leaves its own tab is a click and reorders nothing. `TabMove::apply` moves the title in the application's own list; `TabMove::apply_with` also moves the selection and takes a change guard; `TabMove::selection` gives the new selected index for a move.
 
 ## Named control and agent
 
 With `controls(ItemControls::new(first))` and a hit map attached, each visible tab is a control with the role `Tab`, named by its title, with id `first + index`. The selected tab carries the `Selected` state. A blank title is left out, and a tab that is not visible has no control.
 
-An agent finds a tab by role and exact title and may `focus` it or `select` it. `select` queues a request with the tab's id; the application takes it with `Agent::take`, subtracts `first` from the id and selects that tab, for example with `TabsState::select`. `Tabs` has no `act` of its own, so the application writes that step. Two tabs with the same title make `act` return `ActError::Ambiguous`.
+An agent finds a tab by role and exact title and may `focus` it, `select` it or `move` it. `select` queues a request with the tab's id; the application takes it with `Agent::take`, subtracts `first` from the id and selects that tab, for example with `TabsState::select`. `Tabs` has no `act` of its own, so the application writes that step. `move` queues `Action::Move(places)`, later when positive and earlier when negative. The application takes the request, subtracts `first` from its id to get the tab's index and calls `TabMove::from_action(index, titles.len(), &request.action)`, which stops at either end and gives `None` for a move that changes nothing. It then applies the `TabMove` as it does for a drag, with `TabMove::apply_with` so the selection follows its tab and a change guard sees the reason `Reorder`. A strip that keeps its order fixed ignores the request. There is no close action: a `Tabs` strip draws no close mark, so closing a tab is the application removing the title from its list. Two tabs with the same title make `act` return `ActError::Ambiguous`.
 
 Registering the controls does not change what is drawn.
 
@@ -117,6 +119,11 @@ Registering the controls does not change what is drawn.
 | Guard refuses navigation or a drop | The key is consumed and the selection stays; a refused drop keeps order, selection and the gesture. | `lunatui-widgets/tests/change_gestures.rs::refusing_a_tab_drop_preserves_order_selection_and_the_pending_gesture` |
 | Agent selects a tab by title | The application's selected index becomes that tab's. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
 | Controls registered | The drawn rows and styles are unchanged. | `lunatui-widgets/tests/agent_items.rs::registering_controls_does_not_change_what_is_drawn` |
+| Graphite mode | One image over the strip with the selected tab raised; the cells under it are blank. | `lunatui-widgets/tests/graphite_frames.rs::a_tab_strip_draws_one_smooth_image_with_the_selected_tab_raised` |
+| Graphite mode, boxed strip | The track is on the label row and the rows around it stay blank. | `lunatui-widgets/tests/graphite_frames.rs::a_boxed_strip_draws_its_track_on_the_label_row_and_leaves_the_rows_around_it` |
+| Pixels not shown | The cells are identical to Cell mode. | `lunatui-widgets/tests/graphite_frames.rs::every_widget_keeps_its_cell_output_when_pixels_are_not_shown` |
+| Agent moves a tab | The same `TabMove` as a drag, and the same list and selection. | `lunatui-widgets/tests/graphite_frames.rs::an_agent_reorders_tabs_to_the_same_result_as_a_drag` |
+| Move past either end, or by nothing | Stops at the end; no move when the tab would stay. | `lunatui-widgets/tests/graphite_frames.rs::a_tab_move_stops_at_the_ends_and_refuses_what_is_not_a_move` |
 | Boxed strip in an area under three rows | Drawn as a plain strip. | `no test yet` |
 | `select` past the last tab | No title is highlighted. | `no test yet` |
 | Two tabs with one title | `ActError::Ambiguous`. | `no test yet` |
@@ -131,3 +138,4 @@ Registering the controls does not change what is drawn.
 - `lunatui-widgets/tests/tabs.rs::boxed_tabs_style_the_box_divider_and_labels`
 - `lunatui-widgets/tests/tabs_drag.rs::boxed_strips_drag_by_their_slots`
 - `lunatui-widgets/tests/change.rs::refused_navigation_consumes_the_key_without_changing_the_selected_tab`
+- `lunatui-widgets/tests/graphite_frames.rs::an_agent_reorders_tabs_to_the_same_result_as_a_drag`
