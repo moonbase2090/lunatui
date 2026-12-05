@@ -71,6 +71,19 @@ Call `controls(ItemControls::new(first))` and render into a context with a hit m
 
 For a select request, pass the index to `highlight_with` to highlight the item and expose its ancestors. For activation, pass it to `activate_with` to enter the group or dispatch the leaf. Use an agent-sourced change context when applying the request. Disabled items and their descendants cannot be chosen. An undrawn label is unavailable; identical visible names give an ambiguous name lookup.
 
+What a person does to a menu, and what an agent can do about it:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Move the highlight with the arrow keys, or point at an item | `select` the item by name | The item and its ancestors are highlighted and marked `Selected`. Selecting a group only highlights it. | `lunatui-widgets/tests/agent_menu.rs::choosing_a_group_opens_it_as_enter_does_and_selecting_only_highlights_it` |
+| Enter or Space on an item | `activate` the item by name | A group opens and takes its first child; a leaf is chosen and queues its command. | `lunatui-widgets/tests/agent_menu.rs::an_agent_walks_into_a_nested_panel_and_chooses_a_leaf_by_name` |
+| The same keys, one by one | `select` and `activate` | The agent and the keyboard reach the same state and the same picture. | `lunatui-widgets/tests/agent_menu.rs::the_agent_and_the_keyboard_reach_the_same_state_and_the_same_picture` |
+| A disabled item, or an item in a disabled group | `select` or `activate` | Refused; the item is a disabled control. | `lunatui-widgets/tests/agent_menu.rs::a_disabled_item_is_a_disabled_control_and_cannot_be_chosen` |
+| Press a mnemonic key | `activate` the item by name | The same choice, by name rather than key. | `no test yet` |
+| Back out one panel with Left | `select` the parent by name | The parent is highlighted. | `no test yet` |
+| Dismiss the menu with Escape | none yet | A gap: a menu item takes `select` and `activate` and nothing else, so an agent cannot close the menu; the application calls `reset`. | `lunatui-widgets/tests/agent_menu.rs::a_menu_item_takes_select_and_activate_and_nothing_else` |
+| See which items are highlighted | Read the `Selected` state in a snapshot or query | Each highlighted item along the path carries it. | `lunatui-widgets/tests/agent_menu.rs::choosing_a_group_opens_it_as_enter_does_and_selecting_only_highlights_it` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
