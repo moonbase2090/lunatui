@@ -463,7 +463,7 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
             text,
             style,
             self.alignments.get(column).copied().unwrap_or_default(),
-            Some(direction.marker()),
+            Some(direction),
         ) {
             return;
         }

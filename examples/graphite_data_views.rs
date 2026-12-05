@@ -449,6 +449,45 @@ mod tests {
     }
 
     #[test]
+    fn sorting_flips_the_marker_inside_the_header_column() -> Test {
+        let mut dashboard = Dashboard::default();
+        let mut halves = Vec::new();
+        for _ in 0..2 {
+            key(&mut dashboard, KeyCode::Char('s'));
+            let mut drawn = Capture {
+                accept: true,
+                ..Default::default()
+            };
+            let (_, map) = frame(&mut dashboard, RenderMode::Graphite, &mut drawn);
+            let snap = Agent::snapshot(&map, None);
+            let header = snap
+                .find(Selector::new(Role::Button, "Service"))?
+                .ok_or("missing header")?
+                .area;
+            let raster = &drawn
+                .images
+                .iter()
+                .find(|(r, _)| *r == header)
+                .ok_or("missing header image")?
+                .1;
+            let stride = usize::try_from(raster.size().width())?;
+            let height = usize::try_from(raster.size().height())?;
+            let pixels = raster.rgba8_pixels().as_chunks::<4>().0;
+            let mut count = [0, 0];
+            for (y, row) in pixels.chunks(stride).enumerate() {
+                count[usize::from(y >= height / 2)] += row[stride - 12..]
+                    .iter()
+                    .filter(|p| **p != pixels[0])
+                    .count();
+            }
+            halves.push(count);
+        }
+        assert!(halves[0][1] > halves[0][0]);
+        assert!(halves[1][0] > halves[1][1]);
+        Ok(())
+    }
+
+    #[test]
     fn data_views_preserve_cells_on_decline_and_rasterize_each_region() -> Test {
         let mut d = Dashboard::default();
         let (cells, cell_hits) = frame(&mut d, RenderMode::Cell, &mut Capture::default());
