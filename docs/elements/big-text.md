@@ -9,7 +9,7 @@ Large letters drawn from a bitmap font, packed into terminal cells at one of sev
 | Type | `lunatui_widgets::BigText`, `lunatui_widgets::BigTextFont`, `lunatui_widgets::PixelSize` |
 | Crate | `lunatui-widgets` |
 | Feature | `bigtext` |
-| Source | `lunatui-widgets/src/big_text.rs` |
+| Source | `lunatui-widgets/src/big_text.rs`, `lunatui-widgets/src/big_text/graphite.rs` |
 | Role | none |
 | Agent actions | none |
 | State | none |
@@ -43,6 +43,7 @@ BigText::new("12:30")
 | `style` | none | Paints with this style and turns theme colouring off. |
 | `alignment` | `Alignment::Left` | Where the text sits across the area. Overflow is cut on the right. |
 | `state` | `WidgetState::Normal` | The theme look used when `style` is not set. |
+| `pixels` | `true` | Draws large smooth type in Graphite mode. Set it to `false` to keep the bitmap there too. |
 | `row_glyphs` | | Writes the glyphs of one cell row into a buffer and returns the full row width. |
 
 `PixelSize::cells` returns the columns and rows one character takes at that size.
@@ -50,6 +51,8 @@ BigText::new("12:30")
 ## Appearance and states
 
 Without `style`, the text is the `TextPrimary` token. `Focused` uses `Accent` in bold; `Disabled` uses `TextPrimary` dimmed. Hover, pressed, invalid and open look like normal. With `style`, that style is used exactly as given and `state` has no effect. `row_styles` replace the style per row of the font, which gives a gradient.
+
+In Graphite mode, when the sink takes pixels, the text is drawn as large smooth type (the bundled UI font, semibold) in the rows the bitmap would fill, in the full width of the area. The text is drawn as written, so lowercase letters stay lowercase and every character the font has is drawn. It is one color, the first row's style when `row_styles` are set, and the type shrinks to fit when it is wider than the area. `alignment` places it across the area. A text with nothing visible keeps its cells. The cells under the type are blanked. In Cell mode, or when the sink declines, the bitmap output is unchanged.
 
 `Modified8x8` draws digits, capital letters and `:.-%` on a seven by seven grid. Lowercase letters use the capital bitmap. Other printable ASCII is a hollow box, and anything else is blank. `FiveBySeven` draws only the digits and `:`; every other character is a blank glyph of the standard width.
 
@@ -81,6 +84,10 @@ One character takes this many cells:
 
 | Case | What happens | Test |
 |---|---|---|
+| Graphite rows | Smooth type fills the rows the bitmap would use, in the text color, placed by `alignment`. | `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_fills_the_rows_the_bitmap_uses_in_the_text_color` |
+| Graphite width | Type wider than the area shrinks to fit it. | `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_aligns_and_shrinks_to_fit_the_width` |
+| Graphite blank | Text with nothing visible keeps its cells. | `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_with_nothing_to_show_keeps_the_cells` |
+| Cell output | Cell mode, a declining sink and `pixels(false)` draw the bitmap unchanged. | `lunatui-widgets/tests/graphite_widgets.rs::big_text_draws_the_cell_mode_cells_when_pixels_are_not_shown` |
 | Pixel sizes | Each size packs the hollow box differently. | `lunatui-widgets/tests/bigtext.rs::pixel_sizes_pack_the_hollow_box` |
 | `FiveBySeven` | Measures 52 by 7 for `23:47`; `row_styles` colour its rows. | `lunatui-widgets/tests/bigtext.rs::five_by_seven_clock_font_measures_and_shades_rows` |
 | `FiveBySeven` digits | Every digit has its own face. | `lunatui-widgets/tests/bigtext.rs::five_by_seven_draws_every_digit` |
@@ -110,3 +117,6 @@ One character takes this many cells:
 - `lunatui-widgets/tests/bigtext.rs::pixel_sizes_pack_the_hollow_box`
 - `lunatui-widgets/tests/bigtext.rs::measure_follows_the_cell_size_and_clips`
 - `lunatui-widgets/tests/bigtext.rs::state_picks_theme_tokens_until_a_style_is_set`
+- `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_fills_the_rows_the_bitmap_uses_in_the_text_color`
+- `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_aligns_and_shrinks_to_fit_the_width`
+- `lunatui-widgets/tests/graphite_widgets.rs::big_text_draws_the_cell_mode_cells_when_pixels_are_not_shown`
