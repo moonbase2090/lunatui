@@ -66,6 +66,17 @@ Paths are zero-based child indices starting at the roots. Use `items` and `item_
 
 Use `row_areas` to register one `NamedControl` with role `ListItem` for each drawn row, using its label, rectangle and disabled state. Keep a mapping from each control ID to its path. After calling `Agent::take` for a queued request, pass the path and action to `TreeState::act`. A select request selects the row. Activate toggles a branch or selects a leaf. Route a focus request to the application's focus handler. Hidden or disabled paths and unsupported actions return `Outcome::Ignored`; selecting the current row returns `Outcome::Handled`. Register the new set of rows after a branch changes.
 
+What a person does to a tree, and what an agent can do about it:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Click a row, or move with Up, Down, Home or End | `select` the row by name | `act` selects that row. A hidden or disabled row is ignored. | `lunatui-widgets/tests/agent_act_widgets.rs::an_agent_opens_a_tree_branch_then_selects_a_child_that_was_hidden` |
+| Open or close a branch, with Right or Left | `activate` the branch by name | `act` toggles it. One action opens and closes, so an agent reads the open state first. | `lunatui-widgets/tests/agent_act_widgets.rs::an_agent_opens_a_tree_branch_then_selects_a_child_that_was_hidden` |
+| Step out to the parent with Left | `select` the parent by name | The parent row is selected. | `no test yet` |
+| Open or close every branch | none yet | A gap: no action expands or collapses the whole tree. | `no test yet` |
+| Scroll the tree | none yet | A gap: `Tree` takes no scroll action, and the application registers only the drawn rows, so rows scrolled out cannot be reached. | `no test yet` |
+| See which row is selected and which branches are open | Whatever states the application sets on the controls it registers | `Tree` registers nothing itself, so the page cannot promise a reading. | `no test yet` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
