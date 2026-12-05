@@ -106,18 +106,19 @@ def render(pages):
 """
 
 
-def build():
+def build(extra=()):
     pages = [read_page(p) for p in sorted(PAGES.glob("*.md")) if p.name not in NOT_PAGES]
+    pages.extend(extra)
     return render(pages), len(pages)
 
 
-def check():
-    """Return a list of problems; empty when site/elements.html is current."""
-    text, _ = build()
-    if not OUT.exists():
-        return [f"{OUT.relative_to(ROOT)} is missing; run python3 scripts/build-site-elements.py"]
-    if OUT.read_text(encoding="utf-8") != text:
-        return [f"{OUT.relative_to(ROOT)} is out of date; run python3 scripts/build-site-elements.py"]
+def check(out=OUT, extra=()):
+    """Return a list of problems; empty when `out` matches the element pages."""
+    text, _ = build(extra)
+    if not out.exists():
+        return [f"site/elements.html is missing; run python3 scripts/build-site-elements.py"]
+    if out.read_text(encoding="utf-8") != text:
+        return [f"site/elements.html is out of date; run python3 scripts/build-site-elements.py"]
     return []
 
 

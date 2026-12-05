@@ -8,6 +8,7 @@
 import importlib.util
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -325,14 +326,32 @@ def self_test():
     else:
         print("rejected: a stale exemption")
     builder = site_builder()
-    current = (ROOT / "site" / "elements.html").read_text(encoding="utf-8")
+    out = ROOT / "site" / "elements.html"
+    current = out.read_text(encoding="utf-8")
     extra = {"file": "zz-new.md", "title": "ZzNew", "summary": "A new element.", "facts": {}}
-    listed = [builder.read_page(page) for page in pages()] + [extra]
-    if builder.render(listed) == current:
-        print("NOT REJECTED: a new element page that the site list lacks")
-        failed = True
-    else:
-        print("rejected: a new element page that the site list lacks")
+    with tempfile.TemporaryDirectory() as tmp:
+        stale = Path(tmp) / "elements.html"
+        if builder.check(out):
+            print("self-test: site/elements.html must be current")
+            failed = True
+        stale.write_text(current, encoding="utf-8")
+        if not builder.check(stale, extra=[extra]):
+            print("NOT REJECTED: a new element page that the site list lacks")
+            failed = True
+        else:
+            print("rejected: a new element page that the site list lacks")
+        stale.write_text(current.replace("<h3>", "<h3 >", 1), encoding="utf-8")
+        if not builder.check(stale):
+            print("NOT REJECTED: an edited site list")
+            failed = True
+        else:
+            print("rejected: an edited site list")
+        stale.unlink()
+        if not builder.check(stale):
+            print("NOT REJECTED: a missing site list")
+            failed = True
+        else:
+            print("rejected: a missing site list")
     return 1 if failed else 0
 
 
