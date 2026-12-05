@@ -99,6 +99,18 @@ An agent finds a tab by role and exact title and may `focus` it, `select` it or 
 
 Registering the controls does not change what is drawn.
 
+Everything a person does to the strip has an agent action:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Click a title | `select` the tab by title | The application selects that tab. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
+| Left, Right, Home or End | `select` the tab that the key would reach, by title | The same selected index. The keyboard wraps; an agent names the tab it wants. | `lunatui-widgets/tests/input_state.rs::tabs_move_with_left_and_right_and_wrap` |
+| Drag a title to another place | `move` by a number of places | The same `TabMove` as the drag, through `TabMove::from_action`. | `lunatui-widgets/tests/graphite_frames.rs::an_agent_reorders_tabs_to_the_same_result_as_a_drag` |
+| Press and release on one title | `select` | A click reorders nothing, and so does a move that leaves the tab where it is. | `lunatui-widgets/tests/tabs_drag.rs::a_press_and_release_on_the_same_tab_is_a_click` |
+| Move the pointer over a title | none | Hover keeps no state. | `no test yet` |
+| See which tab is selected | Read the `Selected` state in a snapshot or query | One tab at a time carries it. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
+| Close a tab | none | `Tabs` has no close mark, so there is no gesture and no action. | `no test yet` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
