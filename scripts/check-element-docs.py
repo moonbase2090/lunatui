@@ -37,7 +37,6 @@ FACTS = [
     "Checked at",
 ]
 EXEMPT = {
-    "Block": "a frame, not an element; its use is covered by every page",
     "NamedControl": "a wrapper that attaches a name; see docs/named-controls.md",
 }
 IMPL_WIDGET = re.compile(

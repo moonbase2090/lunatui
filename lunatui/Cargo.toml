@@ -279,6 +279,11 @@ required-features = ["image-presenter"]
 test = true
 
 [[example]]
+name = "graphite_frames"
+path = "../examples/graphite_frames.rs"
+test = true
+
+[[example]]
 name = "graphite_pixels"
 path = "../examples/graphite_pixels.rs"
 required-features = ["image-presenter"]

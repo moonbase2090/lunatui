@@ -4,9 +4,13 @@
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_theme::Token;
 
-use lunatui_runtime::{Action, Outcome};
+use lunatui_runtime::{AccessibilityRole, Action, Outcome};
 
-use crate::{RenderCx, Widget, WidgetState};
+#[cfg(feature = "graphite-text")]
+mod graphite;
+
+use crate::named_control::Item;
+use crate::{ItemControls, RenderCx, Widget, WidgetState};
 
 const INDENT: u16 = 2;
 const OPEN: &str = "▾";
@@ -117,6 +121,7 @@ pub struct Accordion {
     gap: u16,
     state: WidgetState,
     style: Option<Style>,
+    controls: Option<ItemControls>,
 }
 
 impl Accordion {
@@ -129,7 +134,17 @@ impl Accordion {
             gap: 0,
             state: WidgetState::Normal,
             style: None,
+            controls: None,
         }
+    }
+
+    /// Registers each visible header as a `Disclosure` named control when the frame has a hit
+    /// map. Header `n` gets the id `first + n`; its snapshot says whether the section is open,
+    /// and `Action::Toggle` on it is applied with [`Accordion::act`].
+    #[must_use]
+    pub const fn controls(mut self, controls: ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
     }
 
     /// The section whose header has input focus.
@@ -254,6 +269,22 @@ impl Widget for Accordion {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         for section_area in self.layout(area) {
             let section = &self.sections[section_area.index];
+            if let Some(controls) = self.controls {
+                controls.register(
+                    cx,
+                    &Item {
+                        index: section_area.index,
+                        name: &section.title,
+                        role: AccessibilityRole::Disclosure,
+                        selected: false,
+                        disabled: section.disabled || matches!(self.state, WidgetState::Disabled),
+                        shortcut: None,
+                        mnemonic: None,
+                        checked: Some(section.open),
+                    },
+                    section_area.header,
+                );
+            }
             let (text, badge) = self.header_styles(cx, section_area.index);
             let header = section_area.header;
             let caret = if section.open { OPEN } else { CLOSED };
@@ -279,6 +310,26 @@ impl Widget for Accordion {
                 let label_width = badge_width - 1;
                 cx.put_str(end - label_width, header.y, label, badge);
             }
+            #[cfg(feature = "graphite-text")]
+            graphite::header(
+                cx,
+                header,
+                &graphite::Header {
+                    open: section.open,
+                    focused: self.focus == Some(section_area.index)
+                        && !section.disabled
+                        && !matches!(self.state, WidgetState::Disabled),
+                    disabled: section.disabled || matches!(self.state, WidgetState::Disabled),
+                    text,
+                    badge_style: badge,
+                    title: (
+                        title_at.saturating_sub(header.x),
+                        title_at.saturating_sub(header.x) + title_room,
+                        &section.title,
+                    ),
+                    badge: section.badge.as_deref().filter(|_| badge_width > 0),
+                },
+            );
         }
     }
 
