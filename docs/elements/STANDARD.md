@@ -57,6 +57,8 @@ python3 scripts/check-element-docs.py --self-test
 
 The first command checks every page in this folder: the section headings and their order, the Facts rows, that each `Source` path exists, that every `pub fn` in each source appears in backticks, that every `Verified by` test and every test named in a Limits row exists as a `fn` in its file, and that every repository path written in backticks exists, every relative link resolves, and the page names no ticket. It also fails when a public type of `lunatui-widgets` that implements `Widget` or `StatefulWidget` is not named in the Type row of any page, so a new widget cannot land without one. `NamedControl` is exempt; the list is `EXEMPT` in the script, and an entry that is no longer a public widget fails too. The second corrupts a copy of a real page in eleven ways (a deleted section, swapped sections, a missing Facts row, an undocumented method, an undocumented state method, a missing test, a bad Source path, no Source, a Limits row with no test and no `no test yet` mark, a ticket name and a dead link), drops a widget's page from the set and adds a stale exemption, and fails unless the checker rejects each one.
 
+The site lists every page on `site/elements.html`, generated from the title, the summary line and the Crate, Feature and Agent actions rows of each page. After adding or editing a page, run `python3 scripts/build-site-elements.py` and commit the result; the first command above fails when the file is out of date, and `--self-test` proves a new page is caught.
+
 The checker does not run the tests it names and does not compile snippets. The author runs the named tests, and the reviewer reruns them at the head.
 
 ## Reviewing a page

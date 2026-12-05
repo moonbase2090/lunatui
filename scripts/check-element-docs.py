@@ -5,6 +5,7 @@
     python3 scripts/check-element-docs.py --self-test  corrupt a real page and require a failure
 """
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -237,6 +238,15 @@ def uncovered(texts, root=ROOT):
     return problems
 
 
+def site_builder():
+    spec = importlib.util.spec_from_file_location(
+        "build_site_elements", ROOT / "scripts" / "build-site-elements.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def check_all():
     failed = False
     found = pages()
@@ -249,6 +259,9 @@ def check_all():
             failed = True
     for problem in uncovered([page.read_text() for page in found]):
         print(f"docs/elements: {problem}")
+        failed = True
+    for problem in site_builder().check():
+        print(problem)
         failed = True
     if not failed:
         print(f"ok: {len(found)} element pages")
@@ -311,6 +324,15 @@ def self_test():
         failed = True
     else:
         print("rejected: a stale exemption")
+    builder = site_builder()
+    current = (ROOT / "site" / "elements.html").read_text(encoding="utf-8")
+    extra = {"file": "zz-new.md", "title": "ZzNew", "summary": "A new element.", "facts": {}}
+    listed = [builder.read_page(page) for page in pages()] + [extra]
+    if builder.render(listed) == current:
+        print("NOT REJECTED: a new element page that the site list lacks")
+        failed = True
+    else:
+        print("rejected: a new element page that the site list lacks")
     return 1 if failed else 0
 
 
