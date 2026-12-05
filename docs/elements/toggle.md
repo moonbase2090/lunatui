@@ -48,6 +48,8 @@ dark = !dark;
 
 ## Appearance and states
 
+Graphite draws a rounded track, a moving thumb and proportional label. On and off use the same hit rectangle. A declined pixel submission preserves the cell rendering.
+
 The track is `━` in the accent color when on and `─` in dimmed text color when off. The knob `●` is the ok color when on and the text color when off. Focused, the knob is drawn in the focus ring color and bold and the label is bold. Disabled dims everything. An explicit `style` is used for the whole switch and its label as given. It replaces the theme colors and also the dim and bold attributes, so the focused and disabled looks do not apply.
 
 ## Layout
@@ -59,6 +61,8 @@ The switch is drawn at the top left of the area on one row: the track, one blank
 `Toggle` keeps no state: the application owns the `bool`, flips it on a click (with a `ButtonState` over `hit_area`, as in [`button.md`](button.md)) and passes it to `new`, or builds the next frame's switch with `toggled`.
 
 ## Named control and agent
+
+A named toggle exposes its Boolean as `checked` in the snapshot. The application can route Space and the queued `toggle` action to the same Boolean.
 
 `Toggle` reports the role `Checkbox`, its label as the name, its on state as the checked value and its disabled state. The role takes `focus` and `toggle`. An agent `toggle`s it by name; the application takes the request with `Agent::take` and flips its `bool`, which `Act` for `bool` does. See [named controls](../named-controls.md).
 
@@ -80,7 +84,7 @@ The switch is drawn at the top left of the area on one row: the track, one blank
 | Colors | Follow the state and the theme. | `lunatui-widgets/tests/toggle.rs::colors_follow_the_state_and_the_theme` |
 | Disabled | Dimmed everywhere. | `lunatui-widgets/tests/toggle.rs::a_disabled_switch_is_dimmed_everywhere` |
 | Explicit `style` | Replaces the theme colors and the state's dim and bold attributes. | `lunatui-widgets/tests/toggle.rs::an_explicit_style_replaces_the_theme_colors` |
-| Agent toggles it | The application flips its `bool`; the control reports `checked`. | `no test yet` |
+| Agent toggles it | The application flips its `bool` and the control reports `checked`. | `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task` |
 
 ## Related
 
@@ -93,3 +97,5 @@ The switch is drawn at the top left of the area on one row: the track, one blank
 
 - `lunatui-widgets/tests/toggle.rs::an_on_switch_has_its_knob_on_the_right`
 - `lunatui-widgets/tests/toggle.rs::the_hit_area_covers_the_switch_and_its_label`
+- `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task`
+- `lunatui-widgets/tests/graphite_widgets.rs::graphite_switch_moves_the_thumb_and_preserves_declined_cells`

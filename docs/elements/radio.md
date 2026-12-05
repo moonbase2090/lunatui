@@ -10,7 +10,7 @@ A group of options of which one is selected, drawn `◉ Selected` and `○ Other
 | Crate | `lunatui-choice` |
 | Feature | always on |
 | Source | `lunatui-choice/src/lib.rs` (`Radio`) |
-| Role | none for the group; each option is a `RadioButton` control the application registers |
+| Role | none for the group; each option is a `RadioButton` control registered by `controls` |
 | Agent actions | `focus`, `select` per option |
 | State | none; the application keeps the selected and focused index, or a `RadioState` |
 | Checked at | 0.1.49 |
@@ -40,6 +40,8 @@ let cells = radio.option_areas(Rect::new(0, 0, 20, 3));
 
 ## Construction
 
+`controls(ItemControls::new(first_id))` registers each visible option at its own hit rectangle.
+
 | Method | Default | Effect |
 |---|---|---|
 | `new` | nothing selected, vertical, no gap, `Normal` state, on the page background | A group with these option labels. |
@@ -55,6 +57,8 @@ let cells = radio.option_areas(Rect::new(0, 0, 20, 3));
 
 ## Appearance and states
 
+Graphite uses the same ring, selected dot and proportional label as RadioGroup. The selected, focused and disabled options retain their individual styles. A declined pixel submission preserves the cell rendering.
+
 Each option is `◉` (selected) or `○` followed by its label. A selected option uses the primary color, bold; the focused option is drawn in the ring color and bold; a disabled option, or every option in a disabled group, is dimmed. The group fills its area with the chosen surface first.
 
 ## Layout
@@ -67,7 +71,7 @@ One option per row (`Vertical`) or side by side (`Horizontal`) with the gap betw
 
 ## Named control and agent
 
-`Radio` registers no controls itself and has no `act`. Register each option as a `NamedControl` with the role `RadioButton` and the option's label as the name, using the rect from `option_areas`. The role takes `focus` and `select`. Apply an agent's `select` with `RadioGroup::act` on a group built from the same options and disabled list. See [`radio-group.md`](radio-group.md) and [named controls](../named-controls.md).
+Pass `ItemControls::new(first_id)` to `Radio::controls`. Apply the queued `focus` to the focused index, or pass `select` and the option index to `Radio::act`. The snapshot exposes selection and disabled state for each visible option.
 
 ## Limits and edge cases
 
@@ -78,7 +82,7 @@ One option per row (`Vertical`) or side by side (`Horizontal`) with the gap betw
 | Surface | The group fills its area with the chosen surface. | `lunatui-choice/tests/choice.rs::radio_fills_its_area_with_the_chosen_surface` |
 | Glyph colors | Keep the surface and take token colors. | `lunatui-choice/tests/choice.rs::radio_glyphs_keep_the_surface_and_take_token_colors` |
 | Disabled group | Dims every option. | `lunatui-choice/tests/choice.rs::a_disabled_group_dims_every_option` |
-| Agent selects a `Radio` option | Applied through a `RadioGroup` built from the same options. | `no test yet` |
+| Agent selects a `Radio` option | Applied through `Radio::act`. | `lunatui-field/tests/agent_switch.rs::keyboard_and_named_selection_skip_a_disabled_radio_option` |
 
 ## Related
 
@@ -90,3 +94,4 @@ One option per row (`Vertical`) or side by side (`Horizontal`) with the gap betw
 
 - `lunatui-choice/tests/choice.rs::radio_marks_the_selected_option_and_steps_over_disabled_ones`
 - `lunatui-choice/tests/choice.rs::radio_flows_sideways_and_reports_option_areas`
+- `lunatui-field/tests/agent_switch.rs::keyboard_and_named_selection_skip_a_disabled_radio_option`

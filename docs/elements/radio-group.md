@@ -41,6 +41,8 @@ group
 
 ## Construction
 
+`controls(ItemControls::new(first_id))` registers each visible option at its own hit rectangle.
+
 | Method | Default | Effect |
 |---|---|---|
 | `new` | nothing selected, vertical, no gap, `Normal` state | A group with the given option labels. |
@@ -51,11 +53,15 @@ group
 | `gap` | `0` | Blank rows or cells between options. |
 | `state` | `WidgetState::Normal` | The state of the whole group; a disabled group dims every option. |
 | `style` | none | Draws every option in the given `Style` instead of theme tokens. |
+| `controls` | none | Registers a named control for every visible option. |
+| `register_option` | | Registers one option in a custom renderer. |
 | `len` | | The number of options. |
 | `is_empty` | | Whether the group has no options. |
 | `is_enabled` | | Whether an index is an option that can be focused and selected: it exists, and neither it nor the whole group is disabled. |
 
 ## Appearance and states
+
+Graphite draws an outlined circle, a filled dot on the selected option and a proportional label inside each option’s hit rectangle. A declined pixel submission preserves the cell rendering.
 
 Each option is `◉` (selected) or `○` followed by one cell and its label. The selected glyph is the accent color. The focused option is drawn with the focus ring glyph and a bold label, unless it is disabled. A disabled option, or every option in a disabled group, is dimmed and loses focus. An explicit `style` is used for every option as given. It replaces the theme colors and also the dim and bold attributes, so the focused and disabled looks do not apply.
 
@@ -74,12 +80,12 @@ One option per row (`Vertical`) with `gap` blank rows between, or side by side (
 | `selected` | The selected option. |
 | `focused` | The focused option. |
 | `select` | Selects and focuses an index when it is an enabled option. |
-| `step` | On the group: the option after (or before) one, wrapping around and skipping options listed in `disabled_options`; `None` when none can be chosen that way. It does not see a group-level `Disabled` state; `is_enabled` and `RadioState::sync` do. |
+| `step` | On the group: the option after (or before) one, wrapping around and skipping options listed in `disabled_options`; `None` when none can be chosen that way. A disabled group has no enabled options. |
 | `option_areas` | Where each option sits when rendered into an area, as `(index, rect)` pairs, for hit testing. A rect covers the glyph, one blank cell and the label. |
 
 ## Named control and agent
 
-The group has no role of its own. Register each option as a `NamedControl` with the role `RadioButton`, the option's label as the name and the rect from `option_areas`, with an attached `HitMap`. The role takes `focus` and `select`. An agent `select`s an option by name. The application takes the request with `Agent::take` and calls `group.act(&mut selected, index, &action)` with the option's index: `Outcome::Changed` when the choice moves, `Outcome::Handled` when that option is already chosen, and `Outcome::Ignored` for an option that does not exist or is disabled and for any other action. A disabled option is a disabled control, so `Agent::act` refuses it before a request is queued. See [named controls](../named-controls.md).
+Pass `ItemControls::new(first_id)` to `controls` to register the visible options by name. Custom option renderers can call `register_option(index, rect, cx)` with the same bounds. The per-option role is `RadioButton`. Apply `focus` to the focused index and pass `select` to `RadioGroup::act`. Read `Selected` and `Disabled` from the next snapshot.
 
 ## Limits and edge cases
 
@@ -130,3 +136,5 @@ The group has no role of its own. Register each option as a `NamedControl` with 
 
 - `lunatui-widgets/tests/radio_group.rs::options_stack_one_per_row_with_the_selected_one_filled`
 - `lunatui-widgets/tests/agent_act_radio.rs::an_agent_chooses_an_option_and_the_filled_glyph_moves`
+- `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task`
+- `lunatui-widgets/tests/graphite_widgets.rs::graphite_radio_moves_the_dot_between_option_hit_areas`
