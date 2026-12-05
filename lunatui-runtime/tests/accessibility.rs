@@ -55,6 +55,10 @@ fn every_role_has_a_distinct_version_two_wire_name() -> io::Result<()> {
         (Role::Disclosure, "disclosure"),
         (Role::TagInput, "tag_input"),
         (Role::Calendar, "calendar"),
+        (Role::Text, "text"),
+        (Role::Meter, "meter"),
+        (Role::Log, "log"),
+        (Role::Table, "table"),
     ] {
         let mut map = HitMap::new();
         map.push_with_role(HitId(1), Rect::new(0, 0, 1, 1), 0, role);

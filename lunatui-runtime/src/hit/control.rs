@@ -39,6 +39,14 @@ pub enum AccessibilityRole {
     TagInput,
     /// A month of days with one date selected.
     Calendar,
+    /// Read-only text, such as a large figure or the title of a block.
+    Text,
+    /// A bounded reading with no input, such as a gauge. Its [`ControlRange`] says where it stands.
+    Meter,
+    /// A scrollable run of read-only lines, such as a log. Its [`ScrollPosition`] says what shows.
+    Log,
+    /// Rows and columns of read-only cells that scroll. Its [`ScrollPosition`] says what shows.
+    Table,
 }
 
 impl AccessibilityRole {
@@ -57,7 +65,78 @@ impl AccessibilityRole {
             Self::Disclosure => "disclosure",
             Self::TagInput => "tag_input",
             Self::Calendar => "calendar",
+            Self::Text => "text",
+            Self::Meter => "meter",
+            Self::Log => "log",
+            Self::Table => "table",
         }
+    }
+}
+
+/// A reading between two bounds, in whatever whole units the control uses, such as percent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ControlRange {
+    /// The lowest reading.
+    pub min: i64,
+    /// The highest reading, never below `min`.
+    pub max: i64,
+    /// The current reading, within `min..=max`.
+    pub now: i64,
+}
+
+impl ControlRange {
+    /// A reading of `now` between `min` and `max`. A `max` below `min` becomes `min`, and `now`
+    /// is held within the bounds.
+    #[must_use]
+    pub const fn new(min: i64, max: i64, now: i64) -> Self {
+        let max = if max < min { min } else { max };
+        let now = if now < min {
+            min
+        } else if now > max {
+            max
+        } else {
+            now
+        };
+        Self { min, max, now }
+    }
+}
+
+/// Which part of its content a scrollable control shows, counted in rows or items.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ScrollPosition {
+    /// The first row shown.
+    pub offset: usize,
+    /// How many rows fit in view.
+    pub visible: usize,
+    /// How many rows the content has.
+    pub total: usize,
+}
+
+impl ScrollPosition {
+    /// A view of `visible` rows starting at `offset` in `total`. The offset is held to the last
+    /// position that still fills the view.
+    #[must_use]
+    pub const fn new(offset: usize, visible: usize, total: usize) -> Self {
+        let last = total.saturating_sub(visible);
+        let offset = if offset > last { last } else { offset };
+        Self {
+            offset,
+            visible,
+            total,
+        }
+    }
+
+    /// The view moved by `rows`, down when positive, and stopped at either end.
+    #[must_use]
+    pub const fn scrolled(self, rows: isize) -> Self {
+        let offset = if rows < 0 {
+            self.offset.saturating_sub(rows.unsigned_abs())
+        } else {
+            self.offset.saturating_add(rows.unsigned_abs())
+        };
+        Self::new(offset, self.visible, self.total)
     }
 }
 
@@ -85,6 +164,8 @@ pub struct ControlMetadata {
     mnemonic: Option<char>,
     consequence: Consequence,
     change: Option<ChangeDetails>,
+    range: Option<ControlRange>,
+    scroll: Option<ScrollPosition>,
 }
 
 impl ControlMetadata {
@@ -111,7 +192,25 @@ impl ControlMetadata {
             mnemonic: None,
             consequence: Consequence::Ordinary,
             change: None,
+            range: None,
+            scroll: None,
         }
+    }
+
+    /// Where a bounded reading stands. For [`crate::Agent`] only; the accessibility export never
+    /// writes it.
+    #[must_use]
+    pub const fn range(mut self, range: ControlRange) -> Self {
+        self.range = Some(range);
+        self
+    }
+
+    /// Which rows a scrollable control shows. For [`crate::Agent`] only; the accessibility
+    /// export never writes it.
+    #[must_use]
+    pub const fn scroll(mut self, scroll: ScrollPosition) -> Self {
+        self.scroll = Some(scroll);
+        self
     }
 
     /// The current value an agent may read, such as the text in an input or the chosen option.
@@ -213,6 +312,8 @@ impl ControlMetadata {
             mnemonic: self.mnemonic,
             consequence: self.consequence,
             change: self.change,
+            range: self.range,
+            scroll: self.scroll,
         }
     }
 }
@@ -251,6 +352,10 @@ pub struct Control<'a> {
     consequence: Consequence,
     /// The change the application recorded for this frame with [`ControlMetadata::changed`].
     pub change: Option<ChangeDetails>,
+    /// Where a bounded reading stands. For an agent only.
+    pub range: Option<ControlRange>,
+    /// Which rows a scrollable control shows. For an agent only.
+    pub scroll: Option<ScrollPosition>,
 }
 
 impl Control<'_> {

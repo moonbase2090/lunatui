@@ -140,6 +140,23 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Select` | `ComboBox` (`SetValue`) | `select.act(&mut chosen, &action)`: the exact option label; `Activate` is the app's layer, so it is ignored |
 | `TagInput` | `TagInput` (`SetValue`, `Activate`) | `TagState`: `SetValue` replaces the typed text, `Activate` commits it as a tag |
 | `Monthly` | `Calendar` (`SetValue`) | `Date`: text as `YYYY-MM-DD`; a day that does not exist is ignored |
+| Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
+| A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
+| `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
+| A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
+
+`Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
+negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs
+belong to the application, so an application that keeps its tabs fixed ignores the request.
+
+A read-only control has no action to take, but an agent reads its state. `ControlMetadata::range`
+gives a bounded reading (`min`, `max`, `now`, in whole units such as percent) and
+`ControlMetadata::scroll` says which rows a scrollable control shows (`offset`, `visible`,
+`total`). Both are in the agent snapshot as `range` and `scroll`, `null` for a control without them,
+and in a `Subscription`, so a moved view or a new reading is a change. The accessibility export
+never writes them, or the text of a `Text` control. `Action::Scroll(rows)` moves the view down when
+positive and up when negative, and stops at either end: the last position is the one where the
+final row fills the view. A control that does not scroll answers `ActError::Unsupported`.
 
 `Slider::act` and `NumberInput::act` bound a plain `f64` that the app owns, so they are not `Act`
 themselves. `ActWith` lends `Act` to a closure for `Request::apply`:
