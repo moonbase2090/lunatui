@@ -78,6 +78,7 @@ impl RadioGroup {
                     disabled: !self.is_enabled(index),
                     shortcut: None,
                     mnemonic: None,
+                    checked: None,
                 },
                 rect,
             );

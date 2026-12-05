@@ -10,7 +10,7 @@ use lunatui_runtime::{AccessibilityRole, Act, Action, HitId, RenderFrame};
 use lunatui_term::{Event, KeyCode, KeyKind, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
-    ItemControls, NamedControl, RadioFlow, RadioGroup, RenderCx, TextInput, Toggle, Widget,
+    Block, ItemControls, NamedControl, RadioFlow, RadioGroup, RenderCx, TextInput, Toggle, Widget,
     WidgetState,
 };
 
@@ -118,7 +118,9 @@ impl Task {
     }
 
     fn draw(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        cx.fill(area, Style::new().bg(cx.token(Token::Surface0)), ' ');
+        Block::new()
+            .style(Style::new().bg(cx.token(Token::Surface0)))
+            .render(area, cx);
         let width = area.width.saturating_sub(4).min(44);
         let x = area.x + (area.width - width) / 2;
         let row = |y: u16, h: u16| {
