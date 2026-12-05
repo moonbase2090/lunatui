@@ -84,7 +84,7 @@ What a person does to a list, and what an agent can do about it:
 | Human gesture | Agent action | Result | Test |
 |---|---|---|---|
 | Click a row | `select` the row by name | The application focuses that row. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
-| Up, Down, Home, End, Page Up or Page Down | `select` the row the key would reach, by name | The same focused row. Only rows in view are controls, so an agent reaches those. | `lunatui-widgets/tests/agent_items.rs::only_the_rows_scrolled_into_view_are_controls` |
+| Up, Down, Home, End, Page Up or Page Down | `select` the row the key would reach, by name | The same focused row. Only rows in view are controls, so an agent reaches those. | `lunatui-widgets/tests/input_state.rs::a_list_moves_with_arrows_and_pages_and_stops_at_its_ends`; `lunatui-widgets/tests/agent_items.rs::only_the_rows_scrolled_into_view_are_controls` |
 | Enter | `activate` the row by name | The application runs the row's action. | `no test yet` |
 | Space, to choose a row in a multiple selection | none yet | A gap: no action chooses or clears a row, and a snapshot does not report which rows are chosen. | `no test yet` |
 | Scroll the list | none yet | A gap: `List` takes no scroll action, so rows scrolled out of view cannot be reached. | `no test yet` |
