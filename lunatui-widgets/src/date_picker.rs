@@ -167,17 +167,7 @@ impl DatePicker {
     /// becomes the last day of it.
     #[must_use]
     pub fn shift_months(date: Date, delta: i32) -> Date {
-        let months = i64::from(date.year()) * 12 + i64::from(date.month()) - 1 + i64::from(delta);
-        let year = i32::try_from(months.div_euclid(12)).unwrap_or_else(|_| {
-            if delta.is_negative() {
-                i32::MIN
-            } else {
-                i32::MAX
-            }
-        });
-        let month = u8::try_from(months.rem_euclid(12)).unwrap_or(0) + 1;
-        let day = date.day().min(month_length(year, month));
-        Date::from_ymd(year, month, day).unwrap_or(date)
+        date.shift_months(delta)
     }
 
     /// The cells of the previous month arrow in `area`.

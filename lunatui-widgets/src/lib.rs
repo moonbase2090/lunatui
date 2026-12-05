@@ -196,7 +196,7 @@ pub use lightcycle::Lightcycle;
 pub use line_gauge::LineGauge;
 pub use list::List;
 #[cfg(feature = "log-view")]
-pub use log_view::{LogBuffer, LogEntry, LogLevel, LogView};
+pub use log_view::{LogBuffer, LogEntry, LogLevel, LogView, LogViewState};
 pub use lunatui_core::Size;
 #[cfg(feature = "image")]
 pub use lunatui_image::{Fit as ImageFit, ImageError, ImageId, ImageSource};
@@ -257,7 +257,7 @@ pub use split::{
 pub use state::WidgetState;
 pub use status_bar::StatusBar;
 pub use status_dot::{StatusDot, StatusState};
-pub use table::{CellStyle, Table};
+pub use table::{CellStyle, Table, TableControls};
 pub use table_state::{SortDirection, TableState, TableView};
 pub use tabs::{TabMove, Tabs, TabsDrag};
 #[cfg(feature = "tag-input")]

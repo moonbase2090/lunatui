@@ -7,7 +7,9 @@ use lunatui_core::{Attrs, Rect, Size, clip_display_prefix};
 use lunatui_ui_tokens::{BORDER, Role, Spacing, Tone, surface, text};
 use lunatui_widgets::{Block, Padding, RenderCx, Scrollbar, Table, Widget};
 
-pub use lunatui_widgets::{Alignment, Constraint, RowSource, SortDirection, TableState, VecSource};
+pub use lunatui_widgets::{
+    Alignment, Constraint, RowSource, SortDirection, TableControls, TableState, VecSource,
+};
 
 /// One column of a [`DataTable`]: a header title, a layout width and an alignment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +56,7 @@ pub struct DataTable<'a, S> {
     striped: bool,
     scrollbar: bool,
     empty_text: &'a str,
+    controls: Option<TableControls>,
 }
 
 impl<'a, S: RowSource> DataTable<'a, S> {
@@ -71,6 +74,7 @@ impl<'a, S: RowSource> DataTable<'a, S> {
             striped: true,
             scrollbar: true,
             empty_text: "No data",
+            controls: None,
         }
     }
 
@@ -79,6 +83,13 @@ impl<'a, S: RowSource> DataTable<'a, S> {
     #[must_use]
     pub fn state(mut self, state: &'a TableState) -> Self {
         self.state = Some(state);
+        self
+    }
+
+    /// Registers the viewport and its interactive rows and headers using the actual table layout.
+    #[must_use]
+    pub fn controls(mut self, controls: TableControls) -> Self {
+        self.controls = Some(controls);
         self
     }
 
@@ -177,6 +188,9 @@ impl<'a, S: RowSource> DataTable<'a, S> {
         .selection_style(base.bg(cx.token(Role::Accent.token())))
         .header(self.columns.iter().map(|column| (column.title, header)))
         .alignments(self.columns.iter().map(|column| column.alignment).collect());
+        if let Some(controls) = &self.controls {
+            table = table.controls(controls.clone());
+        }
         if self.striped {
             let alt = if matches!(self.on, Role::Card | Role::Popover) {
                 Role::Background

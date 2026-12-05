@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
+use lunatui_runtime::{Action, HitId, Outcome, ScrollPosition};
 use lunatui_theme::Token;
 
 use crate::{RenderCx, Widget, WidgetState};
@@ -164,7 +165,7 @@ impl LogBuffer {
     }
 
     /// The entries from oldest to newest.
-    pub fn iter(&self) -> impl Iterator<Item = &LogEntry> {
+    pub fn iter(&self) -> impl Iterator<Item = &LogEntry> + Clone {
         self.entries.iter()
     }
 
@@ -177,6 +178,62 @@ impl LogBuffer {
         }
         counts
     }
+}
+
+/// Filter, follow mode and the first visible row of a paused log.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogViewState {
+    /// Text matched against the message and target.
+    pub query: String,
+    /// Whether newly appended messages stay in view.
+    pub follow: bool,
+    /// Index of the first matching row when follow is off.
+    pub offset: usize,
+}
+
+impl Default for LogViewState {
+    fn default() -> Self {
+        Self {
+            query: String::new(),
+            follow: true,
+            offset: 0,
+        }
+    }
+}
+
+impl LogViewState {
+    /// Applies a scroll to the log, a toggle to its follow control, or text to its filter.
+    pub fn act(&mut self, position: ScrollPosition, action: &Action) -> Outcome {
+        match action {
+            Action::Scroll(by) => {
+                let next = position.scrolled(*by);
+                if next.offset == position.offset {
+                    return Outcome::Handled;
+                }
+                self.offset = next.offset;
+                self.follow = next.offset == next.total.saturating_sub(next.visible);
+            }
+            Action::Toggle => {
+                self.follow = !self.follow;
+                self.offset = position.offset;
+            }
+            Action::SetValue(query) => {
+                if self.query == *query {
+                    return Outcome::Handled;
+                }
+                self.query.clone_from(query);
+                self.offset = 0;
+            }
+            _ => return Outcome::Ignored,
+        }
+        Outcome::Changed
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum LogOffset {
+    FromTail(usize),
+    FromStart(usize),
 }
 
 /// A scrolling list of log entries with a level colored label, an optional target column, and
@@ -197,8 +254,9 @@ pub struct LogView<'a> {
     target: Cow<'a, str>,
     query: Cow<'a, str>,
     follow: bool,
-    scroll: usize,
+    scroll: LogOffset,
     target_width: u16,
+    control: Option<(HitId, Cow<'a, str>)>,
     state: WidgetState,
 }
 
@@ -212,10 +270,46 @@ impl<'a> LogView<'a> {
             target: Cow::Borrowed(""),
             query: Cow::Borrowed(""),
             follow: true,
-            scroll: 0,
+            scroll: LogOffset::FromTail(0),
             target_width: 0,
+            control: None,
             state: WidgetState::Normal,
         }
+    }
+
+    /// Uses the application's filter, follow mode and scroll position.
+    #[must_use]
+    pub fn view_state(mut self, state: &'a LogViewState) -> Self {
+        self.query = Cow::Borrowed(&state.query);
+        self.follow = state.follow;
+        self.scroll = LogOffset::FromStart(state.offset);
+        self
+    }
+
+    /// Registers the viewport as a named log with its visible rows and scroll position.
+    #[must_use]
+    pub fn control(mut self, id: HitId, name: impl Into<Cow<'a, str>>) -> Self {
+        self.control = Some((id, name.into()));
+        self
+    }
+
+    /// Current viewport in the filtered list, counted from the oldest matching entry.
+    #[must_use]
+    pub fn position(&self, rows: u16) -> ScrollPosition {
+        let total = self.matching();
+        let last = total.saturating_sub(usize::from(rows));
+        ScrollPosition::new(
+            if self.follow {
+                last
+            } else {
+                match self.scroll {
+                    LogOffset::FromTail(distance) => last.saturating_sub(distance),
+                    LogOffset::FromStart(offset) => offset,
+                }
+            },
+            usize::from(rows),
+            total,
+        )
     }
 
     /// Hides entries below `level`.
@@ -249,7 +343,7 @@ impl<'a> LogView<'a> {
     /// With following off, the number of matching entries left out below the view.
     #[must_use]
     pub const fn scroll(mut self, scroll: usize) -> Self {
-        self.scroll = scroll;
+        self.scroll = LogOffset::FromTail(scroll);
         self
     }
 
@@ -290,14 +384,6 @@ impl<'a> LogView<'a> {
         self.matching().saturating_sub(usize::from(rows))
     }
 
-    fn hidden_below(&self, rows: u16) -> usize {
-        if self.follow {
-            0
-        } else {
-            self.scroll.min(self.max_scroll(rows))
-        }
-    }
-
     fn put_entry(&self, cx: &mut RenderCx<'_>, entry: &LogEntry, (x, y): (u16, u16), room: u16) {
         let disabled = matches!(self.state, WidgetState::Disabled);
         let text = Style::new()
@@ -307,8 +393,16 @@ impl<'a> LogView<'a> {
         let dim = text.with_attrs(Attrs::new().set_dim(true));
         let mut at = x;
         let mut left = room;
+        #[cfg(feature = "graphite-text")]
+        let mut runs = (cx.mode() == lunatui_runtime::RenderMode::Graphite
+            && cx.drawing_text().is_some())
+        .then(Vec::new);
         let mut put = |cx: &mut RenderCx<'_>, shown: &str, style: Style, gap: bool| {
             let clipped = clip_display_prefix(shown, left);
+            #[cfg(feature = "graphite-text")]
+            if let Some(runs) = &mut runs {
+                runs.push((at - x, clipped.to_owned(), style, gap));
+            }
             cx.put_str(at, y, clipped, style);
             let used = u16::try_from(width(clipped)).unwrap_or(left);
             let used = if gap { (used + 1).min(left) } else { used };
@@ -341,6 +435,41 @@ impl<'a> LogView<'a> {
             cursor = range.end;
         }
         put(cx, &message[cursor..], text, false);
+        #[cfg(feature = "graphite-text")]
+        if let Some(runs) = runs {
+            use crate::graphite::{
+                Rect as Pixels,
+                data_text::{Ink, edge, width},
+            };
+            let ink = Ink::new(cx);
+            cx.replace_with_pixels(Rect::new(x, y, room, 1), |px| {
+                let right = width(px);
+                let height = px.cell_size().height_px();
+                let cell = px.cell_size().width_px();
+                px.fill_rect(
+                    Pixels {
+                        x: 0,
+                        y: 0,
+                        w: usize::from(right),
+                        h: usize::from(height),
+                    },
+                    0.0,
+                    text.bg,
+                );
+                let mut message_edge = None;
+                for (column, run, style, gap) in runs {
+                    let start = message_edge.unwrap_or_else(|| column.saturating_mul(cell));
+                    let end = ink.line(
+                        px,
+                        start..right,
+                        if gap { run.trim_end() } else { &run },
+                        style,
+                        crate::Alignment::Left,
+                    );
+                    message_edge = (!gap).then_some(edge(end));
+                }
+            });
+        }
     }
 
     fn level_style(&self, cx: &RenderCx<'_>, level: LogLevel) -> Style {
@@ -394,16 +523,47 @@ impl Widget for LogView<'_> {
         for row in 0..area.height {
             cx.put_str(area.x, area.y + row, &blank, background);
         }
-        let total = self.matching();
-        let rows = usize::from(area.height);
-        let end = total - self.hidden_below(area.height);
-        let start = end.saturating_sub(rows);
+        let position = self.position(area.height);
+        let rows = position.visible;
+        let start = position.offset;
+        let end = start.saturating_add(rows).min(position.total);
         let shown = self
             .buffer
             .iter()
             .filter(|entry| self.passes(entry))
             .skip(start)
             .take(end - start);
+        if let Some((id, name)) = &self.control {
+            cx.register_control(Some(*id), area, 0, || {
+                let visible = shown
+                    .clone()
+                    .map(|entry| {
+                        [
+                            entry.stamp.as_str(),
+                            entry.level.label().trim(),
+                            if self.target_width > 0 {
+                                &entry.target
+                            } else {
+                                ""
+                            },
+                            entry.message.lines().next().unwrap_or(""),
+                        ]
+                        .into_iter()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                lunatui_runtime::ControlMetadata::new(
+                    name.as_ref(),
+                    lunatui_runtime::AccessibilityRole::Log,
+                )
+                .disabled(self.state == WidgetState::Disabled)
+                .scroll(position)
+                .value(visible)
+            });
+        }
         let top = area.y + u16::try_from(rows - (end - start)).unwrap_or(0);
         for (offset, entry) in shown.enumerate() {
             let y = top + u16::try_from(offset).unwrap_or(0);
