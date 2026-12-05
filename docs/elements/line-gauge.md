@@ -9,7 +9,7 @@ A one-row progress line: `━` for the filled part and `─` for the rest.
 | Type | `lunatui_widgets::LineGauge` |
 | Crate | `lunatui-widgets` |
 | Feature | `line-gauge` (off by default; part of `all-widgets`) |
-| Source | `lunatui-widgets/src/line_gauge.rs` |
+| Source | `lunatui-widgets/src/line_gauge.rs`, `lunatui-widgets/src/line_gauge/graphite.rs` |
 | Role | none |
 | Agent actions | none |
 | State | none; the application passes the ratio each frame |
@@ -37,10 +37,13 @@ This draws `━━━━────`.
 | `new` | `Style::new()` for both parts | A line at the ratio, clamped to 0 through 1. |
 | `filled_style` | `Style::new()` | The style of the `━` cells. |
 | `unfilled_style` | `Style::new()` | The style of the `─` cells. |
+| `pixels` | `true` | Draws a smooth rounded line in Graphite mode. Set it to `false` to keep the cell line there too. |
 
 ## Appearance and states
 
-The line has no focus, hover or disabled look and does not read the theme. The application picks both styles.
+The line has no focus, hover or disabled look. The application picks both styles.
+
+In Graphite mode, when the sink takes pixels, the line is a rounded track on the middle row, a quarter of a cell tall, and the fill ends at the exact ratio instead of at a whole cell. The foregrounds of `filled_style` and `unfilled_style` color it. A part with no color of its own takes the theme `accent` for the fill and `surface.1` for the track. The cells under the line are blanked. In Cell mode, or when the sink declines, the output is the cell line above, byte for byte.
 
 ## Layout
 
@@ -58,6 +61,9 @@ The line is drawn on the middle row of the area. A cell is filled when its left 
 
 | Case | What happens | Test |
 |---|---|---|
+| Graphite fill | The fill ends at the exact ratio, not at a whole cell. | `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_line_gauge_ends_its_fill_at_the_exact_ratio` |
+| Graphite colors | Parts without a color use the theme, any progress shows and full reaches the end. | `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_line_gauge_uses_theme_colors_by_default_and_shows_any_progress` |
+| Cell output | Cell mode, a declining sink and `pixels(false)` draw the cell line unchanged. | `lunatui-widgets/tests/graphite_widgets.rs::a_line_gauge_draws_the_cell_mode_cells_when_pixels_are_not_shown` |
 | Small ratio | Rounds up so any progress shows. | `lunatui-widgets/tests/line_gauge.rs::filled_cells_round_up_so_any_progress_shows` |
 | Styles | Each applies to its own part. | `lunatui-widgets/tests/line_gauge.rs::filled_and_unfilled_styles_apply_to_their_parts` |
 | Ratio out of range | Clamped to 0 and 1. | `lunatui-widgets/tests/line_gauge.rs::ratio_is_clamped` |
@@ -75,3 +81,6 @@ The line is drawn on the middle row of the area. A cell is filled when its left 
 
 - `lunatui-widgets/tests/line_gauge.rs::filled_cells_round_up_so_any_progress_shows`
 - `lunatui-widgets/tests/line_gauge.rs::ratio_is_clamped`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_line_gauge_ends_its_fill_at_the_exact_ratio`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_graphite_line_gauge_uses_theme_colors_by_default_and_shows_any_progress`
+- `lunatui-widgets/tests/graphite_widgets.rs::a_line_gauge_draws_the_cell_mode_cells_when_pixels_are_not_shown`

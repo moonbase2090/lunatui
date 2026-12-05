@@ -484,4 +484,4 @@ required-features = ["pixel-cx"]
 
 [[test]]
 name = "graphite_widgets"
-required-features = ["graphite-text", "sparkline"]
+required-features = ["graphite-text", "sparkline", "line-gauge", "progress", "bigtext"]

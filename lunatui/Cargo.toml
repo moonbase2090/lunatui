@@ -308,6 +308,11 @@ path = "../examples/graphite_fonts.rs"
 test = true
 
 [[example]]
+name = "graphite_gauges"
+path = "../examples/graphite_gauges.rs"
+test = true
+
+[[example]]
 name = "activity_monitor"
 path = "../examples/activity_monitor.rs"
 test = true

@@ -12,6 +12,8 @@ use crate::{Alignment, RenderCx, Widget};
 mod clock_font;
 #[path = "font.rs"]
 mod font;
+#[cfg(feature = "pixel-cx")]
+mod graphite;
 
 const GLYPH_PX: u16 = 8;
 const INK_COLUMNS: u8 = 8;
@@ -147,6 +149,7 @@ pub struct BigText<'a> {
     styled: bool,
     alignment: Alignment,
     state: WidgetState,
+    pixels: bool,
 }
 
 impl<'a> BigText<'a> {
@@ -165,6 +168,7 @@ impl<'a> BigText<'a> {
             styled: false,
             alignment: Alignment::Left,
             state: WidgetState::Normal,
+            pixels: true,
         }
     }
 
@@ -218,6 +222,16 @@ impl<'a> BigText<'a> {
     #[must_use]
     pub fn state(mut self, state: WidgetState) -> Self {
         self.state = state;
+        self
+    }
+
+    /// Draws large smooth type in Graphite mode, in the rows the bitmap would fill. Set this to
+    /// false to keep the bitmap there too. Other modes always draw the bitmap. In Graphite mode
+    /// the text is drawn as written, not in capitals, in one color (the first row's, when
+    /// [`row_styles`](Self::row_styles) are set), and shrinks to fit the width.
+    #[must_use]
+    pub const fn pixels(mut self, enabled: bool) -> Self {
+        self.pixels = enabled;
         self
     }
 
@@ -395,6 +409,10 @@ impl Widget for BigText<'_> {
             area.x
                 .saturating_add(aligned_offset(self.alignment, area.width, self.columns()));
         let rows = cell_h.min(area.height);
+        #[cfg(feature = "pixel-cx")]
+        if graphite::paint(self, area, rows, cx) {
+            return;
+        }
         for cell_row in 0..rows {
             self.paint_row(area, cx, style, origin_x, cell_row);
         }
@@ -418,6 +436,16 @@ const fn aligned_offset(alignment: Alignment, width: u16, content: u16) -> u16 {
     match alignment {
         Alignment::Left => 0,
         Alignment::Center => spare / 2,
+        Alignment::Right => spare,
+    }
+}
+
+#[cfg(feature = "pixel-cx")]
+fn aligned_offset_pixels(alignment: Alignment, width: f32, content: f32) -> f32 {
+    let spare = (width - content).max(0.0);
+    match alignment {
+        Alignment::Left => 0.0,
+        Alignment::Center => spare / 2.0,
         Alignment::Right => spare,
     }
 }
