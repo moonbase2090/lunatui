@@ -98,7 +98,7 @@ pub(crate) fn marked_cell(
     text: &str,
     style: Style,
     align: Alignment,
-    marker: Option<&str>,
+    marker: Option<crate::SortDirection>,
 ) -> bool {
     if cx.mode() != lunatui_runtime::RenderMode::Graphite
         || cx.drawing_text().is_none()
@@ -123,10 +123,28 @@ pub(crate) fn marked_cell(
             );
         }
         let fore = style.bg(Color::Default);
-        if let Some(mark) = marker {
+        if let Some(direction) = marker {
             let end = room.saturating_sub(px.cell_size().width_px());
             ink.line(px, 0..end, text, fore, align);
-            ink.line(px, end..room, mark, fore, Alignment::Center);
+            let mid_x = f32::midpoint(f32::from(end), f32::from(room));
+            let mid_y = f32::from(px.cell_size().height_px()) * 0.5;
+            let radius = (f32::from(room - end) * 0.4).min(mid_y);
+            let sign = if direction == crate::SortDirection::Ascending {
+                -1.0
+            } else {
+                1.0
+            };
+            let tip = mid_y + sign * radius * 0.7;
+            let base = mid_y - sign * radius * 0.7;
+            let color = if fore.fg == Color::Default {
+                ink.normal
+            } else {
+                fore.fg
+            };
+            px.polygon(
+                &[(mid_x, tip), (mid_x - radius, base), (mid_x + radius, base)],
+                color,
+            );
         } else {
             ink.line(px, 0..room, text, fore, align);
         }
