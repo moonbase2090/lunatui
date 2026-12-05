@@ -704,6 +704,54 @@ fn graphite_progress_segments_meet_in_order_and_an_indeterminate_block_moves() {
 }
 
 #[test]
+fn a_zero_length_graphite_progress_segment_changes_nothing() {
+    let area = Rect::new(0, 0, 8, 1);
+    let plain = ProgressBar::new().segment(0.5, ProgressTone::Ok);
+    let padded = ProgressBar::new()
+        .segment(0.5, ProgressTone::Ok)
+        .segment(0.0, ProgressTone::Fail)
+        .segment(f64::NAN, ProgressTone::Warn);
+    let mut one = Host::new(true);
+    render(&plain, area, RenderMode::Graphite, Some(&mut one));
+    let mut two = Host::new(true);
+    render(&padded, area, RenderMode::Graphite, Some(&mut two));
+    let (_, a) = only_image(&one);
+    let (_, b) = only_image(&two);
+    assert_eq!(a.rgba8_pixels(), b.rgba8_pixels());
+    let mut full = Host::new(true);
+    let spill = ProgressBar::new()
+        .segment(1.0, ProgressTone::Ok)
+        .segment(0.5, ProgressTone::Fail);
+    render(&spill, area, RenderMode::Graphite, Some(&mut full));
+    let (_, image) = only_image(&full);
+    assert_eq!(
+        ink_in(image, 0..image.size().width(), token_rgb(Token::Fail)),
+        0,
+        "a segment past the end adds nothing"
+    );
+}
+
+#[test]
+fn a_graphite_line_gauge_with_no_number_stays_empty_like_the_cells() {
+    let area = Rect::new(0, 0, 8, 1);
+    for ratio in [f32::NAN, f32::NEG_INFINITY] {
+        let mut host = Host::new(true);
+        render(
+            &LineGauge::new(ratio),
+            area,
+            RenderMode::Graphite,
+            Some(&mut host),
+        );
+        let (_, image) = only_image(&host);
+        assert_eq!(
+            ink_in(image, 0..image.size().width(), token_rgb(Token::Accent)),
+            0,
+            "no fill for {ratio}"
+        );
+    }
+}
+
+#[test]
 fn a_disabled_graphite_progress_bar_is_dimmed_toward_its_track() {
     let area = Rect::new(0, 0, 8, 1);
     let mut normal = Host::new(true);

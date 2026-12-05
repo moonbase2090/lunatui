@@ -13,8 +13,8 @@ use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget
 use lunatui_runtime::RenderMode;
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
-    Alignment, BigText, LineGauge, PixelSize as BigPixelSize, ProgressBar, ProgressTone, RenderCx,
-    Widget, WidgetState,
+    Alignment, BigText, Block, LineGauge, PixelSize as BigPixelSize, ProgressBar, ProgressTone,
+    RenderCx, Widget, WidgetState,
 };
 
 const COLUMNS: u16 = 60;
@@ -113,7 +113,9 @@ fn share(index: usize, offset: usize) -> f32 {
 fn draw(cx: &mut RenderCx<'_>, index: usize) {
     let background = cx.token(Token::Surface0);
     let area = Rect::new(0, 0, COLUMNS, ROWS);
-    cx.fill(area, Style::new().bg(background), ' ');
+    Block::new()
+        .style(Style::new().bg(background))
+        .render(area, cx);
     let score = 38 + index * 5;
     let text = score.to_string();
     BigText::new(&text)

@@ -50,11 +50,15 @@ pub(super) fn paint(bar: &ProgressBar<'_>, area: Rect, cx: &mut RenderCx<'_>) ->
             block = Some((f64::from(start) / whole, f64::from(end) / whole, color));
         }
     } else {
-        let mut so_far = 0.0;
+        let mut so_far = 0.0_f64;
         for segment in &bar.segments {
-            so_far += super::amount(segment.amount);
+            let end = (so_far + super::amount(segment.amount)).min(1.0);
+            if end <= so_far {
+                continue;
+            }
+            so_far = end;
             bands.push(Band {
-                end: so_far.min(1.0),
+                end,
                 color: tint(solid(cx, bar.color(cx, Some(segment.tone)), Token::Accent)),
             });
         }

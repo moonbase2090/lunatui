@@ -84,7 +84,7 @@ impl Track {
         }
         px.fill_rect(self.rect(self.width, 0), self.radius(), rest);
         for band in bands.iter().rev() {
-            if band.end <= 0.0 {
+            if band.end.is_nan() || band.end <= 0.0 {
                 continue;
             }
             let span = self.at(band.end).max(self.thickness).min(self.width);
