@@ -463,6 +463,11 @@ impl<'a> RenderCx<'a> {
         feature = "sparkline"
     ))]
     pub(crate) fn put_char_patched(&mut self, x: u16, y: u16, glyph: char, style: Style) {
+        self.put_char_patched_inline(x, y, glyph, style);
+    }
+
+    #[inline]
+    pub(crate) fn put_char_patched_inline(&mut self, x: u16, y: u16, glyph: char, style: Style) {
         let existing = self
             .grid
             .get(x, y)

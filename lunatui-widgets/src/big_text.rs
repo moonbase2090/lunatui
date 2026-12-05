@@ -12,6 +12,8 @@ use crate::{Alignment, RenderCx, Widget};
 mod clock_font;
 #[path = "font.rs"]
 mod font;
+#[cfg(feature = "graphite-text")]
+mod graphite;
 
 const GLYPH_PX: u16 = 8;
 const INK_COLUMNS: u8 = 8;
@@ -147,6 +149,7 @@ pub struct BigText<'a> {
     styled: bool,
     alignment: Alignment,
     state: WidgetState,
+    pixels: bool,
 }
 
 impl<'a> BigText<'a> {
@@ -165,6 +168,7 @@ impl<'a> BigText<'a> {
             styled: false,
             alignment: Alignment::Left,
             state: WidgetState::Normal,
+            pixels: true,
         }
     }
 
@@ -218,6 +222,16 @@ impl<'a> BigText<'a> {
     #[must_use]
     pub fn state(mut self, state: WidgetState) -> Self {
         self.state = state;
+        self
+    }
+
+    /// Draws large smooth type in Graphite mode, in the rows the bitmap would fill. Set this to
+    /// false to keep the bitmap there too. Other modes always draw the bitmap. In Graphite mode
+    /// the text is drawn as written, not in capitals, in one color (the first row's, when
+    /// [`row_styles`](Self::row_styles) are set), and shrinks to fit the width.
+    #[must_use]
+    pub const fn pixels(mut self, enabled: bool) -> Self {
+        self.pixels = enabled;
         self
     }
 
@@ -338,11 +352,11 @@ impl<'a> BigText<'a> {
                         if *bit == b'#' {
                             let cell_x = x.saturating_add(u16::try_from(column * 2).unwrap_or(0));
                             if cell_x < right {
-                                cx.put_char_patched(cell_x, y, '█', row_style);
+                                cx.put_char_patched_inline(cell_x, y, '█', row_style);
                             }
                             let second = cell_x.saturating_add(1);
                             if second < right {
-                                cx.put_char_patched(second, y, '█', row_style);
+                                cx.put_char_patched_inline(second, y, '█', row_style);
                             }
                         }
                     }
@@ -365,7 +379,7 @@ impl<'a> BigText<'a> {
                 if x >= right {
                     break;
                 }
-                cx.put_char_patched(x, y, *glyph, row_style);
+                cx.put_char_patched_inline(x, y, *glyph, row_style);
                 x = x.saturating_add(1);
             }
         }
@@ -380,11 +394,9 @@ impl<'a> BigText<'a> {
     }
 }
 
-impl Widget for BigText<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        if area.width == 0 || area.height == 0 {
-            return;
-        }
+impl BigText<'_> {
+    #[inline]
+    fn render_cells(&self, area: Rect, cx: &mut RenderCx<'_>) {
         let style = self.paint_style(cx);
         let cell_h = if self.font == BigTextFont::FiveBySeven {
             7
@@ -398,6 +410,33 @@ impl Widget for BigText<'_> {
         for cell_row in 0..rows {
             self.paint_row(area, cx, style, origin_x, cell_row);
         }
+    }
+
+    #[cfg(feature = "graphite-text")]
+    #[inline(never)]
+    fn render_pixels(&self, area: Rect, cx: &mut RenderCx<'_>) -> bool {
+        let cell_h = if self.font == BigTextFont::FiveBySeven {
+            7
+        } else {
+            self.resolved_size().cells().1
+        };
+        graphite::paint(self, area, cell_h.min(area.height), cx)
+    }
+}
+
+impl Widget for BigText<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        if area.width == 0 || area.height == 0 {
+            return;
+        }
+        #[cfg(feature = "graphite-text")]
+        if self.pixels
+            && cx.mode() == lunatui_runtime::RenderMode::Graphite
+            && self.render_pixels(area, cx)
+        {
+            return;
+        }
+        self.render_cells(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
@@ -418,6 +457,16 @@ const fn aligned_offset(alignment: Alignment, width: u16, content: u16) -> u16 {
     match alignment {
         Alignment::Left => 0,
         Alignment::Center => spare / 2,
+        Alignment::Right => spare,
+    }
+}
+
+#[cfg(feature = "graphite-text")]
+fn aligned_offset_pixels(alignment: Alignment, width: f32, content: f32) -> f32 {
+    let spare = (width - content).max(0.0);
+    match alignment {
+        Alignment::Left => 0.0,
+        Alignment::Center => spare / 2.0,
         Alignment::Right => spare,
     }
 }
