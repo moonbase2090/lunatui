@@ -358,7 +358,7 @@ fn invisible(character: char) -> bool {
         )
 }
 
-fn round(value: f32) -> i64 {
+pub(super) fn round(value: f32) -> i64 {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "inputs are finite and the cast saturates"
