@@ -214,3 +214,34 @@ fn the_accessibility_export_leaves_out_the_reading_the_scroll_position_and_the_t
     assert!(json.contains("\"role\":\"text\""), "{json}");
     Ok(())
 }
+
+#[test]
+fn a_tab_can_be_asked_to_move_and_a_change_guard_sees_a_reorder() -> Result<(), Box<dyn Error>> {
+    use lunatui_runtime::ChangeReason;
+    let mut hits = HitMap::new();
+    hits.push_control(
+        HitId(1),
+        Rect::new(0, 0, 6, 1),
+        0,
+        ControlMetadata::new("Inbox", Role::Tab),
+    );
+    let snapshot = Agent::snapshot(&hits, None);
+    assert_eq!(
+        snapshot.controls()[0].actions,
+        vec![ActionKind::Focus, ActionKind::Select, ActionKind::Move]
+    );
+    let mut agent = Agent::default();
+    agent.act(&hits, Selector::new(Role::Tab, "Inbox"), Action::Move(-1))?;
+    let request = agent.take().ok_or("a queued request")?;
+    assert_eq!(request.action, Action::Move(-1));
+    assert_eq!(request.action.reason(), ChangeReason::Reorder);
+    assert!(matches!(
+        agent.act(
+            &frame(ScrollPosition::new(0, 5, 40), 70),
+            Selector::new(Role::Log, "Build log"),
+            Action::Move(1)
+        ),
+        Err(ActError::Unsupported(ActionKind::Move))
+    ));
+    Ok(())
+}

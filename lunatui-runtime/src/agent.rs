@@ -34,6 +34,8 @@ pub enum ActionKind {
     SetValue,
     /// Move the view of a scrollable control by rows.
     Scroll,
+    /// Move the item to another place in its list, such as a tab to another position.
+    Move,
 }
 
 impl ActionKind {
@@ -47,13 +49,15 @@ impl ActionKind {
             Self::Select => "select",
             Self::SetValue => "set_value",
             Self::Scroll => "scroll",
+            Self::Move => "move",
         }
     }
 
     const fn for_role(role: AccessibilityRole) -> &'static [Self] {
         match role {
             AccessibilityRole::Button => &[Self::Focus, Self::Activate],
-            AccessibilityRole::Tab | AccessibilityRole::RadioButton => &[Self::Focus, Self::Select],
+            AccessibilityRole::Tab => &[Self::Focus, Self::Select, Self::Move],
+            AccessibilityRole::RadioButton => &[Self::Focus, Self::Select],
             AccessibilityRole::ListItem | AccessibilityRole::MenuItem => {
                 &[Self::Focus, Self::Select, Self::Activate]
             }
@@ -89,6 +93,9 @@ pub enum Action {
     /// Move the view of a scrollable control by this many rows: down when positive, up when
     /// negative.
     Scroll(isize),
+    /// Move the item this many places in its list: later when positive, earlier when negative.
+    /// An application that does not reorder the list ignores it.
+    Move(isize),
 }
 
 impl Action {
@@ -97,6 +104,7 @@ impl Action {
     pub const fn reason(&self) -> ChangeReason {
         match self {
             Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
+            Self::Move(_) => ChangeReason::Reorder,
             Self::Activate => ChangeReason::Activate,
             Self::Toggle => ChangeReason::Toggle,
             Self::Select => ChangeReason::Select,
@@ -114,6 +122,7 @@ impl Action {
             Self::Select => ActionKind::Select,
             Self::SetValue(_) => ActionKind::SetValue,
             Self::Scroll(_) => ActionKind::Scroll,
+            Self::Move(_) => ActionKind::Move,
         }
     }
 }

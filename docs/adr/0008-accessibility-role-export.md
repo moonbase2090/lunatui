@@ -78,7 +78,7 @@ and `MenuItem` for an entry of a menu bar or panel.
 Four roles are added for controls a person reads rather than edits: `Text` (`text`), `Meter`
 (`meter`), `Log` (`log`) and `Table` (`table`). `ProgressBar` stays the role of a bar that shows
 progress. `Log` and `Table` take `Focus` and a new `Scroll` action; `Text` and `Meter` take
-none. `Action::Scroll(isize)` moves a scrollable control's view by rows and reports the reason
+none. `Action::Move(isize)` (`move`) asks a `Tab` to take another position, with the reason `Reorder`. `Action::Scroll(isize)` moves a scrollable control's view by rows and reports the reason
 `Navigate` to a change guard, since it moves the view and changes no value.
 
 `ControlMetadata` gains two more agent-only facets next to the value: `range`, a `ControlRange` of

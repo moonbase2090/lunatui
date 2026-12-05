@@ -145,6 +145,10 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
 
+`Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
+negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs
+belong to the application, so an application that keeps its tabs fixed ignores the request.
+
 A read-only control has no action to take, but an agent reads its state. `ControlMetadata::range`
 gives a bounded reading (`min`, `max`, `now`, in whole units such as percent) and
 `ControlMetadata::scroll` says which rows a scrollable control shows (`offset`, `visible`,
