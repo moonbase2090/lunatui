@@ -10,12 +10,9 @@ use crate::RenderCx;
 use crate::graphite::Face;
 use crate::pixel_track::solid;
 
-/// Share of the rows' height that the type's em box takes.
 const EM: f32 = 0.9;
 
-/// Draws the text as large smooth type that fills the rows the bitmap would use, shrunk to fit
-/// the width when it is wider. Returns `false`, having drawn nothing, when the frame is not
-/// Graphite, the sink takes no pixels or the text asked for the bitmap.
+#[inline(never)]
 pub(super) fn paint(text: &BigText<'_>, area: Rect, rows: u16, cx: &mut RenderCx<'_>) -> bool {
     if !text.pixels || cx.mode() != RenderMode::Graphite {
         return false;

@@ -1,23 +1,22 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! The rounded track that `LineGauge` and `ProgressBar` draw in Graphite mode.
-
 use lunatui_core::Color;
 use lunatui_theme::Token;
 
 use crate::RenderCx;
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 use crate::graphite::Rect as PixelRect;
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 use crate::pixel_cx::PixelCx;
 
-/// One filled band: it reaches `end` of the track, from its left edge.
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Band {
     pub(crate) end: f64,
     pub(crate) color: Color,
 }
 
-/// `color` as an RGB color, or the theme's `fallback` when it has no color of its own.
 pub(crate) fn solid(cx: &RenderCx<'_>, color: Color, fallback: Token) -> Color {
     let rgb = cx
         .pixel_rgb(color, None)
@@ -25,7 +24,7 @@ pub(crate) fn solid(cx: &RenderCx<'_>, color: Color, fallback: Token) -> Color {
     rgb.map_or(color, |[r, g, b]| Color::Rgb(r, g, b))
 }
 
-/// Halfway from `color` to `toward`. Colors that are not RGB stay as they are.
+#[cfg(all(feature = "graphite-text", feature = "progress"))]
 pub(crate) fn dimmed(color: Color, toward: Color) -> Color {
     match (color, toward) {
         (Color::Rgb(r, g, b), Color::Rgb(tr, tg, tb)) => {
@@ -35,12 +34,12 @@ pub(crate) fn dimmed(color: Color, toward: Color) -> Color {
     }
 }
 
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 fn pixels(value: usize) -> f32 {
     f32::from(u16::try_from(value).unwrap_or(u16::MAX))
 }
 
-/// Where a pill sits: `thickness` pixels tall across `width` pixels from `left`, centered
-/// vertically on `middle`.
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Track {
     pub(crate) left: usize,
@@ -49,6 +48,7 @@ pub(crate) struct Track {
     pub(crate) thickness: usize,
 }
 
+#[cfg(any(feature = "line-gauge", feature = "progress"))]
 impl Track {
     fn rect(self, width: usize, offset: usize) -> PixelRect {
         PixelRect {
@@ -63,7 +63,6 @@ impl Track {
         pixels(self.thickness) / 2.0
     }
 
-    /// `fraction` of the width, to the nearest pixel.
     fn at(self, fraction: f64) -> usize {
         let wide = u32::try_from(self.width).unwrap_or(u32::MAX);
         let target = f64::from(wide) * fraction.clamp(0.0, 1.0) + 0.5;
@@ -79,9 +78,6 @@ impl Track {
         usize::try_from(low).unwrap_or(self.width)
     }
 
-    /// The pill in `rest`, with each band drawn from the left edge up to its `end`. Bands are
-    /// drawn longest first, so a shorter band lies over a longer one and the colors meet in the
-    /// order they were given.
     pub(crate) fn pill(self, px: &mut PixelCx<'_>, rest: Color, bands: &[Band]) {
         if self.width == 0 || self.thickness == 0 {
             return;
@@ -96,8 +92,7 @@ impl Track {
         }
     }
 
-    /// The pill in `rest` with one block from `from` to `to` (0.0 to 1.0), for work with no
-    /// known size.
+    #[cfg(all(feature = "graphite-text", feature = "progress"))]
     pub(crate) fn block(self, px: &mut PixelCx<'_>, rest: Color, span: (f64, f64), color: Color) {
         if self.width == 0 || self.thickness == 0 {
             return;

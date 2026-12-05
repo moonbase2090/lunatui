@@ -12,7 +12,7 @@ use crate::{Alignment, RenderCx, Widget};
 mod clock_font;
 #[path = "font.rs"]
 mod font;
-#[cfg(feature = "pixel-cx")]
+#[cfg(feature = "graphite-text")]
 mod graphite;
 
 const GLYPH_PX: u16 = 8;
@@ -409,8 +409,11 @@ impl Widget for BigText<'_> {
             area.x
                 .saturating_add(aligned_offset(self.alignment, area.width, self.columns()));
         let rows = cell_h.min(area.height);
-        #[cfg(feature = "pixel-cx")]
-        if graphite::paint(self, area, rows, cx) {
+        #[cfg(feature = "graphite-text")]
+        if self.pixels
+            && cx.mode() == lunatui_runtime::RenderMode::Graphite
+            && graphite::paint(self, area, rows, cx)
+        {
             return;
         }
         for cell_row in 0..rows {
@@ -440,7 +443,7 @@ const fn aligned_offset(alignment: Alignment, width: u16, content: u16) -> u16 {
     }
 }
 
-#[cfg(feature = "pixel-cx")]
+#[cfg(feature = "graphite-text")]
 fn aligned_offset_pixels(alignment: Alignment, width: f32, content: f32) -> f32 {
     let spare = (width - content).max(0.0);
     match alignment {

@@ -82,9 +82,12 @@ mod paragraph;
 mod pie_chart;
 #[cfg(feature = "pixel-cx")]
 mod pixel_cx;
-#[cfg(all(
-    feature = "pixel-cx",
-    any(feature = "line-gauge", feature = "progress")
+#[cfg(any(
+    all(feature = "pixel-cx", feature = "line-gauge"),
+    all(
+        feature = "graphite-text",
+        any(feature = "progress", feature = "bigtext")
+    )
 ))]
 mod pixel_track;
 #[cfg(feature = "popover")]

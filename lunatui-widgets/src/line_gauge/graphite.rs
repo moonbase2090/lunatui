@@ -9,8 +9,6 @@ use super::LineGauge;
 use crate::RenderCx;
 use crate::pixel_track::{Band, Track, solid};
 
-/// Draws the line as a rounded track whose fill ends at the exact ratio. Returns `false`,
-/// having drawn nothing, when the frame is not Graphite or the sink takes no pixels.
 pub(super) fn paint(gauge: &LineGauge, area: Rect, cx: &mut RenderCx<'_>) -> bool {
     if cx.mode() != RenderMode::Graphite {
         return false;

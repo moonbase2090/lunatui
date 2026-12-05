@@ -27,10 +27,6 @@ fn pixels(columns: u16, cell: u16) -> f32 {
     f32::from(columns) * f32::from(cell)
 }
 
-/// Draws the label, a rounded track with continuous fills, and the percentage as proportional
-/// text. The cells are the same as in Cell mode, so the layout does not move. Returns `false`,
-/// having drawn nothing, when the frame is not Graphite, the sink takes no pixels or the bar asked
-/// for cells.
 pub(super) fn paint(bar: &ProgressBar<'_>, area: Rect, cx: &mut RenderCx<'_>) -> bool {
     if !bar.pixels || cx.mode() != RenderMode::Graphite {
         return false;

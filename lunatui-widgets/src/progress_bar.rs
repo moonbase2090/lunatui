@@ -8,7 +8,7 @@ use lunatui_theme::Token;
 
 use crate::{RenderCx, Widget, WidgetState};
 
-#[cfg(feature = "pixel-cx")]
+#[cfg(feature = "graphite-text")]
 mod graphite;
 #[cfg(feature = "pixel-progress")]
 mod pixel;
@@ -242,7 +242,7 @@ impl Widget for ProgressBar<'_> {
         if area.width == 0 || area.height == 0 {
             return;
         }
-        #[cfg(feature = "pixel-cx")]
+        #[cfg(feature = "graphite-text")]
         if graphite::paint(self, area, cx) {
             return;
         }
