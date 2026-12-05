@@ -231,7 +231,7 @@ fn main() -> Result<(), Failure> {
     let mut frames = vec![board.clone()];
 
     board.selected = 1;
-    board.caption = "person: Right arrow selects Drafts";
+    board.caption = "selected: Drafts";
     frames.push(board.clone());
 
     let (id, action) = agent_request(&board, &theme, Role::Tab, "Sent", Action::Select)?;
