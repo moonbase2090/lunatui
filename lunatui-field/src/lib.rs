@@ -275,10 +275,57 @@ impl<'a> Field<'a> {
         });
     }
 
-    pub(crate) fn render_body(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    pub(crate) fn render_body(&self, area: Rect, cx: &mut RenderCx<'_>, focused: bool) {
         if let Some(body) = self.body {
-            body.render(area, cx);
+            use lunatui_widgets::WidgetState;
+            let state = if self.is_disabled() {
+                WidgetState::Disabled
+            } else if focused {
+                WidgetState::Focused
+            } else if self.error.is_some() {
+                WidgetState::Invalid
+            } else {
+                WidgetState::Normal
+            };
+            body.render_in_field(area, cx, state);
         }
+    }
+
+    #[cfg(feature = "graphite-text")]
+    fn pixel_label(&self, area: Rect, cx: &mut RenderCx<'_>, style: Style) -> bool {
+        use lunatui_widgets::graphite::{Face, controls::label};
+        let mark = text(cx, Role::Destructive).fg;
+        let color = if self.is_disabled() {
+            text(cx, Role::Muted).fg
+        } else {
+            style.fg
+        };
+        cx.replace_with_text_pixels(area, |px| {
+            let size = f32::from(px.cell_size().height_px()) * 0.53;
+            let face = if style.attrs.bold() {
+                Face::SemiBold
+            } else {
+                Face::Regular
+            };
+            let x = label(px, 0.0, &self.label, face, size, color);
+            if self.required {
+                label(px, x, MARKER, face, size, mark);
+            }
+        })
+    }
+
+    #[cfg(feature = "graphite-text")]
+    fn pixel_message(
+        area: Rect,
+        cx: &mut RenderCx<'_>,
+        message: &str,
+        color: lunatui_core::Color,
+    ) -> bool {
+        use lunatui_widgets::graphite::{Face, controls::label};
+        cx.replace_with_text_pixels(area, |px| {
+            let size = f32::from(px.cell_size().height_px()) * 0.49;
+            label(px, 0.0, message, Face::Regular, size, color);
+        })
     }
 
     fn dim(&self, style: Style) -> Style {
@@ -321,14 +368,15 @@ impl Widget for Field<'_> {
                 marker,
             );
         }
+        #[cfg(feature = "graphite-text")]
+        self.pixel_label(Rect::new(area.x, area.y, area.width, 1), cx, label);
         let rest = area.height - 1;
         let body_rows = self.body_rows(Size::new(area.width, rest)).min(rest);
-        if let Some(body) = self.body
-            && body_rows > 0
-        {
-            body.render(
+        if body_rows > 0 {
+            self.render_body(
                 Rect::new(area.x, area.y.saturating_add(1), area.width, body_rows),
                 cx,
+                self.focused,
             );
         }
         self.register(
@@ -354,6 +402,18 @@ impl Widget for Field<'_> {
                 area.y.saturating_add(1).saturating_add(body_rows),
                 shown,
                 style,
+            );
+            #[cfg(feature = "graphite-text")]
+            Self::pixel_message(
+                Rect::new(
+                    area.x,
+                    area.y.saturating_add(1).saturating_add(body_rows),
+                    area.width,
+                    1,
+                ),
+                cx,
+                message,
+                color,
             );
         }
     }

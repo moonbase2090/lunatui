@@ -30,6 +30,7 @@ pub enum RadioFlow {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RadioGroup {
     options: Vec<String>,
+    controls: Option<crate::ItemControls>,
     selected: Option<usize>,
     focused: Option<usize>,
     disabled: Vec<usize>,
@@ -45,6 +46,7 @@ impl RadioGroup {
     pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
             options: options.into_iter().map(Into::into).collect(),
+            controls: None,
             selected: None,
             focused: None,
             disabled: Vec::new(),
@@ -52,6 +54,33 @@ impl RadioGroup {
             gap: 0,
             state: WidgetState::Normal,
             style: None,
+        }
+    }
+
+    /// Registers visible options by label as radio buttons. Their bounds, disabled state and
+    /// selection follow the rendered group in either render mode.
+    #[must_use]
+    pub const fn controls(mut self, controls: crate::ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
+    /// Registers one option at its painted rectangle for custom renderers of this group.
+    pub fn register_option(&self, index: usize, rect: Rect, cx: &mut RenderCx<'_>) {
+        if let (Some(controls), Some(label)) = (&self.controls, self.options.get(index)) {
+            controls.register(
+                cx,
+                &crate::named_control::Item {
+                    index,
+                    name: label,
+                    role: crate::AccessibilityRole::RadioButton,
+                    selected: self.selected == Some(index),
+                    disabled: !self.is_enabled(index),
+                    shortcut: None,
+                    mnemonic: None,
+                },
+                rect,
+            );
         }
     }
 
@@ -147,6 +176,9 @@ impl RadioGroup {
     /// `None` when no option can be chosen.
     #[must_use]
     pub fn step(&self, from: Option<usize>, forward: bool) -> Option<usize> {
+        if self.state == WidgetState::Disabled {
+            return None;
+        }
         lunatui_runtime::RovingFocus::step(from, self.options.len(), forward, true, |index| {
             !self.disabled.contains(&index)
         })
@@ -207,7 +239,19 @@ impl RadioGroup {
 impl Widget for RadioGroup {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         for (index, rect) in self.option_areas(area) {
+            self.register_option(index, rect, cx);
             let (glyph_style, label_style) = self.option_style(cx, index);
+            #[cfg(feature = "graphite-text")]
+            if crate::graphite::controls::radio(
+                cx,
+                rect,
+                &self.options[index],
+                self.selected == Some(index),
+                glyph_style,
+                label_style,
+            ) {
+                continue;
+            }
             let glyph = if self.selected == Some(index) {
                 "◉"
             } else {

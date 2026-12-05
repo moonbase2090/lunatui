@@ -466,3 +466,45 @@ fn repeated_lane_bars_match_bars_drawn_alone() {
         }
     }
 }
+
+#[cfg(feature = "radio")]
+#[test]
+fn graphite_radio_moves_the_dot_between_option_hit_areas() -> Result<(), &'static str> {
+    use lunatui_widgets::RadioGroup;
+    let area = Rect::new(1, 1, 10, 2);
+    for selected in 0..2 {
+        let group = RadioGroup::new(["Low", "High"]).select(Some(selected));
+        assert_same_cells_unless_painted(&group, area);
+        let mut host = Host::new(true);
+        render(&group, area, RenderMode::Graphite, Some(&mut host));
+        let accent = rgb(Theme::builtin(Variant::Dark).resolve(lunatui_theme::Token::Accent));
+        for (index, rect) in group.option_areas(area) {
+            let (_, image) = host
+                .images
+                .iter()
+                .find(|(r, _)| *r == rect)
+                .ok_or("missing radio option raster")?;
+            assert_eq!(pixel(image, 10, 16) == accent, index == selected);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "toggle")]
+#[test]
+fn graphite_switch_moves_the_thumb_and_preserves_declined_cells() -> Result<(), &'static str> {
+    use lunatui_widgets::Toggle;
+    let area = Rect::new(1, 1, 16, 1);
+    for on in [false, true] {
+        let toggle = Toggle::new(on).label("Remind me");
+        assert_same_cells_unless_painted(&toggle, area);
+        let mut host = Host::new(true);
+        render(&toggle, area, RenderMode::Graphite, Some(&mut host));
+        let (rect, image) = host.images.first().ok_or("missing switch raster")?;
+        assert_eq!(*rect, toggle.hit_area(area));
+        let thumb = rgb(Theme::builtin(Variant::Dark).resolve(lunatui_theme::Token::TextPrimary));
+        assert_eq!(pixel(image, if on { 52 } else { 12 }, 16), thumb);
+        assert_ne!(pixel(image, if on { 12 } else { 52 }, 16), thumb);
+    }
+    Ok(())
+}
