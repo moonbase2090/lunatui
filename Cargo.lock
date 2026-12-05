@@ -1052,6 +1052,7 @@ dependencies = [
  "lunatui-badge",
  "lunatui-bench",
  "lunatui-core",
+ "lunatui-data-table",
  "lunatui-field",
  "lunatui-image",
  "lunatui-layout",
