@@ -412,7 +412,7 @@ impl Widget for BigText<'_> {
         #[cfg(feature = "graphite-text")]
         if self.pixels
             && cx.mode() == lunatui_runtime::RenderMode::Graphite
-            && graphite::paint(self, area, rows, cx)
+            && graphite::paint(&self.clone(), area, rows, cx)
         {
             return;
         }
