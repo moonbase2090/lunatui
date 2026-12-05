@@ -79,6 +79,17 @@ Every row of the area is cleared across its full width, and the focused row's hi
 
 With `controls(ItemControls::new(first))` and a hit map attached, each visible row is a control with the role `ListItem`, named by its first cell, with id `first + index` and the focused row marked `Selected`. A row with a blank name is left out, rows scrolled out of view are not registered, and rows that share a name make `act` return `ActError::Ambiguous`. The role takes `focus`, `select` and `activate`. An agent's `select` queues a request with the row's id; the application takes it, subtracts `first` and focuses that row, for example with `ListState::focus`. `List` has no `act` of its own. Registering the controls does not change what is drawn. See [named controls](../named-controls.md).
 
+What a person does to a list, and what an agent can do about it:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Click a row | `select` the row by name | The application focuses that row. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
+| Up, Down, Home, End, Page Up or Page Down | `select` the row the key would reach, by name | The same focused row. Only rows in view are controls, so an agent reaches those. | `lunatui-widgets/tests/agent_items.rs::only_the_rows_scrolled_into_view_are_controls` |
+| Enter | `activate` the row by name | The application runs the row's action. | `no test yet` |
+| Space, to choose a row in a multiple selection | none yet | A gap: no action chooses or clears a row, and a snapshot does not report which rows are chosen. | `no test yet` |
+| Scroll the list | none yet | A gap: `List` takes no scroll action, so rows scrolled out of view cannot be reached. | `no test yet` |
+| See the focused row | Read the `Selected` state in a snapshot or query | One row at a time carries it. | `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
