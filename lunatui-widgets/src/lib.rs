@@ -263,7 +263,8 @@ pub use spinner_preset::SpinnerPreset;
 #[cfg(feature = "split-persist")]
 pub use split::SplitSpecError;
 pub use split::{
-    Divider, DividerId, PaneArea, PaneId, SplitAxis, SplitDrag, SplitLayout, SplitTree,
+    Divider, DividerId, PaneArea, PaneId, SplitAxis, SplitControls, SplitDrag, SplitLayout,
+    SplitTree,
 };
 #[cfg(feature = "widget-state")]
 pub use state::WidgetState;

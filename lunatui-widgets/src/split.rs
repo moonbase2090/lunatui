@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Rect, Style};
-use lunatui_runtime::{Change, ChangeContext, ChangeReason, ChangeSource};
+use lunatui_runtime::{
+    AccessibilityRole, Action, Change, ChangeContext, ChangeReason, ChangeSource, ControlMetadata,
+    Outcome,
+};
 
-use crate::RenderCx;
+use crate::{ItemControls, RenderCx};
 
 const FULL: u16 = 1000;
 const GONE: PaneId = PaneId(u32::MAX);
@@ -111,6 +114,25 @@ pub struct SplitLayout {
     pub panes: Vec<PaneArea>,
     /// Every divider drawn, in tree order. A zoomed tree draws none.
     pub dividers: Vec<Divider>,
+}
+
+/// Where a [`SplitTree`] registers its panes and dividers as named controls.
+///
+/// Pane `n`, counting in [`SplitTree::panes`] order, gets the id `first + n` of `panes`, and
+/// divider `n` gets the id `first + n` of `dividers`, so the application maps a request's id back
+/// to a pane or divider by subtracting the first id. Keep the two id ranges apart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SplitControls {
+    panes: ItemControls,
+    dividers: ItemControls,
+}
+
+impl SplitControls {
+    /// Panes take their ids from `panes` and dividers from `dividers`.
+    #[must_use]
+    pub const fn new(panes: ItemControls, dividers: ItemControls) -> Self {
+        Self { panes, dividers }
+    }
 }
 
 impl SplitLayout {
@@ -283,6 +305,88 @@ impl SplitTree {
         }
     }
 
+    /// Registers each pane shown in `layout` as a named control, and with `split-keys` each divider
+    /// too, when the frame has a hit map. `name` gives a pane's name; a pane with a blank name
+    /// is left out, and a divider whose two sides are not both named is left out.
+    ///
+    /// A pane reports whether it is the zoomed pane as its checked state, takes `toggle` to zoom it
+    /// or leave zoom, and `close` to remove it; its area is the cells it covers, which are its
+    /// size. A divider is named `<first> and <second>` after the first pane on each side, reports
+    /// the first pane's share in thousandths as its range, and takes `resize`. A zoomed tree shows
+    /// one pane and no dividers, so it registers only that pane. Draws nothing.
+    pub fn controls(
+        &self,
+        layout: &SplitLayout,
+        controls: SplitControls,
+        name: impl Fn(PaneId) -> String,
+        cx: &mut RenderCx<'_>,
+    ) {
+        let panes = self.panes();
+        for area in &layout.panes {
+            let (Some(index), label) = (
+                panes.iter().position(|pane| *pane == area.pane),
+                name(area.pane),
+            ) else {
+                continue;
+            };
+            let Some(id) = controls.panes.id(index) else {
+                continue;
+            };
+            if label.trim().is_empty() {
+                continue;
+            }
+            let metadata = ControlMetadata::new(label, AccessibilityRole::Pane)
+                .checked(Some(self.zoomed == Some(area.pane)));
+            controls
+                .panes
+                .register_container(cx, id, area.rect, metadata);
+        }
+        #[cfg(feature = "split-keys")]
+        for divider in &layout.dividers {
+            let Some(id) = controls.dividers.id(divider.id.0) else {
+                continue;
+            };
+            let Some(split) = split_ref(&self.root, divider.id.0, &mut 0) else {
+                continue;
+            };
+            let (first, second) = (
+                name(first_leaf(&split.children[0])),
+                name(first_leaf(&split.children[1])),
+            );
+            if first.trim().is_empty() || second.trim().is_empty() {
+                continue;
+            }
+            let range =
+                lunatui_runtime::ControlRange::new(0, i64::from(FULL), i64::from(split.ratio));
+            let metadata =
+                ControlMetadata::new(format!("{first} and {second}"), AccessibilityRole::Splitter)
+                    .range(range);
+            controls
+                .dividers
+                .register_container(cx, id, divider.rect, metadata);
+        }
+    }
+
+    /// Applies an agent's action to `pane`: [`Action::Toggle`] zooms it, or leaves zoom when it is
+    /// the zoomed pane, as [`toggle_zoom`](Self::toggle_zoom) does, and [`Action::Close`] removes
+    /// it as [`close`](Self::close) does. A pane that is not in the tree, [`Action::Focus`] and any
+    /// other action give [`Outcome::Ignored`]. Closing the last pane changes nothing and gives
+    /// [`Outcome::Handled`].
+    pub fn act_pane(&mut self, pane: PaneId, action: &Action) -> Outcome {
+        if !self.contains(pane) {
+            return Outcome::Ignored;
+        }
+        match action {
+            Action::Toggle => {
+                self.toggle_zoom(pane);
+                Outcome::Changed
+            }
+            Action::Close if self.close(pane) => Outcome::Changed,
+            Action::Close => Outcome::Handled,
+            _ => Outcome::Ignored,
+        }
+    }
+
     /// Where the panes and dividers sit when the tree fills `area`.
     #[must_use]
     pub fn layout(&self, area: Rect) -> SplitLayout {
@@ -331,6 +435,29 @@ impl SplitTree {
         let wanted = u16::try_from(wanted).unwrap_or(inner);
         let first = clamp_first(wanted, inner, line.min_first, line.min_second);
         self.set_ratio(divider, ratio_for(first, inner))
+    }
+
+    /// Applies an agent's action to `divider`: [`Action::Resize`] moves it by that many cells, as
+    /// [`resize`](Self::resize) does for a key, and stops at the split's minimum sizes. `area` is
+    /// the area the tree fills, as passed to [`SplitTree::layout`]. A divider that is not in the
+    /// tree, a zoomed tree, [`Action::Focus`] and any other action give [`Outcome::Ignored`]. A
+    /// move that changes nothing gives [`Outcome::Handled`].
+    pub fn act_divider(&mut self, divider: DividerId, action: &Action, area: Rect) -> Outcome {
+        let Action::Resize(cells) = action else {
+            return Outcome::Ignored;
+        };
+        let Some(before) = self.ratio(divider) else {
+            return Outcome::Ignored;
+        };
+        let delta = i16::try_from(*cells).unwrap_or(if *cells < 0 { i16::MIN } else { i16::MAX });
+        if !self.resize(divider, delta, area) {
+            return Outcome::Ignored;
+        }
+        if self.ratio(divider) == Some(before) {
+            Outcome::Handled
+        } else {
+            Outcome::Changed
+        }
     }
 
     /// The divider to move to resize `pane` along `axis`: the nearest split of that axis around
@@ -540,6 +667,14 @@ fn close_leaf(node: &mut Node, pane: PaneId) -> bool {
         }
     }
     close_leaf(&mut split.children[0], pane) || close_leaf(&mut split.children[1], pane)
+}
+
+#[cfg(feature = "split-keys")]
+fn first_leaf(node: &Node) -> PaneId {
+    match node {
+        Node::Leaf(id) => *id,
+        Node::Split(split) => first_leaf(&split.children[0]),
+    }
 }
 
 fn count_leaves(node: &Node) -> usize {

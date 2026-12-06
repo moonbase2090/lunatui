@@ -57,6 +57,12 @@ pub enum AccessibilityRole {
     /// A menu bar and its dropdown panels, whose items are [`MenuItem`](Self::MenuItem)
     /// controls. Its checked state says whether the menu is open and its value is the open path.
     Menu,
+    /// One pane of a split. Its checked state says whether it is the zoomed pane, `Toggle` zooms it
+    /// or leaves zoom, and `Close` removes it. Its area is the cells the pane covers.
+    Pane,
+    /// The divider between two panes. Its range is the first pane's share in thousandths, and
+    /// `Resize` moves it by cells.
+    Splitter,
 }
 
 impl AccessibilityRole {
@@ -82,6 +88,8 @@ impl AccessibilityRole {
             Self::List => "list",
             Self::Tree => "tree",
             Self::Menu => "menu",
+            Self::Pane => "pane",
+            Self::Splitter => "splitter",
         }
     }
 }
