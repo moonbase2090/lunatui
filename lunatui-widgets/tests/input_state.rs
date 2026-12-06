@@ -32,6 +32,7 @@ fn a_list_moves_with_arrows_and_pages_and_stops_at_its_ends() {
         list.handle(&key(KeyCode::Home)).into_value(),
         Some(Outcome::Changed)
     );
+    assert_eq!(list.focused(), Some(0), "Home focuses the first row");
     assert_eq!(
         list.handle(&key(KeyCode::PageDown)).into_value(),
         Some(Outcome::Changed)
@@ -51,6 +52,11 @@ fn a_list_moves_with_arrows_and_pages_and_stops_at_its_ends() {
         Some(Outcome::Changed)
     );
     assert_eq!(list.focused(), Some(5));
+    assert_eq!(
+        list.handle(&key(KeyCode::End)).into_value(),
+        Some(Outcome::Changed)
+    );
+    assert_eq!(list.focused(), Some(9), "End focuses the last row");
     assert_eq!(list.handle(&key(KeyCode::Left)).into_value(), None);
 }
 
