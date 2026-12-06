@@ -54,6 +54,12 @@ pub enum AccessibilityRole {
     /// [`ScrollPosition`] says which rows show, and its checked state says whether every branch
     /// is open.
     Tree,
+    /// One pane of a split. Its checked state says whether it is the zoomed pane, `Toggle` zooms it
+    /// or leaves zoom, and `Close` removes it. Its area is the cells the pane covers.
+    Pane,
+    /// The divider between two panes. Its range is the first pane's share in thousandths, and
+    /// `Resize` moves it by cells.
+    Splitter,
 }
 
 impl AccessibilityRole {
@@ -78,6 +84,8 @@ impl AccessibilityRole {
             Self::Table => "table",
             Self::List => "list",
             Self::Tree => "tree",
+            Self::Pane => "pane",
+            Self::Splitter => "splitter",
         }
     }
 }

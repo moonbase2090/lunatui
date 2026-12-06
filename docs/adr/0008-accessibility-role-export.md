@@ -103,6 +103,16 @@ row reports whether it is open as its checked state, as an `Accordion` header do
 `Toggle` to open or close that one branch. A leaf reports none and takes neither the state nor
 `Toggle`. The version-2 export gains the role name and writes no checked state.
 
+Two roles name the parts of a split. `Pane` (`pane`) is one pane: its checked state says whether it
+is the zoomed pane, `Toggle` zooms it or leaves zoom, `Close` removes it, and its area is the
+cells the pane covers, which is its size. `Splitter` (`splitter`) is the divider between two
+panes: its range is the first pane's share in thousandths and `Resize` moves it. Two actions are
+new. `Action::Resize(isize)` (`resize`) moves a divider that many cells, the pane before it growing
+when positive, and reaches a change guard as `Resize`. `Action::Close` (`close`) removes an item and
+reaches a guard as the new reason `Remove`. `Move` was not stretched to cover a divider: it means
+reordering in a list, and a divider keeps both panes in place. The version-2 export gains the two
+role names and writes no range or checked state.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 

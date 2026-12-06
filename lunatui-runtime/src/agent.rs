@@ -36,6 +36,10 @@ pub enum ActionKind {
     Scroll,
     /// Move the item to another place in its list, such as a tab to another position.
     Move,
+    /// Move a divider by cells, growing the pane before it when positive.
+    Resize,
+    /// Remove the item, such as a pane of a split.
+    Close,
 }
 
 impl ActionKind {
@@ -50,6 +54,8 @@ impl ActionKind {
             Self::SetValue => "set_value",
             Self::Scroll => "scroll",
             Self::Move => "move",
+            Self::Resize => "resize",
+            Self::Close => "close",
         }
     }
 
@@ -74,6 +80,8 @@ impl ActionKind {
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
             AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
+            AccessibilityRole::Pane => &[Self::Focus, Self::Toggle, Self::Close],
+            AccessibilityRole::Splitter => &[Self::Focus, Self::Resize],
             AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
                 &[Self::Focus, Self::Scroll]
             }
@@ -102,6 +110,11 @@ pub enum Action {
     /// Move the item this many places in its list: later when positive, earlier when negative.
     /// An application that does not reorder the list ignores it.
     Move(isize),
+    /// Move a divider this many cells: the pane before it grows when positive and shrinks when
+    /// negative. An application that cannot resize the pane ignores it.
+    Resize(isize),
+    /// Remove the item. The last pane of a split cannot be removed.
+    Close,
 }
 
 impl Action {
@@ -111,6 +124,8 @@ impl Action {
         match self {
             Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
             Self::Move(_) => ChangeReason::Reorder,
+            Self::Resize(_) => ChangeReason::Resize,
+            Self::Close => ChangeReason::Remove,
             Self::Activate => ChangeReason::Activate,
             Self::Toggle => ChangeReason::Toggle,
             Self::Select => ChangeReason::Select,
@@ -129,6 +144,8 @@ impl Action {
             Self::SetValue(_) => ActionKind::SetValue,
             Self::Scroll(_) => ActionKind::Scroll,
             Self::Move(_) => ActionKind::Move,
+            Self::Resize(_) => ActionKind::Resize,
+            Self::Close => ActionKind::Close,
         }
     }
 }
