@@ -147,7 +147,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `NumberInput` | `TextInput` (`SetValue`) | `input.act(&mut value, &action)`: held to `NumberInput::parse`, so it rounds and clamps |
 | `Accordion` | `Disclosure` (`Toggle`), one per header | `accordion.act(index, &action)`: opens or closes the section; a disabled section is refused |
 | `Tree` | `ListItem` (`Select`, `Activate`, and `Toggle` on a branch) per drawn row with `Tree::controls`; `Tree` (`Focus`, `Scroll`, `Toggle`) for the tree with `Tree::scroll_control` | `tree_state.act(&path, &action)`: `Activate` opens or closes a branch and selects a leaf, `Toggle` opens or closes a branch; `tree_state.act_tree(&action, height)`: `Scroll` moves the view, `Toggle` opens or closes every branch |
-| `Table` | `ListItem` (`Select`, `Activate`) per visible row; `Button` (`Activate`) per header | `state.act(row, &action)` puts the cursor on a row; `state.act_header(&source, column, columns, &action)` sorts by the column or reverses it |
+| `Table` | `ListItem` (`Select`, `Activate`, `Toggle`) per drawn row and `ColumnHeader` (`Activate`, `SetValue`) per header with `Table::controls`; `Table` (`Focus`, `Scroll`, `Toggle`) for the table with `Table::table_control` | `state.act(row, &action)`: `Select` puts the cursor on a row and drops any range, `Toggle` extends the range to it; `state.act_header(&source, column, columns, &action)`: `Activate` sorts by the column or reverses it, `SetValue` sets its width in cells; `state.act_table(&action)`: `Scroll` moves the view, `Toggle` selects every row or drops the range |
 | `DatePicker` | `Calendar` (`SetValue`) | `picker.act(&mut cursor, &mut selected, &action)`: text as `YYYY-MM-DD`; a date outside the bounds, or a disabled picker, is refused |
 | `RadioGroup` | `RadioButton` (`Select`), one per option | `group.act(&mut selected, index, &action)`: the option's index from `option_areas`; a disabled option is refused |
 | `Select` | `ComboBox` (`SetValue`) | `select.act(&mut chosen, &action)`: the exact option label; `Activate` is the app's layer, so it is ignored |
@@ -156,7 +156,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
 | A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
-| A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
+| A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
 | A scrollable `Tree` | `Tree` (`Focus`, `Scroll`, `Toggle`) | the same `ScrollPosition`; the checked state says whether every branch is open |
 

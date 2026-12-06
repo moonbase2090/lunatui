@@ -109,6 +109,14 @@ does and reports the reason `Cancel` to a change guard. Its checked state says w
 open and its value is the open path, so an agent sees which panel shows before it acts. The
 version-2 export gains the role name and writes neither the checked state nor the value.
 
+A `Table` control that reports a checked state, meaning whether every row is selected, also takes
+`Toggle`, which selects every row or drops the range; a read-only `Table` keeps `Focus` and `Scroll`.
+Its `range` facet is the cursor row, from zero to the last row, and its value is the span of a range
+of two or more rows. An eighth role, `ColumnHeader` (`column_header`), names a table's header cell: it
+takes `Focus`, `Activate`, which sorts, and `SetValue`, a width in whole cells. Its value is the width,
+its checked state is the sort direction and it is selected while the table is sorted by it. The
+version-2 export gains the one role name and writes none of these readings.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 

@@ -8,9 +8,12 @@ use lunatui_core::{Rect, Size, Style, clip_display_prefix, width};
 use lunatui_layout::{Constraint, Flex, Layout};
 use lunatui_text::source::{RowBuilder, RowSource};
 
+use lunatui_runtime::{AccessibilityRole, ControlMetadata, ControlRange, HitId, ScrollPosition};
+
+use crate::named_control::Item;
 use crate::render_cx::{clip_to_coordinates, patch_style};
 use crate::table_state::{SortDirection, TableState};
-use crate::{Alignment, RenderCx, Widget};
+use crate::{Alignment, ItemControls, RenderCx, Widget};
 
 /// Style for one table cell, layered over its row and column style.
 pub trait CellStyle {
@@ -72,6 +75,8 @@ pub struct Table<S, C = ()> {
     widths: Vec<Option<u16>>,
     solved: RefCell<Option<(Rect, Vec<Rect>)>>,
     buffer: RefCell<RowBuilder>,
+    controls: Option<ItemControls>,
+    container: Option<(HitId, String)>,
 }
 
 impl<S: RowSource> Table<S> {
@@ -98,6 +103,8 @@ impl<S: RowSource> Table<S> {
             widths: Vec::new(),
             solved: RefCell::new(None),
             buffer: RefCell::new(RowBuilder::default()),
+            controls: None,
+            container: None,
         }
     }
 }
@@ -183,6 +190,8 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
             widths: self.widths,
             solved: self.solved,
             buffer: self.buffer,
+            controls: self.controls,
+            container: self.container,
         }
     }
 
@@ -227,6 +236,30 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
     #[must_use]
     pub fn sort_indicator(mut self, sort: Option<(usize, SortDirection)>) -> Self {
         self.sort = sort;
+        self
+    }
+
+    /// Registers each header and each drawn row as a named control when the frame has a hit
+    /// map. Header `c` is a `ColumnHeader` named by its title, with the id `first + c`; its value
+    /// is the column's width in cells, its checked state is the sort direction (`true`
+    /// ascending, `false` descending, none when unsorted), and it is marked selected while the
+    /// table is sorted by it. Row `n` of the rows in the order shown is a `ListItem` named by
+    /// its first cell, with the id `first + columns + n` where `columns` is the number of
+    /// columns; the cursor row is marked selected and each row reports whether it is in the
+    /// range as its checked state. A blank name is left out. Draws nothing.
+    #[must_use]
+    pub fn controls(mut self, controls: ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
+    /// Registers the table itself as a named control with the id `id`, so an agent can read the
+    /// cursor row and range, scroll the view, and select every row. Takes effect with
+    /// [`controls`](Self::controls) and a hit map. Pick an id that no header or row uses and a
+    /// name that is not blank; a blank name leaves the table unregistered. Draws nothing.
+    #[must_use]
+    pub fn table_control(mut self, id: HitId, name: impl Into<String>) -> Self {
+        self.container = Some((id, name.into()));
         self
     }
 
@@ -322,6 +355,78 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
         use_segments(solved.as_ref().map_or(&[], |(_, segments)| segments))
     }
 
+    fn register_table(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let (Some(controls), Some((id, name))) = (self.controls, &self.container) else {
+            return;
+        };
+        if name.trim().is_empty() {
+            return;
+        }
+        let len = self.source.len();
+        let last = i64::try_from(len.saturating_sub(1)).unwrap_or(i64::MAX);
+        let mut metadata = ControlMetadata::new(name.as_str(), AccessibilityRole::Table)
+            .scroll(ScrollPosition::new(self.offset, self.data_rows(area), len));
+        if let (Some(cursor), true) = (self.selected, len > 0) {
+            let now = i64::try_from(cursor).unwrap_or(i64::MAX);
+            metadata = metadata.range(ControlRange::new(0, last, now));
+        }
+        let all = len > 0
+            && self
+                .selection
+                .is_some_and(|(first, end)| first == 0 && end + 1 == len);
+        metadata = metadata.checked(Some(all));
+        if let Some((first, end)) = self.selection.filter(|(first, end)| first != end) {
+            metadata = metadata.value(format!("rows {first} to {end} selected"));
+        }
+        controls.register_container(cx, *id, area, metadata);
+    }
+
+    fn register_header(&self, column: usize, text: &str, cell: Rect, cx: &mut RenderCx<'_>) {
+        let Some(controls) = self.controls else {
+            return;
+        };
+        if text.trim().is_empty() {
+            return;
+        }
+        let sorted = self.sort.filter(|(sorted, _)| *sorted == column);
+        let metadata = ControlMetadata::new(text, AccessibilityRole::ColumnHeader)
+            .value(cell.width.to_string())
+            .selected(sorted.is_some())
+            .checked(sorted.map(|(_, direction)| direction == SortDirection::Ascending));
+        controls.register_metadata(cx, column, cell, metadata);
+    }
+
+    fn register_row(&self, index: usize, cursor: bool, y: u16, area: Rect, cx: &mut RenderCx<'_>) {
+        let Some(controls) = self.controls else {
+            return;
+        };
+        let mut row = RowBuilder::default();
+        let name = if let Some(text) = self.source.cell(index, 0) {
+            text
+        } else {
+            self.source.row(index, &mut row);
+            row.cells.first().map_or("", String::as_str)
+        };
+        let in_range = self
+            .selection
+            .is_some_and(|(first, last)| (first..=last).contains(&index));
+        controls.register_at(
+            cx,
+            self.columns.len() + index,
+            &Item {
+                index,
+                name,
+                role: AccessibilityRole::ListItem,
+                selected: cursor,
+                disabled: false,
+                shortcut: None,
+                mnemonic: None,
+                checked: Some(in_range),
+            },
+            Rect::new(area.x, y, area.width, 1),
+        );
+    }
+
     fn gutter(&self, width_available: u16) -> u16 {
         self.highlight_symbol.map_or(0, |(symbol, _)| {
             u16::try_from(width(symbol))
@@ -414,6 +519,7 @@ impl<S: RowSource, C: CellStyle> Widget for Table<S, C> {
             return;
         }
         let gutter = self.gutter(area.width);
+        self.register_table(area, cx);
         self.with_segments(area, |segments| {
             let bottom = area.y + area.height;
             let mut y = area.y;
@@ -425,6 +531,7 @@ impl<S: RowSource, C: CellStyle> Widget for Table<S, C> {
                     }
                     if let Some((text, style)) = header.get(column) {
                         let segment = Rect::new(segment.x, y, segment.width, 1);
+                        self.register_header(column, text, segment, cx);
                         self.put_header(cx, segment, column, y, text, *style);
                     }
                 }
@@ -451,6 +558,7 @@ impl<S: RowSource, C: CellStyle> Widget for Table<S, C> {
                     None
                 };
                 Self::blank(cx, area, y, band.unwrap_or(self.style));
+                self.register_row(index, selected, y, area, cx);
                 if let (true, Some((symbol, symbol_style))) = (selected, self.highlight_symbol) {
                     let draw = clip_display_prefix(symbol, gutter);
                     cx.put_str(area.x, y, draw, patch_style(self.highlight, symbol_style));

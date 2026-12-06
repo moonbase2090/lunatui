@@ -4,7 +4,8 @@
 use std::cmp::Ordering;
 use std::ops::RangeInclusive;
 
-use lunatui_runtime::{Action, Outcome};
+use lunatui_runtime::Act;
+use lunatui_runtime::{Action, Outcome, ScrollPosition};
 use lunatui_text::source::{RowBuilder, RowSource};
 
 /// Which way a sorted [`Table`](crate::Table) column runs.
@@ -253,24 +254,100 @@ impl TableState {
     /// Applies an agent's `action` to the row shown at `row`.
     ///
     /// [`Action::Select`] and [`Action::Activate`] put the cursor on the row and drop any range.
-    /// A row that does not exist and any other action give [`Outcome::Ignored`]; a row that
-    /// already holds the cursor alone gives [`Outcome::Handled`].
+    /// [`Action::Toggle`] extends the range to the row, as Shift with a click does: the range
+    /// runs from the anchor, or from the cursor when there is none, to the row, and the cursor
+    /// moves there. A row that does not exist and any other action give [`Outcome::Ignored`]; a
+    /// row that already holds the cursor alone, or a range that already ends there, gives
+    /// [`Outcome::Handled`].
     pub fn act(&mut self, row: usize, action: &Action) -> Outcome {
-        if !matches!(action, Action::Select | Action::Activate) || row >= self.len {
+        if row >= self.len {
             return Outcome::Ignored;
         }
-        if self.cursor == Some(row) && self.anchor.is_none() {
-            return Outcome::Handled;
+        match action {
+            Action::Select | Action::Activate => {
+                if self.cursor == Some(row) && self.anchor.is_none() {
+                    return Outcome::Handled;
+                }
+                self.set_cursor(Some(row));
+                Outcome::Changed
+            }
+            Action::Toggle => {
+                let before = (self.cursor, self.selection());
+                self.move_to(row, true);
+                if (self.cursor, self.selection()) == before {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            _ => Outcome::Ignored,
         }
-        self.set_cursor(Some(row));
-        Outcome::Changed
+    }
+
+    /// Applies an agent's `action` to the table as a whole.
+    ///
+    /// [`Action::Scroll`] moves the view by rows and stops at either end; a cursor the move
+    /// would leave off screen moves to the nearest row in view, as Up or Down would take it,
+    /// and the range, if any, keeps its anchor. [`Action::Toggle`] selects every row, or drops
+    /// the range down to the cursor when every row is already selected, as
+    /// [`select_all`](Self::select_all) and [`clear_selection`](Self::clear_selection) do.
+    /// Any other action gives [`Outcome::Ignored`]; a change gives [`Outcome::Changed`] and no
+    /// change gives [`Outcome::Handled`].
+    pub fn act_table(&mut self, action: &Action) -> Outcome {
+        match action {
+            Action::Toggle => {
+                let before = (self.cursor, self.selection());
+                if self.all_selected() {
+                    self.clear_selection();
+                } else {
+                    self.select_all();
+                }
+                if (self.cursor, self.selection()) == before {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            Action::Scroll(_) => {
+                let rows = self.rows.max(1);
+                let mut position = ScrollPosition::new(self.offset, rows, self.len);
+                let _ = position.act(action);
+                let before = (self.offset, self.cursor);
+                self.offset = position.offset;
+                if let Some(cursor) = self.cursor {
+                    let last = (self.offset + rows - 1).min(self.len.saturating_sub(1));
+                    self.cursor = Some(cursor.clamp(self.offset, last));
+                }
+                if (self.offset, self.cursor) == before {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            _ => Outcome::Ignored,
+        }
+    }
+
+    /// Whether every row is selected.
+    #[must_use]
+    pub fn all_selected(&self) -> bool {
+        self.len > 0 && self.selection() == Some(0..=self.len - 1)
+    }
+
+    /// How many rows there are and how many show at once, as the last
+    /// [`fit`](Self::fit) recorded them.
+    #[must_use]
+    pub const fn rows_shown(&self) -> (usize, usize) {
+        (self.len, self.rows)
     }
 
     /// Applies an agent's `action` to the header of `column`, one of `columns`.
     ///
     /// [`Action::Activate`] sorts by the column, or reverses it when it is already sorted, as
-    /// [`toggle_sort`](Self::toggle_sort) does. A column past `columns` and any other action
-    /// give [`Outcome::Ignored`].
+    /// [`toggle_sort`](Self::toggle_sort) does. [`Action::SetValue`] with a whole number of cells,
+    /// at least one, sets the column's width as dragging its divider does, answering
+    /// [`Outcome::Handled`] when the column already has that width. A column past `columns`, any
+    /// other action and text that is not such a number give [`Outcome::Ignored`].
     pub fn act_header<S: RowSource>(
         &mut self,
         source: &S,
@@ -278,11 +355,26 @@ impl TableState {
         columns: usize,
         action: &Action,
     ) -> Outcome {
-        if !matches!(action, Action::Activate) || column >= columns {
+        if column >= columns {
             return Outcome::Ignored;
         }
-        self.toggle_sort(source, column);
-        Outcome::Changed
+        match action {
+            Action::Activate => {
+                self.toggle_sort(source, column);
+                Outcome::Changed
+            }
+            Action::SetValue(text) => {
+                let Some(width) = text.trim().parse::<u16>().ok().filter(|width| *width > 0) else {
+                    return Outcome::Ignored;
+                };
+                if self.column_width(column) == Some(width) {
+                    return Outcome::Handled;
+                }
+                self.set_column_width(column, Some(width));
+                Outcome::Changed
+            }
+            _ => Outcome::Ignored,
+        }
     }
 
     /// Returns to source order, keeping the cursor on the same source row.

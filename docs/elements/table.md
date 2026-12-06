@@ -10,8 +10,8 @@ A table over a row source with constraint-sized columns, a header, styles at eve
 | Crate | `lunatui-widgets` |
 | Feature | always on |
 | Source | `lunatui-widgets/src/table.rs`, `lunatui-widgets/src/table_state.rs` |
-| Role | none for the table; the application registers `ListItem` per visible row and `Button` per header |
-| Agent actions | `select` and `activate` on a row, `activate` on a header, applied with `TableState::act` and `act_header` |
+| Role | none unless `controls` is set; then `AccessibilityRole::ListItem` per drawn row, `AccessibilityRole::ColumnHeader` per header and, with `table_control`, `AccessibilityRole::Table` for the table. Without `controls` the application registers its own |
+| Agent actions | rows: `focus`, `select`, `activate` and `toggle`; headers: `focus`, `activate` and `set_value`; the table: `focus`, `scroll` and `toggle`. Applied with `TableState::act`, `act_header` and `act_table` |
 | State | `TableState` |
 | Checked at | 0.1.49 |
 
@@ -66,6 +66,8 @@ state.sort(&source, 1, SortDirection::Descending);
 | `selection_style` | `Style::new()` | The style layered over the selected rows other than the focused one. |
 | `sort_indicator` | none | Marks a column's header with `▲` or `▼` for its sort direction. |
 | `state` | | Applies a `TableState`'s offset, cursor, selection, sort marker and column widths. |
+| `controls` | none | Registers each header and each drawn row as a named control when the frame has a hit map. A header is a `ColumnHeader` with id `first + column`, its width as the value and the sort direction as its checked state. A row is a `ListItem` named by its first cell, with id `first + columns + row`, the cursor row marked selected and each row's range membership as its checked state. It draws nothing. |
+| `table_control` | none | Registers the table itself as a named control with the cursor row as its range, the selected span as its value, whether every row is selected as its checked state, and its scroll position. Takes an id that no header or row uses and a nonblank name. It draws nothing. |
 | `sync` | | Records the row count and the data rows that fit in an area in a state. A table reading `TableState::view` borrows the state, so measure first and fit after. |
 | `data_rows` | | How many data rows fit in an area below the header, counting row gaps. |
 | `column_areas` | | The cells each column is drawn in inside an area, header row included. |
@@ -100,6 +102,9 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 | `page_down` | Moves down by one screen of rows. |
 | `page_up` | Moves up by one screen of rows. |
 | `select_all` | Selects every row, with the cursor on the last. |
+| `act_table` | Applies an agent's `scroll` or `toggle` to the table: `scroll` moves the view and stops at either end, moving a cursor the view would hide to the nearest row in view; `toggle` selects every row, or drops the range down to the cursor when every row is already selected. Anything else is ignored. |
+| `all_selected` | Whether every row is selected. |
+| `rows_shown` | How many rows there are and how many show at once, as the last `fit` recorded them. |
 | `clear_selection` | Keeps the cursor and drops the rest of the selection. |
 | `sorted` | The sorted column and direction. |
 | `sort` | Orders the rows by the text in a column; the range selection is dropped. |
@@ -118,7 +123,7 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 
 ## Named control and agent
 
-`Table` registers no controls itself. The application registers one `NamedControl` per visible row with the role `ListItem` and one per header with the role `Button`, each named by the cell text, as the agent tests do. Name rows in the order shown, so a sorted table selects the right source row. An agent finds a row or a header by role and name and `select`s or `activate`s it. The application takes the request with `Agent::take`, subtracts the base id to get the row or column, and calls `TableState::act(row, &action)` or `act_header(&source, column, columns, &action)`, lent to `Request::apply` with `ActWith`. `act` returns `Outcome::Ignored` for a row that does not exist and for any other action, and `Outcome::Handled` for a row that already holds the cursor alone. See [named controls](../named-controls.md).
+With `controls(ItemControls::new(first))` and a hit map attached, each header and each drawn row is a control. A header is a `ColumnHeader` named by its title, with id `first + column`; its value is the column's width in cells, its checked state is the sort direction (`true` ascending, `false` descending, none when unsorted) and it is marked selected while the table is sorted by it. A row is a `ListItem` named by its first cell in the order shown, so a sorted table selects the right source row, with id `first + columns + row`; the cursor row is marked selected and each row's checked state says whether it is in the range. With `table_control(id, name)` the table is also a control with the role `Table`: its scroll position, its cursor row as the range (`min` zero, `max` the last row, `now` the cursor), the span of a range of two or more rows as its value, and whether every row is selected as its checked state. After `Agent::take`, pass a row's request to `TableState::act`, a header's to `act_header` and the table's to `act_table`. A table without those calls registers nothing, and an application may still register its own controls.
 
 What a person does to a table, and what an agent can do about it:
 
@@ -127,10 +132,11 @@ What a person does to a table, and what an agent can do about it:
 | Click a row, or move the cursor with the arrow, Page Up and Page Down keys | `select` the row by name | `act` puts the cursor on that row and drops any range. | `lunatui-widgets/tests/agent_act_table.rs::an_agent_puts_the_cursor_on_a_row_by_its_name` |
 | Click a header | `activate` the header by name | `act_header` sorts by that column, or reverses it when it is already sorted. | `lunatui-widgets/tests/agent_act_table.rs::a_header_activate_sorts_the_rows_then_reverses_them` |
 | Pick a row in a sorted table | `select` the row by name | Rows are named in the order shown, so the right source row is chosen. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
-| Extend the selection with Shift, or select every row | none yet | A gap: `select` sets one row, so an agent cannot build a range or select all. | `no test yet` |
-| Drag a header divider to resize a column | none yet | A gap: no action sets a column width. | `no test yet` |
-| Scroll the table | none yet | A gap: `Table` takes no scroll action, and the application registers only the rows in view, so an agent cannot reach rows scrolled out. | `no test yet` |
-| See the cursor row and the sorted column | Whatever states the application sets on the controls it registers | `Table` registers nothing itself, so the page cannot promise a reading. | `no test yet` |
+| Extend the selection with Shift | `toggle` the row by name | The range runs from its anchor, or from the cursor, to the row, as Shift with a click does, with the same state and picture as Shift and the arrow keys. | `lunatui-widgets/tests/agent_table.rs::an_agent_builds_a_range_as_shift_does` |
+| Select every row | `toggle` the table by name | Selects every row, or drops the range to the cursor when every row is already selected, with the state `select_all` and `clear_selection` leave. | `lunatui-widgets/tests/agent_table.rs::an_agent_selects_every_row_and_clears_the_range_as_the_keys_do` |
+| Drag a header divider to resize a column | `set_value` the header by name with a width in cells | The column takes that width, as dragging its divider sets it. Text that is not a whole number of at least one cell is ignored. | `lunatui-widgets/tests/agent_table.rs::an_agent_sets_a_column_width_as_dragging_the_divider_does` |
+| Scroll the table | `scroll` the table by name | The view moves down when positive and up when negative and stops at either end; rows that come into view are controls. A cursor the move would hide goes to the nearest row in view, as the arrow keys would take it. | `lunatui-widgets/tests/agent_table.rs::an_agent_scrolls_to_rows_that_were_out_of_view`; `lunatui-widgets/tests/agent_table.rs::scrolling_shows_the_rows_the_keys_would_and_stops_at_both_ends`; `lunatui-widgets/tests/agent_table.rs::a_cursor_the_scroll_would_hide_moves_to_the_nearest_row_in_view_as_the_keys_do` |
+| See the cursor row, the range, the sorted column and the widths | Read the controls in a snapshot | The table's range is the cursor row and its value the selected span, each row's checked state is its range membership, a header's checked state is the sort direction and its value is its width. | `lunatui-widgets/tests/agent_table.rs::the_snapshot_reads_the_cursor_row_the_range_and_whether_every_row_is_selected`; `lunatui-widgets/tests/agent_table.rs::the_snapshot_reads_the_cursor_the_range_the_sort_and_the_widths` |
 
 ## Limits and edge cases
 
@@ -171,6 +177,8 @@ What a person does to a table, and what an agent can do about it:
 | Agent selects the cursor row | Changes nothing. | `lunatui-widgets/tests/agent_act_table.rs::selecting_the_row_that_holds_the_cursor_changes_nothing` |
 | Agent activates a header | Sorts the rows, then reverses them. | `lunatui-widgets/tests/agent_act_table.rs::a_header_activate_sorts_the_rows_then_reverses_them` |
 | Sorted table | Rows are named in the order shown, so selecting by name picks the right source row. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
+| Wrong action for the control | A row takes no `scroll`, a header takes no `toggle` and the table takes no `select`; a table without `controls` registers nothing. | `lunatui-widgets/tests/agent_table.rs::wrong_actions_are_refused_and_an_unreported_table_registers_nothing` |
+| Reporting controls | Draws nothing. | `lunatui-widgets/tests/agent_table.rs::reporting_changes_nothing_drawn` |
 | Missing row or column, other actions | Ignored. | `lunatui-widgets/tests/agent_act_table.rs::a_missing_row_or_column_and_other_actions_are_ignored` |
 
 ## Related
