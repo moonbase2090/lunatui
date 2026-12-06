@@ -10,8 +10,8 @@ The canonical table for applications: a bordered data table over a row source in
 | Crate | `lunatui-data-table` |
 | Feature | always on |
 | Source | `lunatui-data-table/src/lib.rs` |
-| Role | none for the table; the application registers `ListItem` per visible row and `Button` per header, as for `Table` |
-| Agent actions | as for [`table.md`](table.md): `select` and `activate` on a row, `activate` on a header |
+| Role | `Table` for the viewport, `ListItem` for visible rows and `Button` for headers |
+| Agent actions | `scroll` on the viewport, `select` and `activate` on rows, `activate` on headers |
 | State | `TableState` (re-exported from `lunatui-widgets`) |
 | Checked at | 0.1.49 |
 
@@ -66,6 +66,8 @@ state.fit(2, rows);
 
 ## Appearance and states
 
+Graphite fits proportional text within each column, preserves column alignment and draws the sort marker on the active header. The canonical `DataTable` uses the same row renderer inside its frame.
+
 The frame is rounded and padded. The header is muted and bold, odd rows sit on the alternate surface (the card surface, or the background on a card), and the cursor row is filled with the primary tone. Rows selected by range are filled with the accent color. A scrollbar with a primary thumb sits on the right edge when the rows overflow. When the source is empty, the empty text is muted under the header.
 
 ## Layout
@@ -78,7 +80,9 @@ The frame is rounded and padded. The header is muted and bold, odd rows sit on t
 
 ## Named control and agent
 
-`DataTable` has no controls of its own, as for `Table`. The application registers `ListItem` rows and `Button` headers as described on [`table.md`](table.md) and applies agent requests with `TableState::act` and `act_header`. `DataTable` draws a frame, so row and header rectangles for the controls come from the application's own layout. See [named controls](../named-controls.md).
+Pass `TableControls::new(viewport_id, name, row_ids, header_ids)` to `controls`. Each visible row takes its name from the first column and its ID from the display index. Headers keep their column index when sorted. The viewport snapshot includes the scroll position and, when sorted, the column name and direction. Read the selected state on each row.
+
+Dispatch row requests to `TableState::act`, header requests to `act_header` and viewport scrolling to `act_viewport`. Positive scroll values move down. An existing cursor stays inside the new viewport.
 
 ## Limits and edge cases
 
@@ -92,7 +96,7 @@ The frame is rounded and padded. The header is muted and bold, odd rows sit on t
 | `sync` | Reports the fitting rows and clamps the cursor. | `lunatui-data-table/tests/data_table.rs::sync_reports_fitting_rows_and_clamps_the_cursor` |
 | Tiny areas | Draw nothing outside themselves. | `lunatui-data-table/tests/data_table.rs::tiny_areas_draw_nothing_outside_themselves` |
 | `measure` | Counts the frame, the header and the rows within the available size. | `lunatui-data-table/tests/data_table.rs::measure_counts_frame_header_and_rows_within_avail` |
-| Agent selects a row of a `DataTable` | Applied through `TableState::act`; tested on `Table`. | `no test yet` |
+| Agent selects a row of a `DataTable` | Its named row and the keyboard cursor select the same service. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll` |
 
 ## Related
 
@@ -105,3 +109,5 @@ The frame is rounded and padded. The header is muted and bold, odd rows sit on t
 
 - `lunatui-data-table/tests/data_table.rs::draws_frame_header_and_rows`
 - `lunatui-data-table/tests/data_table.rs::state_sort_reorders_the_rows_shown`
+- `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll`
+- `examples/graphite_data_views.rs::data_views_preserve_cells_on_decline_and_rasterize_each_region`

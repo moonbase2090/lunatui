@@ -7,6 +7,9 @@ use core::num::NonZeroU16;
 
 use lunatui_core::Rect as CellRect;
 
+#[cfg(feature = "graphite-text")]
+pub(crate) mod data_text;
+
 #[cfg(feature = "symbol-font-fallback")]
 mod fonts;
 #[cfg(feature = "symbol-font-fallback")]

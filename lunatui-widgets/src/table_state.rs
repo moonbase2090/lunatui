@@ -250,6 +250,26 @@ impl TableState {
         self.sort(source, column, direction);
     }
 
+    /// Scrolls the viewport by rows, keeping an existing cursor inside the visible rows.
+    pub fn act_viewport(&mut self, action: &Action) -> Outcome {
+        let Action::Scroll(by) = action else {
+            return Outcome::Ignored;
+        };
+        if self.rows == 0 {
+            return Outcome::Handled;
+        }
+        let next =
+            lunatui_runtime::ScrollPosition::new(self.offset, self.rows, self.len).scrolled(*by);
+        if next.offset == self.offset {
+            return Outcome::Handled;
+        }
+        self.offset = next.offset;
+        self.cursor = self
+            .cursor
+            .map(|row| row.clamp(self.offset, self.offset.saturating_add(self.rows - 1)));
+        Outcome::Changed
+    }
+
     /// Applies an agent's `action` to the row shown at `row`.
     ///
     /// [`Action::Select`] and [`Action::Activate`] put the cursor on the row and drop any range.

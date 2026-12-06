@@ -24,6 +24,7 @@ text-area = ["lunatui-widgets/text-area", "lunatui-bench/text-area"]
 lunatui-runtime = { version = "0.1.49", path = "../lunatui-runtime", optional = true }
 
 [dev-dependencies]
+lunatui-data-table = { path = "../lunatui-data-table" }
 lunatui-badge = { path = "../lunatui-badge" }
 lunatui-field = { version = "0.1.49", path = "../lunatui-field" }
 lunatui-bench = { path = "../benches" }
@@ -327,3 +328,9 @@ name = "activity_monitor_live"
 path = "../examples/activity_monitor_live.rs"
 test = true
 required-features = ["image-presenter"]
+
+[[example]]
+name = "graphite_data_views"
+path = "../examples/graphite_data_views.rs"
+required-features = ["image-presenter"]
+test = true

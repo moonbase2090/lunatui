@@ -95,6 +95,22 @@ impl Date {
         MONTHS[self.month as usize - 1]
     }
 
+    /// Moves by calendar months, clamping the day to the end of the new month.
+    #[must_use]
+    pub fn shift_months(self, delta: i32) -> Self {
+        let months = i64::from(self.year()) * 12 + i64::from(self.month()) - 1 + i64::from(delta);
+        let year = i32::try_from(months.div_euclid(12)).unwrap_or_else(|_| {
+            if delta.is_negative() {
+                i32::MIN
+            } else {
+                i32::MAX
+            }
+        });
+        let month = u8::try_from(months.rem_euclid(12)).unwrap_or(0) + 1;
+        let day = self.day().min(month_length(year, month));
+        Date::from_ymd(year, month, day).unwrap_or(self)
+    }
+
     pub(crate) const fn first_of_month(self) -> Self {
         Self { day: 1, ..self }
     }
@@ -228,6 +244,7 @@ pub struct Monthly<S> {
     block: Option<Block>,
     state: WidgetState,
     themed: bool,
+    control: Option<(lunatui_runtime::HitId, String)>,
 }
 
 impl<S> Monthly<S> {
@@ -266,7 +283,15 @@ impl<S> Monthly<S> {
             block: None,
             state: WidgetState::Normal,
             themed: false,
+            control: None,
         }
+    }
+
+    /// Publishes the current date and accepts named calendar requests over the calendar area.
+    #[must_use]
+    pub fn control(mut self, id: lunatui_runtime::HitId, name: impl Into<String>) -> Self {
+        self.control = Some((id, name.into()));
+        self
     }
 
     /// First weekday column. The default is Sunday.
@@ -397,6 +422,16 @@ impl<S: DateStyle> Widget for Monthly<S> {
         } else {
             area
         };
+        if let Some((id, name)) = &self.control {
+            cx.register_control(Some(*id), inner, 0, || {
+                lunatui_runtime::ControlMetadata::new(
+                    name,
+                    lunatui_runtime::AccessibilityRole::Calendar,
+                )
+                .disabled(self.state == WidgetState::Disabled)
+                .value(self.date.to_string())
+            });
+        }
         self.render_month(inner, cx);
     }
 
@@ -447,6 +482,10 @@ impl<S: DateStyle> Monthly<S> {
         cx.patch_area(area, style);
         let mut bytes = [0_u8; 32];
         let label = month_label(self.date, &mut bytes);
+        #[cfg(feature = "graphite-text")]
+        if crate::graphite::data_text::cell(cx, area, label, style, crate::Alignment::Center) {
+            return;
+        }
         let width = usize::from(area.width);
         let indent = width.saturating_sub(label.len()) / 2;
         let x = area.x.saturating_add(u16::try_from(indent).unwrap_or(0));
@@ -465,6 +504,10 @@ impl<S: DateStyle> Monthly<S> {
             WeekStart::Sunday => WEEKDAYS,
             WeekStart::Monday => WEEKDAYS_MONDAY,
         };
+        #[cfg(feature = "graphite-text")]
+        if Self::graphite_headings(area, cx, weekdays, style) {
+            return;
+        }
         for (offset, ch) in weekdays.chars().enumerate() {
             let column = area.x.saturating_add(u16::try_from(offset).unwrap_or(0));
             if column >= area.x.saturating_add(area.width) {
@@ -475,6 +518,10 @@ impl<S: DateStyle> Monthly<S> {
     }
 
     fn paint_week(&self, x: u16, y: u16, width: u16, mut cursor: Date, cx: &mut RenderCx<'_>) {
+        #[cfg(feature = "graphite-text")]
+        if self.graphite_week(Rect::new(x, y, width.min(GRID_WIDTH), 1), cursor, cx) {
+            return;
+        }
         let right = x.saturating_add(width);
         let mut column = x;
         let mut after_selected = false;
@@ -510,6 +557,96 @@ impl<S: DateStyle> Monthly<S> {
             after_selected = selected_here;
             cursor = cursor.succ();
         }
+    }
+
+    #[cfg(feature = "graphite-text")]
+    fn graphite_headings(area: Rect, cx: &mut RenderCx<'_>, weekdays: &str, style: Style) -> bool {
+        use crate::graphite::data_text::Ink;
+        if cx.mode() != lunatui_runtime::RenderMode::Graphite || cx.drawing_text().is_none() {
+            return false;
+        }
+        let ink = Ink::new(cx);
+        cx.replace_with_pixels(
+            Rect::new(area.x, area.y, area.width.min(GRID_WIDTH), 1),
+            |px| {
+                let slot = px.cell_size().width_px().saturating_mul(3);
+                for (i, day) in (0_u16..7).zip(weekdays.split_whitespace()) {
+                    ink.line(
+                        px,
+                        i.saturating_mul(slot)..(i + 1).saturating_mul(slot),
+                        day,
+                        style,
+                        crate::Alignment::Center,
+                    );
+                }
+            },
+        )
+    }
+
+    #[cfg(feature = "graphite-text")]
+    fn graphite_week(&self, area: Rect, mut date: Date, cx: &mut RenderCx<'_>) -> bool {
+        use crate::graphite::{Rect as Pixels, data_text::Ink};
+        if cx.mode() != lunatui_runtime::RenderMode::Graphite || cx.drawing_text().is_none() {
+            return false;
+        }
+        let ink = Ink::new(cx);
+        let ring = cx.token(Token::FocusRing);
+        let days: [_; 7] = std::array::from_fn(|_| {
+            let current = date;
+            date = date.succ();
+            let (digits, style) = self.format_date(current, cx);
+            let selected = self.is_selected(current) || (self.themed && current == self.date);
+            let marker = (self.event_markers
+                && current.month == self.date.month
+                && self.events.has_event(current))
+            .then(|| self.events.style_for(current).fg);
+            (digits, style, selected, marker)
+        });
+        cx.replace_with_pixels(area, |px| {
+            let slot = px.cell_size().width_px().saturating_mul(3);
+            let height = px.cell_size().height_px();
+            for (index, (digits, style, selected, marker)) in (0_u16..7).zip(days) {
+                let x = index.saturating_mul(slot);
+                let rect = Pixels {
+                    x: usize::from(x),
+                    y: 0,
+                    w: usize::from(slot),
+                    h: usize::from(height),
+                };
+                let radius = if selected {
+                    f32::from(height) * 0.28
+                } else {
+                    0.0
+                };
+                if style.bg != lunatui_core::Color::Default {
+                    px.fill_rect(rect, radius, style.bg);
+                }
+                if selected {
+                    px.stroke_rect(rect, radius, 1.0, ring);
+                }
+                let text: String = digits.into_iter().collect();
+                ink.line(
+                    px,
+                    x..x.saturating_add(slot),
+                    text.trim(),
+                    style.bg(lunatui_core::Color::Default),
+                    crate::Alignment::Center,
+                );
+                if let Some(color) = marker {
+                    let d = (height / 6).max(1);
+                    px.fill_rect(
+                        Pixels {
+                            x: usize::from(x.saturating_add(slot.saturating_sub(d) / 2)),
+                            y: usize::from(height.saturating_sub(d)),
+                            w: usize::from(d),
+                            h: usize::from(d),
+                        },
+                        f32::from(d) / 2.0,
+                        color,
+                    );
+                }
+            }
+        })
     }
 
     fn is_selected(&self, date: Date) -> bool {
@@ -652,6 +789,19 @@ fn week_rows(date: Date, week_start: WeekStart) -> u8 {
         rows += 1;
     }
     rows
+}
+
+impl fmt::Display for Date {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let sign = if self.year < 0 { "-" } else { "" };
+        write!(
+            f,
+            "{sign}{:04}-{:02}-{:02}",
+            self.year.unsigned_abs(),
+            self.month,
+            self.day
+        )
+    }
 }
 
 impl Act for Date {
