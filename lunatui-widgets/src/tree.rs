@@ -214,7 +214,8 @@ impl TreeState {
 
     /// Applies an agent's action to the tree as a whole, drawn in `height` rows.
     /// [`Action::Scroll`] moves the view by rows and stops at either end; a selection the move
-    /// would leave off screen moves to the nearest row in view, as Up or Down would take it.
+    /// would leave off screen moves to the nearest enabled row in view, as Up or Down would take it,
+    /// or clears when every row in view is disabled.
     /// [`Action::Toggle`] opens every branch, or closes them all when every branch is already
     /// open, as [`expand_all`](Self::expand_all) and [`collapse_all`](Self::collapse_all) do.
     /// [`Action::Focus`] and any other action give [`Outcome::Ignored`]. A change gives
@@ -243,24 +244,23 @@ impl TreeState {
                 let _ = position.act(action);
                 let offset = position.offset;
                 let selected = self.selected.clone();
+                let last = (offset + height.saturating_sub(1)).min(visible.len().saturating_sub(1));
                 let nearest = selected
                     .as_ref()
                     .and_then(|path| visible.iter().position(|row| &row.path == path))
-                    .and_then(|index| {
-                        let last = offset + height.saturating_sub(1);
-                        let target = index.clamp(offset, last);
-                        (target != index).then(|| {
-                            visible[target..]
-                                .iter()
-                                .chain(visible[..target].iter().rev())
-                                .find(|row| !row.disabled)
-                                .map(|row| row.path.clone())
-                        })
-                    })
-                    .flatten();
+                    .filter(|index| !(offset..=last).contains(index))
+                    .map(|index| {
+                        let window = &visible[offset..=last];
+                        if index < offset {
+                            window.iter().find(|row| !row.disabled)
+                        } else {
+                            window.iter().rev().find(|row| !row.disabled)
+                        }
+                        .map(|row| row.path.clone())
+                    });
                 self.offset = offset;
                 if let Some(path) = nearest {
-                    self.selected = Some(path);
+                    self.selected = path;
                 }
                 if offset == start && self.selected == selected {
                     Outcome::Handled
