@@ -215,6 +215,9 @@ pub struct Monthly<S> {
     surrounding: Option<Style>,
     weekday: Option<Style>,
     month_header: Option<Style>,
+    weekend: Option<Style>,
+    today: Option<Style>,
+    centered: bool,
     default_style: Style,
     explicit_default: bool,
     block: Option<Block>,
@@ -251,6 +254,9 @@ impl<S> Monthly<S> {
             surrounding: None,
             weekday: None,
             month_header: None,
+            weekend: None,
+            today: None,
+            centered: false,
             default_style: Style::new(),
             explicit_default: false,
             block: None,
@@ -291,6 +297,27 @@ impl<S> Monthly<S> {
     #[must_use]
     pub fn show_month_header(mut self, style: Style) -> Self {
         self.month_header = Some(style);
+        self
+    }
+
+    /// Style Saturday and Sunday dates unless an event or the selected date has a style.
+    #[must_use]
+    pub fn weekend_style(mut self, style: Style) -> Self {
+        self.weekend = Some(style);
+        self
+    }
+
+    /// Style the selected date after weekend and event styles.
+    #[must_use]
+    pub fn today_style(mut self, style: Style) -> Self {
+        self.today = Some(style);
+        self
+    }
+
+    /// Center the 21-column month grid in wider render areas.
+    #[must_use]
+    pub const fn centered(mut self) -> Self {
+        self.centered = true;
         self
     }
 
@@ -385,14 +412,25 @@ impl<S: DateStyle> Monthly<S> {
         if area.width == 0 || area.height == 0 {
             return;
         }
-        let mut y = area.y;
-        let bottom = area.y.saturating_add(area.height);
+        let month_area = if self.centered && area.width > GRID_WIDTH {
+            let offset = area.width.saturating_sub(GRID_WIDTH) / 2;
+            Rect::new(
+                area.x.saturating_add(offset),
+                area.y,
+                GRID_WIDTH,
+                area.height,
+            )
+        } else {
+            area
+        };
+        let mut y = month_area.y;
+        let bottom = month_area.y.saturating_add(month_area.height);
         if self.show_month() && y < bottom {
-            self.paint_month_header(Rect::new(area.x, y, area.width, 1), cx);
+            self.paint_month_header(Rect::new(month_area.x, y, month_area.width, 1), cx);
             y = y.saturating_add(1);
         }
         if self.show_weekdays() && y < bottom {
-            self.paint_weekdays(Rect::new(area.x, y, area.width, 1), cx);
+            self.paint_weekdays(Rect::new(month_area.x, y, month_area.width, 1), cx);
             y = y.saturating_add(1);
         }
         let first = self.date.first_of_month();
@@ -404,7 +442,7 @@ impl<S: DateStyle> Monthly<S> {
         let mut rows = 0_u8;
         while cursor.month != stop && rows < 6 {
             if y < bottom {
-                self.paint_week(area.x, y, area.width, cursor, cx);
+                self.paint_week(month_area.x, y, month_area.width, cursor, cx);
             }
             for _ in 0..7 {
                 cursor = cursor.succ();
@@ -489,15 +527,34 @@ impl<S: DateStyle> Monthly<S> {
             } else {
                 Style::new()
             };
-            (day_chars(date.day), patch(base, event))
+            (day_chars(date.day), self.date_style(date, base, event))
         } else if let Some(surrounding) = self.surrounding {
             let base = patch(self.default_style, surrounding);
-            (day_chars(date.day), patch(base, event))
+            (day_chars(date.day), self.date_style(date, base, event))
         } else if self.themed && !self.explicit_default {
-            (day_chars(date.day), patch(surrounding_style(cx), event))
+            let base = surrounding_style(cx);
+            (day_chars(date.day), self.date_style(date, base, event))
         } else {
             ([' ', ' '], self.background_style())
         }
+    }
+
+    fn date_style(&self, date: Date, mut base: Style, event: Style) -> Style {
+        base = patch(base, event);
+        if date.weekday() == 0 || date.weekday() == 6 {
+            if let Some(weekend) = self.weekend {
+                base = patch(base, weekend);
+            }
+        }
+        if self.events.has_event(date) {
+            base = patch(base, event);
+        }
+        if date == self.date {
+            if let Some(today) = self.today {
+                base = patch(base, today);
+            }
+        }
+        base
     }
 
     fn background_style(&self) -> Style {

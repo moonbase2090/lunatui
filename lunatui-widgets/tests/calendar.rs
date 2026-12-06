@@ -384,3 +384,50 @@ fn monday_markers_skip_events_on_surrounding_days() -> Result<(), String> {
     assert_eq!(rows[0].chars().nth(12), Some(' '));
     Ok(())
 }
+
+#[test]
+fn centered_month_grid_uses_the_wider_area() -> Result<(), String> {
+    let date = ymd(2024, 6, 3)?;
+    let calendar = Monthly::new(date, ())
+        .week_start(WeekStart::Monday)
+        .show_weekdays_header(Style::new())
+        .centered();
+    let (grid, clusters) = paint(&calendar, 25, 7);
+    assert!(rows(&grid, &clusters)[0].starts_with("   Mo Tu We Th Fr Sa Su"));
+    Ok(())
+}
+
+#[test]
+fn weekend_event_and_today_styles_have_distinct_priority() -> Result<(), String> {
+    let today = ymd(2024, 6, 30)?;
+    let event = ymd(2024, 6, 29)?;
+    let event_style = Style::new().fg(Color::Rgb(240, 80, 80));
+    let events = [(event, event_style)];
+    let today_style = Style::new()
+        .fg(Color::Rgb(255, 220, 100))
+        .bg(Color::Rgb(90, 60, 160));
+    let calendar = Monthly::new(today, events.as_slice())
+        .week_start(WeekStart::Monday)
+        .event_markers(true)
+        .weekend_style(Style::new().fg(Color::Rgb(80, 120, 240)))
+        .today_style(today_style);
+    let (grid, _) = paint(&calendar, 21, 6);
+
+    assert_eq!(
+        grid.get(17, 4).map(lunatui_core::Cell::style).map(|s| s.fg),
+        Some(Color::Rgb(240, 80, 80))
+    );
+    assert_eq!(
+        grid.get(20, 4).map(lunatui_core::Cell::style).map(|s| s.fg),
+        Some(Color::Rgb(255, 220, 100))
+    );
+    assert_eq!(
+        grid.get(20, 4).map(lunatui_core::Cell::style).map(|s| s.bg),
+        Some(Color::Rgb(90, 60, 160))
+    );
+    assert_eq!(
+        grid.get(15, 4).map(lunatui_core::Cell::style).map(|s| s.fg),
+        Some(Color::Rgb(240, 80, 80))
+    );
+    Ok(())
+}
