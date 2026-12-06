@@ -90,6 +90,12 @@ Both facet types hold their own bounds, so an application cannot report a readin
 range or an offset past the last full view. `ScrollPosition` implements `Act` so an application
 that keeps its offset in one can apply a request directly.
 
+A fifth role, `List` (`list`), names a scrollable list whose rows are `ListItem` controls. It takes
+`Focus` and `Scroll` and carries a `ScrollPosition`, like `Log` and `Table`. A `ListItem` that
+reports a checked state also takes `Toggle`, which chooses or clears the row as Space does; a
+`ListItem` without one, such as a tree row, keeps `Focus`, `Select` and `Activate`. The version-2
+export gains the one role name and still writes no reading, scroll position or checked state.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 

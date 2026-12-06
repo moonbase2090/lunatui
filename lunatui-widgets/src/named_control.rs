@@ -167,6 +167,16 @@ impl ItemControls {
             .map(HitId)
     }
 
+    pub(crate) fn register_container(
+        &self,
+        cx: &mut RenderCx<'_>,
+        id: HitId,
+        area: Rect,
+        metadata: ControlMetadata,
+    ) {
+        cx.register_control(Some(id), area, self.z, || metadata.layer(self.layer));
+    }
+
     pub(crate) fn register(&self, cx: &mut RenderCx<'_>, item: &Item<'_>, area: Rect) {
         self.register_at(cx, item.index, item, area);
     }

@@ -10,7 +10,7 @@ mod graphite;
 use crate::named_control::Item;
 use crate::render_cx::patch_style;
 use crate::{ItemControls, RenderCx, Widget};
-use lunatui_runtime::AccessibilityRole;
+use lunatui_runtime::{AccessibilityRole, ControlMetadata, HitId, ScrollPosition};
 
 /// Single-column list backed by a [`RowSource`].
 ///
@@ -28,6 +28,8 @@ pub struct List<S> {
     marks: Vec<Option<(String, Style)>>,
     mark_padding: u16,
     controls: Option<ItemControls>,
+    chosen: Option<Vec<usize>>,
+    scroll_control: Option<(HitId, String)>,
 }
 
 impl<S: RowSource> List<S> {
@@ -45,6 +47,8 @@ impl<S: RowSource> List<S> {
             marks: Vec::new(),
             mark_padding: 0,
             controls: None,
+            chosen: None,
+            scroll_control: None,
         }
     }
 
@@ -53,6 +57,27 @@ impl<S: RowSource> List<S> {
     #[must_use]
     pub const fn controls(mut self, controls: ItemControls) -> Self {
         self.controls = Some(controls);
+        self
+    }
+
+    /// Reports which rows are chosen in an agent's snapshot, as each registered row's checked
+    /// state, and lets an agent choose or clear a row with `toggle`, as Space does. Pass
+    /// [`ListState::selection`](crate::ListState::selection)'s `chosen()` rows. Takes effect with
+    /// [`controls`](Self::controls) and a hit map; it draws nothing.
+    #[must_use]
+    pub fn chosen(mut self, chosen: &[usize]) -> Self {
+        self.chosen = Some(chosen.to_vec());
+        self
+    }
+
+    /// Registers the list itself as a named control with the id `id`, so an agent can read which
+    /// rows show and scroll the view. The application keeps the first visible row and applies a
+    /// scroll request to a [`ScrollPosition`] built from it. Takes effect with
+    /// [`controls`](Self::controls) and a hit map. Pick an id that no row uses, and a name that
+    /// is not blank; a blank name leaves the list unregistered.
+    #[must_use]
+    pub fn scroll_control(mut self, id: HitId, name: impl Into<String>) -> Self {
+        self.scroll_control = Some((id, name.into()));
         self
     }
 
@@ -128,6 +153,23 @@ impl<S: RowSource> List<S> {
         self.mark_padding = padding;
         self
     }
+
+    fn register_scroll_control(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let (Some(controls), Some((id, name))) = (self.controls, &self.scroll_control) else {
+            return;
+        };
+        if name.trim().is_empty() {
+            return;
+        }
+        controls.register_container(
+            cx,
+            *id,
+            area,
+            ControlMetadata::new(name.as_str(), AccessibilityRole::List).scroll(
+                ScrollPosition::new(self.offset, usize::from(area.height), self.source.len()),
+            ),
+        );
+    }
 }
 
 impl<S: RowSource> Widget for List<S> {
@@ -140,6 +182,7 @@ impl<S: RowSource> Widget for List<S> {
             .highlight_symbol
             .map_or(0, |(symbol, _)| cell_width(symbol).min(area.width));
         let mut row = RowBuilder::default();
+        self.register_scroll_control(area, cx);
         for y in 0..area.height {
             let line = area.y + y;
             let index = self.offset + usize::from(y);
@@ -162,7 +205,7 @@ impl<S: RowSource> Widget for List<S> {
                         disabled: false,
                         shortcut: None,
                         mnemonic: None,
-                        checked: None,
+                        checked: self.chosen.as_ref().map(|chosen| chosen.contains(&index)),
                     },
                     Rect::new(area.x, line, area.width, 1),
                 );

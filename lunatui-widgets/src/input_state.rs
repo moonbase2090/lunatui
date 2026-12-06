@@ -5,8 +5,8 @@
 use std::time::Duration;
 
 use lunatui_runtime::{
-    Change, ChangeContext, ChangeReason, Handle, Orientation, Outcome, RovingFocus, Selection,
-    SelectionMode,
+    Action, Change, ChangeContext, ChangeReason, Handle, Orientation, Outcome, RovingFocus,
+    Selection, SelectionMode,
 };
 #[cfg(any(feature = "select", feature = "file-picker"))]
 use lunatui_runtime::{Typeahead, Typed};
@@ -76,6 +76,35 @@ impl ListState {
     #[must_use]
     pub const fn selection(&self) -> &Selection {
         &self.selection
+    }
+
+    /// Applies an agent's action to `row`, with the state a person's input would leave.
+    /// [`Action::Select`] and [`Action::Focus`] focus the row. [`Action::Activate`] focuses it
+    /// and answers [`Outcome::Activated`], as Enter does. [`Action::Toggle`] focuses it and
+    /// chooses or clears it as Space does, answering [`Outcome::Toggled`]. A row that does not
+    /// exist and any other action give [`Outcome::Ignored`]; focusing the row that already has
+    /// focus gives [`Outcome::Handled`].
+    pub fn act(&mut self, row: usize, action: &Action) -> Outcome {
+        if row >= self.count {
+            return Outcome::Ignored;
+        }
+        if !matches!(
+            action,
+            Action::Select | Action::Focus | Action::Activate | Action::Toggle
+        ) {
+            return Outcome::Ignored;
+        }
+        let before = self.roving.current();
+        self.roving.set(Some(row));
+        match action {
+            Action::Activate => Outcome::Activated(row),
+            Action::Toggle => {
+                self.selection.toggle(row);
+                Outcome::Toggled(row)
+            }
+            _ if before == Some(row) => Outcome::Handled,
+            _ => Outcome::Changed,
+        }
     }
 }
 

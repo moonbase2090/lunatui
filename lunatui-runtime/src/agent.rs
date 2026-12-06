@@ -53,8 +53,11 @@ impl ActionKind {
         }
     }
 
-    const fn for_role(role: AccessibilityRole) -> &'static [Self] {
+    const fn for_control(role: AccessibilityRole, checked: bool) -> &'static [Self] {
         match role {
+            AccessibilityRole::ListItem if checked => {
+                &[Self::Focus, Self::Select, Self::Activate, Self::Toggle]
+            }
             AccessibilityRole::Button => &[Self::Focus, Self::Activate],
             AccessibilityRole::Tab => &[Self::Focus, Self::Select, Self::Move],
             AccessibilityRole::RadioButton => &[Self::Focus, Self::Select],
@@ -70,7 +73,9 @@ impl ActionKind {
             AccessibilityRole::TagInput => &[Self::Focus, Self::SetValue, Self::Activate],
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
-            AccessibilityRole::Log | AccessibilityRole::Table => &[Self::Focus, Self::Scroll],
+            AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
+                &[Self::Focus, Self::Scroll]
+            }
             _ => &[],
         }
     }
@@ -884,7 +889,7 @@ impl Agent {
             return Err(ActError::Disabled);
         }
         let kind = action.kind();
-        if !ActionKind::for_role(control.role).contains(&kind) {
+        if !ActionKind::for_control(control.role, control.checked.is_some()).contains(&kind) {
             return Err(ActError::Unsupported(kind));
         }
         let permission = match &mut self.allow {
@@ -1258,7 +1263,7 @@ fn agent_control(control: Control<'_>, focused: Option<HitId>) -> AgentControl {
         actions: if control.disabled {
             Vec::new()
         } else {
-            ActionKind::for_role(control.role).to_vec()
+            ActionKind::for_control(control.role, control.checked.is_some()).to_vec()
         },
         parent: control.layer,
         area: control.area,
