@@ -57,6 +57,10 @@ pub enum AccessibilityRole {
     /// A menu bar and its dropdown panels, whose items are [`MenuItem`](Self::MenuItem)
     /// controls. Its checked state says whether the menu is open and its value is the open path.
     Menu,
+    /// A column header of a table. Its value is the column's width in cells, its checked state
+    /// is the sort direction (`true` ascending, `false` descending, none when unsorted) and it is
+    /// marked selected while the table is sorted by it.
+    ColumnHeader,
 }
 
 impl AccessibilityRole {
@@ -82,6 +86,7 @@ impl AccessibilityRole {
             Self::List => "list",
             Self::Tree => "tree",
             Self::Menu => "menu",
+            Self::ColumnHeader => "column_header",
         }
     }
 }
