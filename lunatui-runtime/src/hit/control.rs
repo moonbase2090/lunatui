@@ -47,6 +47,9 @@ pub enum AccessibilityRole {
     Log,
     /// Rows and columns of read-only cells that scroll. Its [`ScrollPosition`] says what shows.
     Table,
+    /// A scrollable list whose rows are [`ListItem`](Self::ListItem) controls. Its
+    /// [`ScrollPosition`] says which rows show.
+    List,
 }
 
 impl AccessibilityRole {
@@ -69,6 +72,7 @@ impl AccessibilityRole {
             Self::Meter => "meter",
             Self::Log => "log",
             Self::Table => "table",
+            Self::List => "list",
         }
     }
 }

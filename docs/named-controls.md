@@ -103,6 +103,14 @@ Tabs and lists register their items too. `Tabs::controls(ItemControls::new(first
 index. A row with a blank name is left out, rows scrolled out of view are not registered, and
 rows that share a name make `act` return `ActError::Ambiguous`. What is drawn does not change.
 
+A list can report more. `List::chosen(rows)` marks each registered row with its chosen state, which
+adds `Toggle` to the row's actions: the application passes the request's row to
+`ListState::act`, which focuses the row and chooses or clears it as Space does.
+`List::scroll_control(id, name)` registers the list itself with the role `List`, its
+`ScrollPosition` and the actions `Focus` and `Scroll`; the application builds a `ScrollPosition`
+from its first visible row, applies the request to it and keeps the new offset, so an agent
+reaches rows scrolled out of view.
+
 A menu registers its items the same way. `Menu::new(&state).controls(ItemControls::new(first))`
 gives every visible item, the whole bar and the rows of each open panel, the role `MenuItem` and
 a name from its label. The id is `first` plus the item's number in reading order, parents before
@@ -144,6 +152,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
+| A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
 
 `Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
 negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs
