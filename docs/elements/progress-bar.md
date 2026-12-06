@@ -76,7 +76,7 @@ What a person sees, and what an agent reads:
 |---|---|---|---|
 | The percent printed after the bar and the filled part of the track | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading equals the percent shown. | `lunatui-widgets/tests/agent_read_gauges.rs::a_progress_bar_reading_follows_the_percent_it_prints_and_none_when_it_sweeps` |
 | The value change as the application moves it | a snapshot or `Subscription` | A new reading is a change. | `no test yet` |
-| Focus, activate, set a value | none | A gauge has no input, so `act` with `scroll` is refused. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
+| Focus, activate, set a value | none | A gauge has no input, so `act` with `scroll` is refused for the bar as for the line gauge. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
 
 
 ## Limits and edge cases

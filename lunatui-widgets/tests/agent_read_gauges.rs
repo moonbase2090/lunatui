@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use lunatui_core::{ClusterTable, Grid, Rect};
 use lunatui_runtime::{
-    AccessibilityRole as Role, ActError, Action, ActionKind, Agent, HitId, HitMap, Selector,
+    AccessibilityRole as Role, ActError, Action, Agent, HitId, HitMap, Selector,
 };
 use lunatui_term::{Event, KeyCode};
 use lunatui_test::{Component, Harness};
@@ -143,7 +143,6 @@ fn an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take() -> Test {
         .flatten()
         .ok_or("the gauge is registered")?;
     assert!(gauge.actions.is_empty() && clock.actions.is_empty());
-    assert!(!clock.actions.contains(&ActionKind::Focus));
     let mut agent = Agent::new();
     let refused = agent.act(
         &harness.component().hits,
@@ -154,5 +153,34 @@ fn an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take() -> Test {
         matches!(refused, Err(ActError::Unsupported(..))),
         "{refused:?}"
     );
+    let refused = agent.act(
+        &harness.component().hits,
+        Selector::new(Role::Meter, "Disk"),
+        Action::Scroll(1),
+    );
+    assert!(
+        matches!(refused, Err(ActError::Unsupported(..))),
+        "a progress bar refuses it too: {refused:?}"
+    );
     Ok(())
+}
+
+#[test]
+fn a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent() {
+    let ratios = [
+        0.0_f32, 0.004, 0.005, 0.006, 0.125, 0.33, 0.375, 0.5, 0.625, 0.875, 0.985, 0.99, 0.994,
+        0.995, 0.999, 1.0,
+    ];
+    for ratio in ratios {
+        let gauge = LineGauge::new(ratio).control_range().map(|range| range.now);
+        let bar = ProgressBar::new()
+            .ratio(f64::from(ratio))
+            .control_range()
+            .map(|range| range.now);
+        assert_eq!(gauge, bar, "ratio {ratio}");
+    }
+    let now = |ratio: f32| LineGauge::new(ratio).control_range().map(|range| range.now);
+    assert_eq!(now(0.99), Some(99));
+    assert_eq!(now(0.984), Some(98));
+    assert_eq!(now(0.125), Some(12));
 }
