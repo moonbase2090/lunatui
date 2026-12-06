@@ -36,6 +36,8 @@ pub enum ActionKind {
     Scroll,
     /// Move the item to another place in its list, such as a tab to another position.
     Move,
+    /// Close a menu or other layer the way Escape does, leaving what it holds as it was.
+    Dismiss,
 }
 
 impl ActionKind {
@@ -50,6 +52,7 @@ impl ActionKind {
             Self::SetValue => "set_value",
             Self::Scroll => "scroll",
             Self::Move => "move",
+            Self::Dismiss => "dismiss",
         }
     }
 
@@ -74,6 +77,7 @@ impl ActionKind {
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
             AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
+            AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],
             AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
                 &[Self::Focus, Self::Scroll]
             }
@@ -102,6 +106,8 @@ pub enum Action {
     /// Move the item this many places in its list: later when positive, earlier when negative.
     /// An application that does not reorder the list ignores it.
     Move(isize),
+    /// Close the control's menu or layer as Escape does. Nothing changes when it is not open.
+    Dismiss,
 }
 
 impl Action {
@@ -111,6 +117,7 @@ impl Action {
         match self {
             Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
             Self::Move(_) => ChangeReason::Reorder,
+            Self::Dismiss => ChangeReason::Cancel,
             Self::Activate => ChangeReason::Activate,
             Self::Toggle => ChangeReason::Toggle,
             Self::Select => ChangeReason::Select,
@@ -129,6 +136,7 @@ impl Action {
             Self::SetValue(_) => ActionKind::SetValue,
             Self::Scroll(_) => ActionKind::Scroll,
             Self::Move(_) => ActionKind::Move,
+            Self::Dismiss => ActionKind::Dismiss,
         }
     }
 }

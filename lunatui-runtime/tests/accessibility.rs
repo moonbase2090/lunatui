@@ -61,6 +61,7 @@ fn every_role_has_a_distinct_version_two_wire_name() -> io::Result<()> {
         (Role::Table, "table"),
         (Role::List, "list"),
         (Role::Tree, "tree"),
+        (Role::Menu, "menu"),
     ] {
         let mut map = HitMap::new();
         map.push_with_role(HitId(1), Rect::new(0, 0, 1, 1), 0, role);

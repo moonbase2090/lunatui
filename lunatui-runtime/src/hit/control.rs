@@ -54,6 +54,9 @@ pub enum AccessibilityRole {
     /// [`ScrollPosition`] says which rows show, and its checked state says whether every branch
     /// is open.
     Tree,
+    /// A menu bar and its dropdown panels, whose items are [`MenuItem`](Self::MenuItem)
+    /// controls. Its checked state says whether the menu is open and its value is the open path.
+    Menu,
 }
 
 impl AccessibilityRole {
@@ -78,6 +81,7 @@ impl AccessibilityRole {
             Self::Table => "table",
             Self::List => "list",
             Self::Tree => "tree",
+            Self::Menu => "menu",
         }
     }
 }

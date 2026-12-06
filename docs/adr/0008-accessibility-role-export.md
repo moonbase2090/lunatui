@@ -103,6 +103,12 @@ row reports whether it is open as its checked state, as an `Accordion` header do
 `Toggle` to open or close that one branch. A leaf reports none and takes neither the state nor
 `Toggle`. The version-2 export gains the role name and writes no checked state.
 
+A seventh role, `Menu` (`menu`), names a menu bar with its dropdown panels, whose items stay `MenuItem`
+controls. It takes `Focus` and a new `Action::Dismiss` (`dismiss`), which closes the menu as Escape
+does and reports the reason `Cancel` to a change guard. Its checked state says whether the menu is
+open and its value is the open path, so an agent sees which panel shows before it acts. The
+version-2 export gains the role name and writes neither the checked state nor the value.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 
