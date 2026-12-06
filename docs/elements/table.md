@@ -133,8 +133,8 @@ What a person does to a table, and what an agent can do about it:
 | Pick a row in a sorted table | `select` the row by name | Rows are named in the order shown, so the right source row is chosen. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
 | Extend the selection with Shift, or select every row | none yet | A gap: `select` sets one row, so an agent cannot build a range or select all. | `no test yet` |
 | Drag a header divider to resize a column | none yet | A gap: no action sets a column width. | `no test yet` |
-| Scroll the table | none yet | A gap: `Table` takes no scroll action, and the application registers only the rows in view, so an agent cannot reach rows scrolled out. | `no test yet` |
-| See the cursor row and the sorted column | Whatever states the application sets on the controls it registers | `Table` registers nothing itself, so the page cannot promise a reading. | `no test yet` |
+| Scroll the table | `scroll` the viewport by a signed number of rows | `act_viewport` moves the viewport and exposes the newly visible rows. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll` |
+| See the cursor row and the sorted column | Read the row and viewport controls in an agent snapshot | The cursor row is selected. The viewport exposes the active column and sort direction in its value. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll` |
 
 ## Limits and edge cases
 

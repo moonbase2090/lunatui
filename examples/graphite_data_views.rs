@@ -11,7 +11,7 @@ use lunatui_runtime::{AccessibilityRole as Role, Act, Action, HitId, RenderFrame
 use lunatui_term::{Event, KeyCode, KeyKind, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
-    Date, ItemControls, LogBuffer, LogEntry, LogLevel, LogView, LogViewState, Monthly,
+    Block, Date, ItemControls, LogBuffer, LogEntry, LogLevel, LogView, LogViewState, Monthly,
     NamedControl, RenderCx, TextInput, Toggle, Widget, WidgetState,
 };
 
@@ -158,7 +158,7 @@ impl Dashboard {
     fn draw(&mut self, area: Rect, cx: &mut RenderCx<'_>) {
         let background = cx.token(Token::Surface0);
         let text = Style::new().bg(background).fg(cx.token(Token::TextPrimary));
-        cx.fill(area, text, ' ');
+        Block::new().style(text).render(area, cx);
         let part = |x: u16, y: u16, w: u16, h: u16| {
             Rect::new(
                 area.x.saturating_add(x),
@@ -353,8 +353,13 @@ mod tests {
         }
         key(&mut by_key, KeyCode::Char('s'));
         named(&mut by_name, Role::Button, "Service", Action::Activate)?;
-        key(&mut by_key, KeyCode::Char('['));
-        named(&mut by_name, Role::Table, "Services", Action::Scroll(-1))?;
+        let before = Agent::snapshot(&hits(&mut by_name), None);
+        let viewport = before
+            .find(Selector::new(Role::Table, "Services"))?
+            .ok_or("missing table before scrolling")?;
+        assert_eq!(viewport.scroll.ok_or("missing scroll")?.offset, 1);
+        key(&mut by_key, KeyCode::Char(']'));
+        named(&mut by_name, Role::Table, "Services", Action::Scroll(1))?;
         let a = Agent::snapshot(&hits(&mut by_key), None);
         let b = Agent::snapshot(&hits(&mut by_name), None);
         assert_eq!(a, b);
@@ -362,7 +367,7 @@ mod tests {
             .find(Selector::new(Role::Table, "Services"))?
             .ok_or("missing table")?;
         assert_eq!(table.value.as_deref(), Some("Service ascending"));
-        assert_eq!(table.scroll.ok_or("missing scroll")?.offset, 0);
+        assert_eq!(table.scroll.ok_or("missing scroll")?.offset, 2);
         Ok(())
     }
 

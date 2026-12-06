@@ -81,6 +81,7 @@ fn table_item(
         disabled: false,
         shortcut: None,
         mnemonic: None,
+        checked: None,
     }
 }
 
