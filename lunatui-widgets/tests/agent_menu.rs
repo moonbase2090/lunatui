@@ -17,6 +17,7 @@ use lunatui_theme::{Theme, Variant};
 use lunatui_widgets::{ItemControls, Menu, MenuEvent, MenuItem, MenuState, RenderCx, Widget};
 
 const FIRST: u32 = 100;
+const MENU: u32 = 50;
 
 fn items() -> Vec<MenuItem<&'static str>> {
     vec![
@@ -51,7 +52,9 @@ fn items() -> Vec<MenuItem<&'static str>> {
 struct App {
     state: MenuState<&'static str>,
     controls: bool,
+    container: bool,
     refuse: bool,
+    dismissals: Vec<(ChangeReason, ChangeSource)>,
     chosen: Vec<(&'static str, ChangeDetails)>,
     agent: Agent,
     hits: HitMap,
@@ -66,7 +69,9 @@ impl App {
         Self {
             state,
             controls,
+            container: false,
             refuse: false,
+            dismissals: Vec::new(),
             chosen: Vec::new(),
             agent: Agent::new(),
             hits: HitMap::new(),
@@ -91,6 +96,19 @@ impl Component for App {
 
     fn tick(&mut self, _: Duration) {
         while let Some(request) = self.agent.take() {
+            if request.id.0 == MENU {
+                if let Action::Dismiss = request.action {
+                    let refuse = self.refuse;
+                    let seen = &mut self.dismissals;
+                    let mut guard = |details: &mut ChangeDetails| {
+                        seen.push((details.reason(), details.source()));
+                        details.cancel = refuse;
+                    };
+                    let context = ChangeContext::new(ChangeSource::Agent).guard(&mut guard);
+                    self.state.dismiss_with(context);
+                }
+                continue;
+            }
             let Some(index) = request.id.0.checked_sub(FIRST) else {
                 continue;
             };
@@ -118,6 +136,11 @@ impl Component for App {
         let menu = Menu::new(&self.state);
         let menu = if self.controls {
             menu.controls(ItemControls::new(HitId(FIRST)))
+        } else {
+            menu
+        };
+        let menu = if self.container {
+            menu.menu_control(HitId(MENU), "Main menu")
         } else {
             menu
         };
@@ -509,5 +532,189 @@ fn every_control_is_a_label_that_the_picture_shows_at_every_step_and_size() -> T
             }
         }
     }
+    Ok(())
+}
+
+fn mount_with_menu() -> Harness<App> {
+    let mut app = App::new(true);
+    app.container = true;
+    Harness::mount(app, 40, 10)
+}
+
+fn menu_state(harness: &Harness<App>) -> Result<(Option<bool>, Option<String>), ActError> {
+    let snapshot = snapshot(harness);
+    let menu = snapshot
+        .find(Selector::new(Role::Menu, "Main menu"))
+        .ok()
+        .flatten()
+        .ok_or(ActError::NotFound)?;
+    Ok((menu.checked, menu.value.clone()))
+}
+
+#[test]
+fn an_agent_dismisses_the_menu_as_escape_does() -> Test {
+    let mut agent = mount_with_menu();
+    let mut keyboard = mount_with_menu();
+    select(&mut agent, "File")?;
+    select(&mut agent, "Open recent")?;
+    keyboard.component_mut().state.activate();
+    keyboard.keys("Down Down Down");
+    assert_eq!(
+        agent.component().state.selected_path(),
+        keyboard.component().state.selected_path()
+    );
+    act(&mut agent, Role::Menu, "Main menu", Action::Dismiss)?;
+    keyboard.keys("Esc");
+    assert!(!agent.component().state.is_active());
+    assert_eq!(agent.component().state, keyboard.component().state);
+    assert_eq!(agent.rows(), keyboard.rows());
+    assert_eq!(agent.styled(), keyboard.styled());
+    act(&mut agent, Role::Menu, "Main menu", Action::Dismiss)?;
+    keyboard.keys("Esc");
+    assert_eq!(agent.component().state, keyboard.component().state);
+    Ok(())
+}
+
+#[test]
+fn dismissing_keeps_the_queued_choices_and_a_refused_dismiss_keeps_the_path() -> Test {
+    let mut harness = mount_with_menu();
+    select(&mut harness, "File")?;
+    activate(&mut harness, "New")?;
+    harness.component_mut().state.activate();
+    select(&mut harness, "Edit")?;
+    harness.component_mut().refuse = true;
+    act(&mut harness, Role::Menu, "Main menu", Action::Dismiss)?;
+    assert_eq!(harness.component().state.selected_path(), [1]);
+    harness.component_mut().refuse = false;
+    act(&mut harness, Role::Menu, "Main menu", Action::Dismiss)?;
+    assert!(!harness.component().state.is_active());
+    let chosen: Vec<_> = harness.component().chosen.iter().map(|(v, _)| *v).collect();
+    assert_eq!(chosen, ["new"]);
+    assert_eq!(
+        harness.component().dismissals,
+        [
+            (ChangeReason::Cancel, ChangeSource::Agent),
+            (ChangeReason::Cancel, ChangeSource::Agent)
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_snapshot_reports_whether_the_menu_is_open_and_the_open_path() -> Test {
+    let mut harness = mount_with_menu();
+    assert_eq!(menu_state(&harness)?, (Some(false), None));
+    select(&mut harness, "File")?;
+    assert_eq!(menu_state(&harness)?, (Some(true), Some("File".to_owned())));
+    select(&mut harness, "Open recent")?;
+    activate(&mut harness, "Open recent")?;
+    assert_eq!(
+        menu_state(&harness)?,
+        (
+            Some(true),
+            Some("File > Open recent > file_1.txt".to_owned())
+        )
+    );
+    act(&mut harness, Role::Menu, "Main menu", Action::Dismiss)?;
+    assert_eq!(menu_state(&harness)?, (Some(false), None));
+    let snapshot = snapshot(&harness);
+    let menu = snapshot
+        .find(Selector::new(Role::Menu, "Main menu"))
+        .ok()
+        .flatten()
+        .ok_or("the menu is a control")?;
+    let kinds: Vec<_> = menu.actions.iter().map(|kind| kind.name()).collect();
+    assert_eq!(kinds, ["focus", "dismiss"]);
+    Ok(())
+}
+
+#[test]
+fn an_item_takes_no_dismiss_and_a_menu_without_the_control_registers_none() {
+    let mut harness = mount_with_menu();
+    assert!(matches!(
+        act(&mut harness, Role::MenuItem, "File", Action::Dismiss),
+        Err(ActError::Unsupported(_))
+    ));
+    assert!(matches!(
+        act(&mut harness, Role::Menu, "Main menu", Action::Select),
+        Err(ActError::Unsupported(_))
+    ));
+    let plain = mount(true);
+    assert!(
+        snapshot(&plain)
+            .find(Selector::new(Role::Menu, "Main menu"))
+            .ok()
+            .flatten()
+            .is_none()
+    );
+    let (mut without, mut with) = (mount(true), mount_with_menu());
+    for harness in [&mut without, &mut with] {
+        harness.component_mut().state.activate();
+        harness.keys("Down Down");
+    }
+    assert_eq!(without.rows(), with.rows());
+    assert_eq!(without.styled(), with.styled());
+}
+
+fn mnemonic_items() -> Vec<MenuItem<&'static str>> {
+    vec![MenuItem::group(
+        "File",
+        vec![
+            MenuItem::item("New", "new").mnemonic('n'),
+            MenuItem::item("Open", "open").mnemonic('o'),
+            MenuItem::group(
+                "Open recent",
+                vec![MenuItem::item("file_1.txt", "recent-1")],
+            )
+            .mnemonic('r'),
+        ],
+    )]
+}
+
+#[test]
+fn activating_by_name_chooses_what_a_mnemonic_key_chooses() -> Test {
+    for (name, key) in [("Open", "A-o"), ("Open recent", "A-r")] {
+        let state = || {
+            let mut state = MenuState::new(mnemonic_items());
+            state.open(0);
+            state
+        };
+        let mut agent = Harness::mount(App::with(state(), true), 40, 10);
+        let mut keyboard = Harness::mount(App::with(state(), true), 40, 10);
+        activate(&mut agent, name)?;
+        keyboard.key(key);
+        assert_eq!(
+            agent.component().state.selected_path(),
+            keyboard.component().state.selected_path(),
+            "{name}"
+        );
+        let values = |harness: &Harness<App>| -> Vec<_> {
+            harness.component().chosen.iter().map(|(v, _)| *v).collect()
+        };
+        assert_eq!(values(&agent), values(&keyboard), "{name}");
+        assert_eq!(agent.rows(), keyboard.rows(), "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn selecting_the_parent_by_name_backs_out_one_panel_as_left_does() -> Test {
+    let mut agent = mount(true);
+    let mut keyboard = mount(true);
+    select(&mut agent, "File")?;
+    select(&mut agent, "Open recent")?;
+    activate(&mut agent, "Open recent")?;
+    keyboard.component_mut().state.activate();
+    keyboard.keys("Down Down Down Right");
+    assert_eq!(agent.component().state.selected_path(), [0, 2, 0]);
+    assert_eq!(keyboard.component().state.selected_path(), [0, 2, 0]);
+    select(&mut agent, "Open recent")?;
+    keyboard.keys("Left");
+    assert_eq!(agent.component().state.selected_path(), [0, 2]);
+    assert_eq!(
+        agent.component().state.selected_path(),
+        keyboard.component().state.selected_path()
+    );
+    assert_eq!(agent.rows(), keyboard.rows());
     Ok(())
 }
