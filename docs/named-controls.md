@@ -141,7 +141,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Slider` | `Slider` (`SetValue`) | `slider.act(&mut value, &action)`: a decimal, clamped and snapped to the step |
 | `NumberInput` | `TextInput` (`SetValue`) | `input.act(&mut value, &action)`: held to `NumberInput::parse`, so it rounds and clamps |
 | `Accordion` | `Disclosure` (`Toggle`), one per header | `accordion.act(index, &action)`: opens or closes the section; a disabled section is refused |
-| `Tree` | `ListItem` (`Select`, `Activate`), one per visible row | `tree_state.act(&path, &action)`: `Activate` opens or closes a branch and selects a leaf |
+| `Tree` | `ListItem` (`Select`, `Activate`, and `Toggle` on a branch) per drawn row with `Tree::controls`; `Tree` (`Focus`, `Scroll`, `Toggle`) for the tree with `Tree::scroll_control` | `tree_state.act(&path, &action)`: `Activate` opens or closes a branch and selects a leaf, `Toggle` opens or closes a branch; `tree_state.act_tree(&action, height)`: `Scroll` moves the view, `Toggle` opens or closes every branch |
 | `Table` | `ListItem` (`Select`, `Activate`) per visible row; `Button` (`Activate`) per header | `state.act(row, &action)` puts the cursor on a row; `state.act_header(&source, column, columns, &action)` sorts by the column or reverses it |
 | `DatePicker` | `Calendar` (`SetValue`) | `picker.act(&mut cursor, &mut selected, &action)`: text as `YYYY-MM-DD`; a date outside the bounds, or a disabled picker, is refused |
 | `RadioGroup` | `RadioButton` (`Select`), one per option | `group.act(&mut selected, index, &action)`: the option's index from `option_areas`; a disabled option is refused |
@@ -153,6 +153,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
+| A scrollable `Tree` | `Tree` (`Focus`, `Scroll`, `Toggle`) | the same `ScrollPosition`; the checked state says whether every branch is open |
 
 `Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
 negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs

@@ -50,6 +50,10 @@ pub enum AccessibilityRole {
     /// A scrollable list whose rows are [`ListItem`](Self::ListItem) controls. Its
     /// [`ScrollPosition`] says which rows show.
     List,
+    /// A scrollable tree whose rows are [`ListItem`](Self::ListItem) controls. Its
+    /// [`ScrollPosition`] says which rows show, and its checked state says whether every branch
+    /// is open.
+    Tree,
 }
 
 impl AccessibilityRole {
@@ -73,6 +77,7 @@ impl AccessibilityRole {
             Self::Log => "log",
             Self::Table => "table",
             Self::List => "list",
+            Self::Tree => "tree",
         }
     }
 }
