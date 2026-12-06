@@ -10,8 +10,8 @@ Large letters drawn from a bitmap font, packed into terminal cells at one of sev
 | Crate | `lunatui-widgets` |
 | Feature | `bigtext` |
 | Source | `lunatui-widgets/src/big_text.rs`, `lunatui-widgets/src/big_text/graphite.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Text` |
+| Agent actions | none; an agent reads it |
 | State | none |
 | Checked at | 0.1.49 |
 
@@ -78,7 +78,15 @@ One character takes this many cells:
 
 ## Named control and agent
 
-`BigText` has no accessibility role and no agent action. The text is large, not named: put it in a `NamedControl` or beside a label when an agent needs to read it. See [named controls](../named-controls.md).
+Wrap `BigText` in a `NamedControl` with `AccessibilityRole::Text` and a name; the text is large, not named. The text it draws is the control's `value`, which an agent reads from a snapshot or a query and which the accessibility export never writes. `BigText` takes no action. See [named controls](../named-controls.md).
+
+What a person sees, and what an agent reads:
+
+| Human sees | Agent reads | Result | Test |
+|---|---|---|---|
+| The large figure | the control's `value` | The value is the text that was drawn. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
+| The figure change as the application sets new text | a snapshot or `Subscription` | New text is a change. | `no test yet` |
+
 
 ## Limits and edge cases
 
@@ -120,3 +128,4 @@ One character takes this many cells:
 - `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_fills_the_rows_the_bitmap_uses_in_the_text_color`
 - `lunatui-widgets/tests/graphite_widgets.rs::graphite_big_text_aligns_and_shrinks_to_fit_the_width`
 - `lunatui-widgets/tests/graphite_widgets.rs::big_text_draws_the_cell_mode_cells_when_pixels_are_not_shown`
+- `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take`

@@ -68,6 +68,12 @@ pub trait Widget {
         None
     }
 
+    /// Where a bounded reading stands, such as a gauge, for an agent. Never in the accessibility
+    /// export.
+    fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
+        None
+    }
+
     /// Whether a named wrapper should reject activation of this widget.
     fn control_disabled(&self) -> bool {
         false

@@ -301,6 +301,15 @@ impl Widget for ProgressBar<'_> {
         );
     }
 
+    fn control_name(&self) -> Option<&str> {
+        self.label.as_deref()
+    }
+
+    fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
+        self.percent()
+            .map(|percent| lunatui_runtime::ControlRange::new(0, 100, i64::from(percent)))
+    }
+
     fn measure(&self, avail: Size) -> Size {
         if avail.width == 0 || avail.height == 0 {
             return Size::new(0, 0);

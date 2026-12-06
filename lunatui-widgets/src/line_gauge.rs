@@ -99,4 +99,12 @@ impl Widget for LineGauge {
         }
         Size::new(avail.width, 1)
     }
+
+    fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
+        let percent = (0..100_u8)
+            .take_while(|step| (f32::from(*step) + 0.5) / 100.0 <= self.ratio)
+            .count();
+        let percent = i64::try_from(percent).unwrap_or(100);
+        Some(lunatui_runtime::ControlRange::new(0, 100, percent))
+    }
 }
