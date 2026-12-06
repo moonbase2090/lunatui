@@ -6,9 +6,12 @@ use std::collections::BTreeSet;
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_theme::Token;
 
-use lunatui_runtime::{Action, Outcome};
+use lunatui_runtime::{
+    AccessibilityRole, Act, Action, ControlMetadata, HitId, Outcome, ScrollPosition,
+};
 
-use crate::{RenderCx, Widget};
+use crate::named_control::Item;
+use crate::{ItemControls, RenderCx, Widget};
 
 const OPEN: &str = "▾";
 const CLOSED: &str = "▸";
@@ -185,7 +188,8 @@ impl TreeState {
     }
 
     /// Applies an agent's action to the node at `path`: [`Action::Select`] selects it, and
-    /// [`Action::Activate`] opens or closes a node that has children and selects a leaf. A node
+    /// [`Action::Activate`] opens or closes a node that has children and selects a leaf, and
+    /// [`Action::Toggle`] opens or closes a node that has children. A node
     /// that is not visible or is disabled, and any other action, give [`Outcome::Ignored`]. A
     /// node that is already selected, or that cannot change, gives [`Outcome::Handled`].
     pub fn act(&mut self, path: &[usize], action: &Action) -> Outcome {
@@ -193,7 +197,9 @@ impl TreeState {
             return Outcome::Ignored;
         }
         let changed = match action {
-            Action::Activate if self.item_at(path).is_some_and(TreeItem::has_children) => {
+            Action::Activate | Action::Toggle
+                if self.item_at(path).is_some_and(TreeItem::has_children) =>
+            {
                 self.toggle(path)
             }
             Action::Select | Action::Activate => self.select(path),
@@ -204,6 +210,82 @@ impl TreeState {
         } else {
             Outcome::Handled
         }
+    }
+
+    /// Applies an agent's action to the tree as a whole, drawn in `height` rows.
+    /// [`Action::Scroll`] moves the view by rows and stops at either end; a selection the move
+    /// would leave off screen moves to the nearest enabled row in view, as Up or Down would take it,
+    /// or clears when every row in view is disabled.
+    /// [`Action::Toggle`] opens every branch, or closes them all when every branch is already
+    /// open, as [`expand_all`](Self::expand_all) and [`collapse_all`](Self::collapse_all) do.
+    /// [`Action::Focus`] and any other action give [`Outcome::Ignored`]. A change gives
+    /// [`Outcome::Changed`] and no change gives [`Outcome::Handled`].
+    pub fn act_tree(&mut self, action: &Action, height: u16) -> Outcome {
+        match action {
+            Action::Toggle => {
+                let before = self.open.clone();
+                if self.all_open() {
+                    self.collapse_all();
+                } else {
+                    self.expand_all();
+                }
+                if before == self.open {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            Action::Scroll(_) => {
+                let height = usize::from(height);
+                let visible = self.visible();
+                let start =
+                    effective_offset(self, &visible, u16::try_from(height).unwrap_or(u16::MAX));
+                let mut position = ScrollPosition::new(start, height, visible.len());
+                let _ = position.act(action);
+                let offset = position.offset;
+                let selected = self.selected.clone();
+                let last = (offset + height.saturating_sub(1)).min(visible.len().saturating_sub(1));
+                let nearest = selected
+                    .as_ref()
+                    .and_then(|path| visible.iter().position(|row| &row.path == path))
+                    .filter(|index| !(offset..=last).contains(index))
+                    .map(|index| {
+                        let window = &visible[offset..=last];
+                        if index < offset {
+                            window.iter().find(|row| !row.disabled)
+                        } else {
+                            window.iter().rev().find(|row| !row.disabled)
+                        }
+                        .map(|row| row.path.clone())
+                    });
+                self.offset = offset;
+                if let Some(path) = nearest {
+                    self.selected = path;
+                }
+                if offset == start && self.selected == selected {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            _ => Outcome::Ignored,
+        }
+    }
+
+    /// Whether every enabled branch is open. A tree with no branch to open counts as open.
+    #[must_use]
+    pub fn all_open(&self) -> bool {
+        fn walk(items: &[TreeItem], path: &mut Vec<usize>, open: &BTreeSet<Vec<usize>>) -> bool {
+            items.iter().enumerate().all(|(index, item)| {
+                path.push(index);
+                let ok = !item.has_children()
+                    || item.disabled
+                    || (open.contains(path.as_slice()) && walk(&item.children, path, open));
+                path.pop();
+                ok
+            })
+        }
+        walk(&self.items, &mut Vec::new(), &self.open)
     }
 
     /// Opens every enabled node that has children.
@@ -465,6 +547,8 @@ pub struct Tree<'a> {
     style: Option<Style>,
     highlight_style: Option<Style>,
     indent: u16,
+    controls: Option<ItemControls>,
+    scroll_control: Option<(HitId, &'a str)>,
 }
 
 impl<'a> Tree<'a> {
@@ -476,7 +560,30 @@ impl<'a> Tree<'a> {
             style: None,
             highlight_style: None,
             indent: DEFAULT_INDENT,
+            controls: None,
+            scroll_control: None,
         }
+    }
+
+    /// Registers each drawn row as a named control, named by its label, when the frame has a hit
+    /// map. Row `n` of the visible rows, counting from the first row of the tree, gets the id
+    /// `first + n`, so the application finds its path with `state.visible()[n]`. A branch row
+    /// reports whether it is open as its checked state and takes `toggle`, which opens or
+    /// closes it as `activate` does. A disabled row is a disabled control. Draws nothing.
+    #[must_use]
+    pub const fn controls(mut self, controls: ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
+    /// Registers the tree itself as a named control with the id `id`, so an agent can read which
+    /// rows show, scroll the view, and open or close every branch. Takes effect with
+    /// [`controls`](Self::controls) and a hit map. Pick an id that no row uses and a name that
+    /// is not blank; a blank name leaves the tree unregistered. Draws nothing.
+    #[must_use]
+    pub const fn scroll_control(mut self, id: HitId, name: &'a str) -> Self {
+        self.scroll_control = Some((id, name));
+        self
     }
 
     /// Draws unselected rows in `style` instead of theme tokens.
@@ -528,6 +635,45 @@ impl<'a> Tree<'a> {
             .collect()
     }
 
+    fn register_tree(&self, area: Rect, offset: usize, total: usize, cx: &mut RenderCx<'_>) {
+        let (Some(controls), Some((id, name))) = (self.controls, self.scroll_control) else {
+            return;
+        };
+        if name.trim().is_empty() {
+            return;
+        }
+        let metadata = ControlMetadata::new(name, AccessibilityRole::Tree)
+            .scroll(ScrollPosition::new(offset, usize::from(area.height), total))
+            .checked(Some(self.state.all_open()));
+        controls.register_container(cx, id, area, metadata);
+    }
+
+    fn register_row(
+        &self,
+        index: usize,
+        row: &TreeRow<'_>,
+        selected: bool,
+        area: Rect,
+        cx: &mut RenderCx<'_>,
+    ) {
+        if let Some(controls) = self.controls {
+            controls.register(
+                cx,
+                &Item {
+                    index,
+                    name: row.label,
+                    role: AccessibilityRole::ListItem,
+                    selected,
+                    disabled: row.disabled,
+                    shortcut: None,
+                    mnemonic: None,
+                    checked: row.has_children.then_some(row.open),
+                },
+                area,
+            );
+        }
+    }
+
     fn row_styles(&self, cx: &RenderCx<'_>, row: &TreeRow<'_>, selected: bool) -> (Style, Style) {
         let base = self
             .style
@@ -562,6 +708,7 @@ impl Widget for Tree<'_> {
         let blank = self
             .style
             .unwrap_or_else(|| Style::new().fg(cx.token(Token::TextPrimary)));
+        self.register_tree(area, offset, visible.len(), cx);
         for slot in 0..area.height {
             let y = area.y + slot;
             let Some(row) = visible.get(offset + usize::from(slot)) else {
@@ -569,6 +716,13 @@ impl Widget for Tree<'_> {
                 continue;
             };
             let selected = self.state.selected.as_ref() == Some(&row.path);
+            self.register_row(
+                offset + usize::from(slot),
+                row,
+                selected,
+                Rect::new(area.x, y, area.width, 1),
+                cx,
+            );
             let (text, guide) = self.row_styles(cx, row, selected);
             cx.fill(Rect::new(area.x, y, area.width, 1), text, ' ');
             draw_row(self, row, area, y, text, guide, cx);

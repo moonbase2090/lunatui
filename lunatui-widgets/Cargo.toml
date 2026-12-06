@@ -455,6 +455,11 @@ path = "tests/pixel_gauge.rs"
 required-features = ["pixel-gauge"]
 
 [[test]]
+name = "agent_tree"
+path = "tests/agent_tree.rs"
+required-features = ["tree"]
+
+[[test]]
 name = "tree"
 path = "tests/tree.rs"
 required-features = ["tree"]

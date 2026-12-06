@@ -96,6 +96,13 @@ reports a checked state also takes `Toggle`, which chooses or clears the row as 
 `ListItem` without one, such as a tree row, keeps `Focus`, `Select` and `Activate`. The version-2
 export gains the one role name and still writes no reading, scroll position or checked state.
 
+A sixth role, `Tree` (`tree`), names a scrollable tree whose rows are `ListItem` controls. It takes
+`Focus`, `Scroll` and `Toggle` and carries a `ScrollPosition`. Its checked state says whether every
+branch is open, and `Toggle` opens every branch or, when all are open, closes them all. A branch
+row reports whether it is open as its checked state, as an `Accordion` header does, and so takes
+`Toggle` to open or close that one branch. A leaf reports none and takes neither the state nor
+`Toggle`. The version-2 export gains the role name and writes no checked state.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 

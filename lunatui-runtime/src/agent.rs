@@ -73,6 +73,7 @@ impl ActionKind {
             AccessibilityRole::TagInput => &[Self::Focus, Self::SetValue, Self::Activate],
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
+            AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
             AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
                 &[Self::Focus, Self::Scroll]
             }
