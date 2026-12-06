@@ -183,4 +183,14 @@ fn a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent() {
     assert_eq!(now(0.99), Some(99));
     assert_eq!(now(0.984), Some(98));
     assert_eq!(now(0.125), Some(12));
+    assert_eq!(
+        now(0.025),
+        Some(3),
+        "a decimal half-way value rounds by its stored value"
+    );
+    let bar = ProgressBar::new()
+        .ratio(0.025)
+        .control_range()
+        .map(|range| range.now);
+    assert_eq!(bar, Some(3));
 }
