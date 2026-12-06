@@ -55,13 +55,13 @@ The line is drawn on the middle row of the area. A cell is filled when its left 
 
 ## Named control and agent
 
-Wrap `LineGauge` in a `NamedControl` with `AccessibilityRole::Meter` and a name. Its ratio is reported as a whole percent in the control's `range`, rounded to the nearest percent. A ratio that is exactly half-way between two percents in binary takes the lower one (0.125 is 12); a decimal half-way value such as 0.025 is stored a little above or below the half-way point and rounds by that (0.025 is 3), which an agent reads from a snapshot, a query or a subscription. The gauge takes no action, and the accessibility export never writes the reading. See [named controls](../named-controls.md).
+Wrap `LineGauge` in a `NamedControl` with `AccessibilityRole::Meter` and a name. Its ratio is reported as a whole percent in the control's `range`, which an agent reads from a snapshot, a query or a subscription. The percent is the nearest one. A ratio that is exactly half-way between two percents in binary takes the lower one (0.125 is 12); a decimal half-way value such as 0.025 is stored a little above or below the half-way point and rounds by that (0.025 is 3). The gauge takes no action, and the accessibility export never writes the reading. See [named controls](../named-controls.md).
 
 What a person sees, and what an agent reads:
 
 | Human sees | Agent reads | Result | Test |
 |---|---|---|---|
-| The filled part of the line, as a share of its width | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading is the fill a person sees, as a whole percent of the width; the gauge prints no number itself. A `LineGauge` and a `ProgressBar` give the same percent for the same ratio. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_same_reading_a_person_sees_as_the_gauges_fill`; `lunatui-widgets/tests/agent_read_gauges.rs::a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent` |
+| The filled part of the line, as a share of its width | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading is the fill a person sees, as a whole percent of the width; the gauge prints no number itself. A `LineGauge` and a `ProgressBar` give the same percent for the same stored ratio, but the gauge stores an `f32` and the bar an `f64`, so a decimal such as 0.045 reads 5 on the gauge and 4 on the bar. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_same_reading_a_person_sees_as_the_gauges_fill`; `lunatui-widgets/tests/agent_read_gauges.rs::a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent` |
 | The value change as the application moves it | a snapshot or `Subscription` | A new reading is a change. | `no test yet` |
 | Focus, activate, set a value | none | A gauge has no input, so `act` with `scroll` is refused. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
 
