@@ -343,21 +343,18 @@ fn a_disabled_boundary_row_never_sends_the_selection_out_of_view() {
         state.expand_all();
         state
     };
-    // Rows 0 to 3 show after scrolling to the top; row 3 is the disabled boundary.
     let mut state = rows(&["Child 3"]);
     state.select(&[0, 5]);
     assert_eq!(state.act_tree(&Action::Scroll(-10), 4), Outcome::Changed);
     assert_eq!(state.offset(), 0);
     assert_eq!(state.selected_path(), Some(&[0, 1][..]));
 
-    // Scrolling down puts row 3 at the top of the view and the selection above it.
     let mut state = rows(&["Child 2"]);
     state.select(&[0]);
     assert_eq!(state.act_tree(&Action::Scroll(2), 4), Outcome::Changed);
     assert_eq!(state.offset(), 2);
     assert_eq!(state.selected_path(), Some(&[0, 2][..]));
 
-    // Every row in view disabled: nothing in view can be selected.
     let mut state = rows(&["Child 1", "Child 2", "Child 3", "Child 4"]);
     state.select(&[0, 5]);
     assert_eq!(state.act_tree(&Action::Scroll(-10), 3), Outcome::Changed);
