@@ -55,7 +55,7 @@ The line is drawn on the middle row of the area. A cell is filled when its left 
 
 ## Named control and agent
 
-Wrap `LineGauge` in a `NamedControl` with `AccessibilityRole::Meter` and a name. Its ratio is reported as a whole percent in the control's `range`, which an agent reads from a snapshot, a query or a subscription. The gauge takes no action, and the accessibility export never writes the reading. See [named controls](../named-controls.md).
+Wrap `LineGauge` in a `NamedControl` with `AccessibilityRole::Meter` and a name. Its ratio is reported as a whole percent in the control's `range`, rounded to the nearest percent with an exact tie taking the lower one (0.125 is 12), which an agent reads from a snapshot, a query or a subscription. The gauge takes no action, and the accessibility export never writes the reading. See [named controls](../named-controls.md).
 
 What a person sees, and what an agent reads:
 

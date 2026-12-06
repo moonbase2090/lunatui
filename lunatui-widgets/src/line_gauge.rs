@@ -3,6 +3,7 @@
 
 use lunatui_core::{Rect, Size, Style};
 
+use crate::nearest_step::nearest_step;
 use crate::{RenderCx, Widget};
 
 #[cfg(feature = "pixel-cx")]
@@ -101,11 +102,7 @@ impl Widget for LineGauge {
     }
 
     fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
-        let ratio = f64::from(self.ratio);
-        let distance = |step: u8| (f64::from(step) / 100.0 - ratio).abs();
-        let percent = (0..=100_u8)
-            .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
-            .map_or(0, i64::from);
+        let percent = i64::from(nearest_step(100, f64::from(self.ratio)));
         Some(lunatui_runtime::ControlRange::new(0, 100, percent))
     }
 }
