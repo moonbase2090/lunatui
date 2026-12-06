@@ -193,4 +193,9 @@ fn a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent() {
         .control_range()
         .map(|range| range.now);
     assert_eq!(bar, Some(3));
+    let stored = ProgressBar::new()
+        .ratio(0.045)
+        .control_range()
+        .map(|range| range.now);
+    assert_eq!((now(0.045), stored), (Some(5), Some(4)), "f32 against f64");
 }
