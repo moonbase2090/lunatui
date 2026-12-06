@@ -10,8 +10,8 @@ A progress bar for a known share done, stacked colored segments, or work of unkn
 | Crate | `lunatui-widgets` |
 | Feature | `progress`, which is on by default because the default feature `pixel-progress` enables it, and is part of `all-widgets`; native bands need `pixel-progress` |
 | Source | `lunatui-widgets/src/progress_bar.rs`, `lunatui-widgets/src/progress_bar/graphite.rs`, `lunatui-widgets/src/progress_bar/pixel.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Meter` |
+| Agent actions | none; an agent reads it |
 | State | none; the application keeps the ratio or tick |
 | Checked at | 0.1.49 |
 
@@ -68,7 +68,16 @@ The bar fills every row of its area, with the label before it and the widest per
 
 ## Named control and agent
 
-`ProgressBar` has no accessibility role and no agent action, so an agent cannot read progress through `Agent::act`. See [named controls](../named-controls.md).
+Wrap `ProgressBar` in a `NamedControl` with `AccessibilityRole::Meter`. Its label is the control's name, so a bar with no label needs `.name()`. The share the segments fill is reported as a whole percent in the control's `range`, the same number `percent()` returns and the bar prints. The percent is the nearest one. A ratio that is exactly half-way between two percents in binary takes the lower one (0.125 is 12); a decimal half-way value such as 0.025 is stored a little above or below the half-way point and rounds by that (0.025 is 3). A `LineGauge` stores an `f32` and a bar an `f64`, so the same decimal can read differently on the two (0.045 is 4 on the bar and 5 on the gauge). An indeterminate bar has no reading, so its `range` is empty. The bar takes no action. See [named controls](../named-controls.md).
+
+What a person sees, and what an agent reads:
+
+| Human sees | Agent reads | Result | Test |
+|---|---|---|---|
+| The percent printed after the bar and the filled part of the track | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading equals the percent shown. | `lunatui-widgets/tests/agent_read_gauges.rs::a_progress_bar_reading_follows_the_percent_it_prints_and_none_when_it_sweeps` |
+| The value change as the application moves it | a snapshot or `Subscription` | A new reading is a change. | `no test yet` |
+| Focus, activate, set a value | none | A gauge has no input, so `act` with `scroll` is refused for the bar as for the line gauge. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
+
 
 ## Limits and edge cases
 
@@ -116,3 +125,5 @@ The bar fills every row of its area, with the label before it and the widest per
 - `lunatui-widgets/tests/graphite_widgets.rs::graphite_progress_segments_meet_in_order_and_an_indeterminate_block_moves`
 - `lunatui-widgets/tests/graphite_widgets.rs::a_disabled_graphite_progress_bar_is_dimmed_toward_its_track`
 - `lunatui-widgets/tests/graphite_widgets.rs::a_progress_bar_draws_the_cell_mode_cells_when_pixels_are_not_shown`
+- `lunatui-widgets/tests/agent_read_gauges.rs::a_progress_bar_reading_follows_the_percent_it_prints_and_none_when_it_sweeps`
+- `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_same_reading_a_person_sees_as_the_gauges_fill`

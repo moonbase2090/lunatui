@@ -100,11 +100,14 @@ impl Widget for NamedControl<'_> {
             "unlabeled controls require .name()"
         );
         cx.register_control(Some(self.id), area, self.z, || {
-            let metadata = ControlMetadata::new(name, self.role)
+            let mut metadata = ControlMetadata::new(name, self.role)
                 .disabled(self.disabled || self.body.control_disabled())
                 .layer(self.layer)
                 .checked(self.body.control_checked())
                 .selected(self.selected);
+            if let Some(range) = self.body.control_range() {
+                metadata = metadata.range(range);
+            }
             match self.body.control_value() {
                 Some(value) if !self.secret => metadata.value(value),
                 _ => metadata,
