@@ -68,7 +68,7 @@ The bar fills every row of its area, with the label before it and the widest per
 
 ## Named control and agent
 
-Wrap `ProgressBar` in a `NamedControl` with `AccessibilityRole::Meter`. Its label is the control's name, so a bar with no label needs `.name()`. The share the segments fill is reported as a whole percent in the control's `range`, rounded to the nearest percent with an exact tie taking the lower one (0.125 is 12), the same number `percent()` returns and the bar prints. An indeterminate bar has no reading, so its `range` is empty. The bar takes no action. See [named controls](../named-controls.md).
+Wrap `ProgressBar` in a `NamedControl` with `AccessibilityRole::Meter`. Its label is the control's name, so a bar with no label needs `.name()`. The share the segments fill is reported as a whole percent in the control's `range`, rounded to the nearest percent. A ratio that is exactly half-way between two percents in binary takes the lower one (0.125 is 12); a decimal half-way value such as 0.025 is stored a little above or below the half-way point and rounds by that (0.025 is 3), the same number `percent()` returns and the bar prints. An indeterminate bar has no reading, so its `range` is empty. The bar takes no action. See [named controls](../named-controls.md).
 
 What a person sees, and what an agent reads:
 
