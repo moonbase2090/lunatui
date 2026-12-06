@@ -189,6 +189,11 @@ path = "tests/nested_menu.rs"
 required-features = ["nested-menu"]
 
 [[test]]
+name = "agent_read_gauges"
+path = "tests/agent_read_gauges.rs"
+required-features = ["line-gauge", "progress", "bigtext"]
+
+[[test]]
 name = "default_palette"
 path = "tests/default_palette.rs"
 required-features = ["all-widgets"]

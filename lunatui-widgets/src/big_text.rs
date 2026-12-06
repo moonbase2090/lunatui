@@ -439,6 +439,10 @@ impl Widget for BigText<'_> {
         self.render_cells(area, cx);
     }
 
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text)
+    }
+
     fn measure(&self, avail: Size) -> Size {
         if avail.width == 0 || avail.height == 0 {
             return Size::new(0, 0);
