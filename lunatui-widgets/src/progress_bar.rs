@@ -6,6 +6,7 @@ use std::borrow::Cow;
 use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_theme::Token;
 
+use crate::nearest_step::nearest_step;
 use crate::{RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "graphite-text")]
@@ -171,7 +172,7 @@ impl<'a> ProgressBar<'a> {
             return None;
         }
         let total: f64 = self.amounts().iter().sum();
-        let whole = u8::try_from(nearest(100, total)).unwrap_or(100);
+        let whole = u8::try_from(nearest_step(100, total)).unwrap_or(100);
         Some(whole)
     }
 
@@ -214,7 +215,7 @@ impl<'a> ProgressBar<'a> {
         let mut so_far = 0.0_f64;
         for (segment, amount) in self.segments.iter().zip(self.amounts()) {
             so_far += amount;
-            let to = nearest(total, so_far).max(from);
+            let to = nearest_step(total, so_far).max(from);
             spans.push((from, to, Some(segment.tone)));
             from = to;
         }
@@ -324,11 +325,4 @@ fn amount(value: f64) -> f64 {
     } else {
         value.clamp(0.0, 1.0)
     }
-}
-
-fn nearest(count: u16, fraction: f64) -> u16 {
-    let distance = |step: u16| (f64::from(step) / f64::from(count.max(1)) - fraction).abs();
-    (0..=count)
-        .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
-        .unwrap_or(0)
 }
