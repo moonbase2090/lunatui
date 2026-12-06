@@ -61,7 +61,7 @@ What a person sees, and what an agent reads:
 
 | Human sees | Agent reads | Result | Test |
 |---|---|---|---|
-| The filled part of the line, as a share of its width | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading equals the percent shown. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_same_reading_a_person_sees_as_the_gauges_fill` |
+| The filled part of the line, as a share of its width | the control's `range`: `min` 0, `max` 100, `now` the percent | The reading is the fill a person sees, as a whole percent of the width; the gauge prints no number itself. A `LineGauge` and a `ProgressBar` give the same percent for the same ratio. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_same_reading_a_person_sees_as_the_gauges_fill`; `lunatui-widgets/tests/agent_read_gauges.rs::a_line_gauge_and_a_progress_bar_round_every_ratio_to_the_same_percent` |
 | The value change as the application moves it | a snapshot or `Subscription` | A new reading is a change. | `no test yet` |
 | Focus, activate, set a value | none | A gauge has no input, so `act` with `scroll` is refused. | `lunatui-widgets/tests/agent_read_gauges.rs::an_agent_reads_the_text_big_text_draws_and_has_no_action_to_take` |
 
