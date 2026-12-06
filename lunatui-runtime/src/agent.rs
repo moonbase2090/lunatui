@@ -36,6 +36,8 @@ pub enum ActionKind {
     Scroll,
     /// Move the item to another place in its list, such as a tab to another position.
     Move,
+    /// Close a menu or other layer the way Escape does, leaving what it holds as it was.
+    Dismiss,
     /// Move a divider by cells, growing the pane before it when positive.
     Resize,
     /// Remove the item, such as a pane of a split.
@@ -54,6 +56,7 @@ impl ActionKind {
             Self::SetValue => "set_value",
             Self::Scroll => "scroll",
             Self::Move => "move",
+            Self::Dismiss => "dismiss",
             Self::Resize => "resize",
             Self::Close => "close",
         }
@@ -80,6 +83,7 @@ impl ActionKind {
             AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
             AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
+            AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],
             AccessibilityRole::Pane => &[Self::Focus, Self::Toggle, Self::Close],
             AccessibilityRole::Splitter => &[Self::Focus, Self::Resize],
             AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
@@ -110,6 +114,8 @@ pub enum Action {
     /// Move the item this many places in its list: later when positive, earlier when negative.
     /// An application that does not reorder the list ignores it.
     Move(isize),
+    /// Close the control's menu or layer as Escape does. Nothing changes when it is not open.
+    Dismiss,
     /// Move a divider this many cells: the pane before it grows when positive and shrinks when
     /// negative. An application that cannot resize the pane ignores it.
     Resize(isize),
@@ -124,6 +130,7 @@ impl Action {
         match self {
             Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
             Self::Move(_) => ChangeReason::Reorder,
+            Self::Dismiss => ChangeReason::Cancel,
             Self::Resize(_) => ChangeReason::Resize,
             Self::Close => ChangeReason::Remove,
             Self::Activate => ChangeReason::Activate,
@@ -144,6 +151,7 @@ impl Action {
             Self::SetValue(_) => ActionKind::SetValue,
             Self::Scroll(_) => ActionKind::Scroll,
             Self::Move(_) => ActionKind::Move,
+            Self::Dismiss => ActionKind::Dismiss,
             Self::Resize(_) => ActionKind::Resize,
             Self::Close => ActionKind::Close,
         }

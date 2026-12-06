@@ -103,7 +103,13 @@ row reports whether it is open as its checked state, as an `Accordion` header do
 `Toggle` to open or close that one branch. A leaf reports none and takes neither the state nor
 `Toggle`. The version-2 export gains the role name and writes no checked state.
 
-Two roles name the parts of a split. `Pane` (`pane`) is one pane: its checked state says whether it
+A seventh role, `Menu` (`menu`), names a menu bar with its dropdown panels, whose items stay `MenuItem`
+controls. It takes `Focus` and a new `Action::Dismiss` (`dismiss`), which closes the menu as Escape
+does and reports the reason `Cancel` to a change guard. Its checked state says whether the menu is
+open and its value is the open path, so an agent sees which panel shows before it acts. The
+version-2 export gains the role name and writes neither the checked state nor the value.
+
+Two more roles name the parts of a split. `Pane` (`pane`) is one pane: its checked state says whether it
 is the zoomed pane, `Toggle` zooms it or leaves zoom, `Close` removes it, and its area is the
 cells the pane covers, which is its size. `Splitter` (`splitter`) is the divider between two
 panes: its range is the first pane's share in thousandths and `Resize` moves it. Two actions are

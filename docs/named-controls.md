@@ -124,6 +124,11 @@ has no controls, so open it first with `Select`; the same name in two open panel
 Only what is drawn is a control: a label clipped away by a narrow bar or panel, or mostly covered by a
 nested panel (or an open panel over the bar), is left out, so `act` finds nothing to press.
 
+`Menu::menu_control(id, name)` also registers the menu itself, over the bar row, with the role `Menu` and
+the actions `Focus` and `Dismiss`. Its checked state says whether the menu is open and, while it is, its
+value is the open path (`File > Open recent`). `Action::Dismiss` calls `MenuState::dismiss_with`, which
+closes the menu as Escape does, with the change reason `Cancel`; queued commands stay for `drain_events`.
+
 A `TextArea` is a text control too: wrap it in a `NamedControl` (role `TextInput`) or put it in a
 `Field` and it shows its text as the control's value. `Act` applies `Action::SetValue` to it as
 `TextArea::set_text` would: the whole document is replaced, line endings become `\n`, the cursor

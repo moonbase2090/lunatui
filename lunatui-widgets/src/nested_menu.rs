@@ -12,7 +12,7 @@ use lunatui_theme::Token;
 
 use crate::named_control::Item;
 use crate::{Block, Borders, ItemControls, RenderCx, Widget, WidgetState};
-use lunatui_runtime::AccessibilityRole;
+use lunatui_runtime::{AccessibilityRole, ControlMetadata, HitId};
 
 /// An action emitted when a leaf menu item is selected.
 ///
@@ -446,6 +446,35 @@ impl<T> MenuState<T> {
             .then_some(path)
     }
 
+    /// The labels along the selected path, from the bar item down, joined with ` > `. Empty
+    /// when the menu is not active.
+    #[must_use]
+    pub fn open_path(&self) -> String {
+        let mut labels = Vec::new();
+        let mut level = self.items.as_slice();
+        for index in &self.selected_path {
+            let Some(item) = level.get(*index) else {
+                break;
+            };
+            labels.push(item.label());
+            level = &item.children;
+        }
+        labels.join(" > ")
+    }
+
+    /// Closes the menu the way Escape does, after policy approval, for an agent's dismiss
+    /// request. Closing an open menu is [`Outcome::Changed`] and an inactive menu is
+    /// [`Outcome::Handled`]. Queued actions stay available to drain.
+    pub fn dismiss_with(&mut self, mut context: ChangeContext<'_>) -> Change<Outcome> {
+        context.perform(ChangeReason::Cancel, || {
+            if self.reset() {
+                Outcome::Changed
+            } else {
+                Outcome::Handled
+            }
+        })
+    }
+
     /// Closes every open level while leaving queued actions available to drain.
     pub fn reset(&mut self) -> bool {
         if self.selected_path.is_empty() {
@@ -525,6 +554,7 @@ pub struct Menu<'a, T> {
     widget_state: WidgetState,
     mnemonics: bool,
     controls: Option<ItemControls>,
+    container: Option<(HitId, &'a str)>,
 }
 
 impl<'a, T> Menu<'a, T> {
@@ -537,7 +567,20 @@ impl<'a, T> Menu<'a, T> {
             widget_state: WidgetState::Normal,
             mnemonics: true,
             controls: None,
+            container: None,
         }
+    }
+
+    /// Registers the menu itself as a named control with the id `id`, role `Menu`, so an agent
+    /// can see whether it is open and which path is open, and dismiss it as Escape does. Its
+    /// checked state is whether the menu is active and, while it is, its value is the open path
+    /// from [`MenuState::open_path`]. Takes effect with [`controls`](Self::controls) and a hit
+    /// map. Pick an id below the first item id or past the last, and a name that is not blank;
+    /// a blank name leaves the menu unregistered. Nothing drawn changes.
+    #[must_use]
+    pub const fn menu_control(mut self, id: HitId, name: &'a str) -> Self {
+        self.container = Some((id, name));
+        self
     }
 
     /// Registers each visible item as a named control, role `MenuItem`, named by its label,
@@ -629,6 +672,7 @@ impl<T> Widget for Menu<'_, T> {
             return;
         }
         let colors = MenuColors::new(cx, self.widget_state);
+        self.register_menu(area, cx);
         let root = self.root_dropdown(area);
         let open = match (&root, self.controls) {
             (Some(dropdown), Some(_)) => self.open_panels(area, dropdown),
@@ -743,6 +787,21 @@ impl<T> Menu<'_, T> {
             found.extend(self.nested_panels(bounds, dropdown, panel, max_label));
         }
         found
+    }
+
+    fn register_menu(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let (Some(controls), Some((id, name))) = (self.controls, self.container) else {
+            return;
+        };
+        if name.trim().is_empty() {
+            return;
+        }
+        let mut metadata = ControlMetadata::new(name, AccessibilityRole::Menu)
+            .checked(Some(self.state.is_active()));
+        if self.state.is_active() {
+            metadata = metadata.value(self.state.open_path());
+        }
+        controls.register_container(cx, id, Rect::new(area.x, area.y, area.width, 1), metadata);
     }
 
     fn register(
