@@ -73,6 +73,16 @@ The resulting layout exposes pane and divider rectangles. `pane_at` and `divider
 
 Pane and divider IDs identify layout objects. The split does not publish a named control or accept an agent action. An application can expose a named command such as “Grow details”, resolve the target divider from its current tree, and apply the same resize operation as its keyboard handler.
 
+What a person does to a split, and what an agent can do about it:
+
+| Human gesture | Agent action | Result | Test |
+|---|---|---|---|
+| Drag a divider to resize two panes | none yet | A gap: the split registers no control. The application can run the same resize behind a named command. | `lunatui-widgets/tests/split.rs::dragging_a_divider_resizes_to_the_exact_cell_under_the_pointer` |
+| Resize with the keyboard | none yet | A gap, with the same workaround: the command calls `resize` with the displacement a key would give. | `lunatui-widgets/tests/split_keys.rs::growing_the_first_pane_moves_the_divider_right` |
+| Zoom a pane, or leave zoom | none yet | A gap: the application calls `toggle_zoom` behind a named command. | `lunatui-widgets/tests/split.rs::zoom_gives_one_pane_everything_and_hides_the_dividers` |
+| Close a pane | none yet | A gap: the application calls `close` behind a named command. | `lunatui-widgets/tests/split.rs::closing_a_pane_gives_its_space_to_its_sibling` |
+| See pane sizes and the zoomed pane | none yet | A gap: nothing is published; `panes`, `zoomed` and the layout stay inside the application. | `no test yet` |
+
 ## Limits and edge cases
 
 | Case | What happens | Test |
