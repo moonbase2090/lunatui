@@ -1,0 +1,148 @@
+<!-- Copyright (c) 2026 Moonbase 2090 LLC -->
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Lunatui WASM Playground PoC</title>
+  <link rel="stylesheet" href="/assets/sandbox/xterm.css" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111318; color: #e6eaf2; margin: 0; padding: 20px; }
+    .shell { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    .panel { background: #181c24; border: 1px solid #2b3140; border-radius: 10px; padding: 14px; }
+    label { display: block; font-size: 13px; margin: 10px 0 4px; color: #9fb0c9; }
+    select, input[type="range"], button { width: 100%; box-sizing: border-box; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row button { padding: 6px 10px; background: #263044; color: #e6eaf2; border: 1px solid #3c4a66; border-radius: 6px; cursor: pointer; }
+    pre { background: #0e1015; border: 1px solid #252b38; border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; }
+    #terminal { min-height: 360px; background: #0b0d12; border-radius: 8px; padding: 8px; overflow: auto; }
+    #status { font-size: 12px; color: #7ee787; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="panel">
+      <h2 style="margin:0 0 8px;font-size:16px;">Playground Knobs (Live WASM)</h2>
+      <div id="status">Loading lunatui-web WASM...</div>
+      <label for="template">Example</label>
+      <select id="template">
+        <option value="list" selected>List widget (interactive)</option>
+        <option value="form">Form widget (interactive)</option>
+        <option value="minimal">Minimal counter</option>
+      </select>
+      <label for="cols">Viewport Columns: <span id="cols-val">80</span></label>
+      <input id="cols" type="range" min="40" max="120" value="80" />
+      <label for="rows">Viewport Rows: <span id="rows-val">20</span></label>
+      <input id="rows" type="range" min="12" max="32" value="20" />
+      <div class="row">
+        <button id="btn-down" type="button">Down (↓)</button>
+        <button id="btn-enter" type="button">Enter (↵)</button>
+        <button id="btn-reset" type="button">Reset</button>
+      </div>
+      <label>Synced Rust Snippet</label>
+      <pre id="snippet"></pre>
+    </div>
+    <div class="panel">
+      <div id="terminal"></div>
+    </div>
+  </div>
+
+  <script src="/assets/sandbox/xterm.js"></script>
+  <script type="module">
+    import init, { Session } from '/assets/sandbox/lunatui_web.js';
+
+    const statusEl = document.getElementById('status');
+    const templateEl = document.getElementById('template');
+    const colsEl = document.getElementById('cols');
+    const rowsEl = document.getElementById('rows');
+    const colsVal = document.getElementById('cols-val');
+    const rowsVal = document.getElementById('rows-val');
+    const snippetEl = document.getElementById('snippet');
+    const termHost = document.getElementById('terminal');
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    let session = null;
+    let term = null;
+    let framesRendered = 0;
+
+    function updateSnippet() {
+      const tpl = templateEl.value;
+      const c = Number(colsEl.value);
+      const r = Number(rowsEl.value);
+      snippetEl.textContent =
+`// Real Lunatui WASM session (${tpl})
+let mut session = Session::new("${tpl}", ${c}, ${r})?;
+let initial_frame = session.tick(0.0);
+// Resize & key events stream real ANSI diffs`;
+    }
+
+    function writeFrame(bytes) {
+      if (bytes && bytes.length > 0) {
+        framesRendered += 1;
+        term.write(decoder.decode(bytes));
+        window.__pocMetrics = {
+          template: templateEl.value,
+          cols: Number(colsEl.value),
+          rows: Number(rowsEl.value),
+          framesRendered,
+          lastFrameBytes: bytes.length,
+          running: session.is_running(),
+        };
+      }
+    }
+
+    function mountSession() {
+      const tpl = templateEl.value;
+      const c = Number(colsEl.value);
+      const r = Number(rowsEl.value);
+      colsVal.textContent = String(c);
+      rowsVal.textContent = String(r);
+      updateSnippet();
+      if (session) session.free();
+      term.resize(c, r);
+      term.reset();
+      session = new Session(tpl, c, r);
+      writeFrame(session.tick(performance.now()));
+      statusEl.textContent = `Running real lunatui-web WASM (${tpl}, ${c}x${r})`;
+    }
+
+    await init('/assets/sandbox/lunatui_web_bg.wasm');
+    term = new window.Terminal({ cols: 80, rows: 20, convertEol: false, cursorBlink: false });
+    term.open(termHost);
+    term.onData((data) => {
+      if (session && session.is_running()) {
+        writeFrame(session.input(encoder.encode(data)));
+      }
+    });
+    mountSession();
+
+    templateEl.addEventListener('change', mountSession);
+    colsEl.addEventListener('input', () => {
+      const c = Number(colsEl.value);
+      const r = Number(rowsEl.value);
+      colsVal.textContent = String(c);
+      updateSnippet();
+      term.resize(c, r);
+      writeFrame(session.resize(c, r));
+      statusEl.textContent = `Resized live WASM (${templateEl.value}, ${c}x${r})`;
+    });
+    rowsEl.addEventListener('input', () => {
+      const c = Number(colsEl.value);
+      const r = Number(rowsEl.value);
+      rowsVal.textContent = String(r);
+      updateSnippet();
+      term.resize(c, r);
+      writeFrame(session.resize(c, r));
+      statusEl.textContent = `Resized live WASM (${templateEl.value}, ${c}x${r})`;
+    });
+    document.getElementById('btn-down').addEventListener('click', () => {
+      writeFrame(session.input(encoder.encode('\u001b[B')));
+    });
+    document.getElementById('btn-enter').addEventListener('click', () => {
+      writeFrame(session.input(encoder.encode('\r')));
+    });
+    document.getElementById('btn-reset').addEventListener('click', mountSession);
+  </script>
+</body>
+</html>
