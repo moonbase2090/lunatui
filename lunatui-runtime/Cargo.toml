@@ -42,7 +42,7 @@ path = "../examples/accessibility_roles.rs"
 required-features = ["app"]
 
 [dependencies]
-lunatui-core = { version = "0.1.49", path = "../lunatui-core" }
+lunatui-core = { version = "0.1.49", path = "../lunatui-core", features = ["subcell"] }
 lunatui-image = { version = "0.1.49", path = "../lunatui-image", optional = true }
 lunatui-prismattyc = { version = "0.1.49", path = "../lunatui-prismattyc", optional = true }
 lunatui-term = { version = "0.1.49", path = "../lunatui-term" }

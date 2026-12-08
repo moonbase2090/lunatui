@@ -10,8 +10,8 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 | Crate | `lunatui-widgets` |
 | Feature | `chart` (on by default, because the default feature `pixel-chart` enables it; part of `all-widgets`); `pixel-chart` adds antialiased pixel plots |
 | Source | `lunatui-widgets/src/chart.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart` when registered by the application |
+| Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the application owns the points and bounds |
 | Checked at | 0.1.49 |
 
@@ -87,7 +87,7 @@ The y axis labels take a gutter on the left, right aligned. The x axis labels ta
 
 ## Named control and agent
 
-`Chart` has no accessibility role and no agent action. An agent reads the data from the application, not from the screen. See [named controls](../named-controls.md).
+`Chart::chart_render_mode` overrides the session mode. `Chart::render_chart` draws the widget and returns the requested, effective, and supported modes. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 
