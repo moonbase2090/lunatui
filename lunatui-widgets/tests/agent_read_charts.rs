@@ -251,3 +251,73 @@ fn a_pixel_pie_reads_the_same_as_the_pie_it_draws() -> Test {
     );
     Ok(())
 }
+
+#[test]
+fn one_chart_control_carries_the_data_and_the_render_mode_an_agent_switches() -> Test {
+    use lunatui_runtime::{ChartRenderMode as Mode, ControlMetadata, Outcome};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let samples = [3_u64, 5, 9];
+    let mut requested = Mode::PlainEighths;
+    let draw = |requested: Mode, hits: &mut HitMap| {
+        let mut grid = Grid::new(3, 1);
+        let mut clusters = ClusterTable::new();
+        let chart = Sparkline::new(&samples[..])
+            .pixels(false)
+            .chart_render_mode(requested);
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme).hit_map(hits);
+        let area = Rect::new(0, 0, 3, 1);
+        let state = chart.render_chart(area, &mut cx);
+        cx.register_control(Some(HitId(1)), area, 0, || {
+            let metadata = ControlMetadata::new("Latency", Role::Chart).chart_render_mode(state);
+            let metadata = match chart.control_range() {
+                Some(range) => metadata.range(range),
+                None => metadata,
+            };
+            match chart.control_value() {
+                Some(value) => metadata.value(value),
+                None => metadata,
+            }
+        });
+    };
+    let mut hits = HitMap::new();
+    draw(requested, &mut hits);
+    let read = Agent::snapshot(&hits, None)
+        .find(Selector::new(Role::Chart, "Latency"))?
+        .cloned()
+        .ok_or("no Latency chart")?;
+    assert_eq!(read.value.as_deref(), Some("values: 3, 5, 9\nscale: 0..9"));
+    assert_eq!(read.actions, vec![ActionKind::SetChartRenderMode]);
+    assert_eq!(
+        read.chart_render_mode
+            .map(lunatui_runtime::ChartRenderState::requested),
+        Some(Mode::PlainEighths)
+    );
+
+    let mut agent = Agent::new();
+    agent.act(
+        &hits,
+        Selector::new(Role::Chart, "Latency"),
+        Action::SetChartRenderMode(Mode::Braille),
+    )?;
+    let request = agent.take().ok_or("a queued request")?;
+    assert_eq!(
+        request
+            .apply(&mut requested, request.context())
+            .into_value(),
+        Some(Outcome::Changed)
+    );
+    hits.clear();
+    draw(requested, &mut hits);
+    let read = Agent::snapshot(&hits, None)
+        .find(Selector::new(Role::Chart, "Latency"))?
+        .cloned()
+        .ok_or("no Latency chart")?;
+    assert_eq!(
+        read.chart_render_mode
+            .map(lunatui_runtime::ChartRenderState::requested),
+        Some(Mode::Braille)
+    );
+    assert_eq!(read.value.as_deref(), Some("values: 3, 5, 9\nscale: 0..9"));
+    Ok(())
+}

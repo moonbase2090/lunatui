@@ -3,6 +3,7 @@
 
 use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, text_display_width};
 use lunatui_layout::Constraint;
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::chart_text::{self, ValueText};
@@ -227,6 +228,7 @@ pub struct Chart<'a> {
     background: Option<Style>,
     pixels: bool,
     text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<'a> Chart<'a> {
@@ -243,7 +245,15 @@ impl<'a> Chart<'a> {
             background: None,
             pixels: true,
             text: ValueText::new(),
+            requested_mode: None,
         }
+    }
+
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
     }
 
     /// Uses antialiased pixels when supported (the default), or explicitly selects cells.
@@ -468,7 +478,7 @@ impl Chart<'_> {
         }
     }
 
-    fn rasterize(&self, plot: &mut Raster) {
+    fn rasterize(&self, plot: &mut Raster, mode: Option<ChartRenderMode>) {
         let window = Window {
             x: self.x_axis.bounds,
             y: self.y_axis.bounds,
@@ -481,7 +491,11 @@ impl Chart<'_> {
             set.plot_into(&mut CellPlot {
                 raster: &mut layer,
                 window,
-                marker: set.marker,
+                marker: match mode {
+                    Some(ChartRenderMode::Sextants) => Marker::Sextant,
+                    Some(ChartRenderMode::Braille) => Marker::Braille,
+                    _ => set.marker,
+                },
                 series,
             });
             plot.overlay(&layer);
@@ -597,11 +611,12 @@ impl Chart<'_> {
     }
 }
 
-impl Widget for Chart<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+impl Chart<'_> {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         let area = clip_area_to_coordinates(area);
         if area.width == 0 || area.height == 0 {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         cx.clear_area(area, self.background.unwrap_or_default());
         let y_labels = self
@@ -624,7 +639,7 @@ impl Widget for Chart<'_> {
             .min(area.width.saturating_sub(2))
             .saturating_add(1);
         if area.width <= left || area.height <= top + bottom {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         let rect = Rect::new(
             area.x.saturating_add(left),
@@ -635,16 +650,32 @@ impl Widget for Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(feature = "pixel-chart"),
+            &[ChartRenderMode::Sextants, ChartRenderMode::Braille],
+        );
         #[cfg(feature = "pixel-chart")]
-        if self.pixels && self.draw_pixels(rect, legend.as_ref(), &look, cx) {
-            return;
+        if self.pixels
+            && cx.chart_uses_raster(state)
+            && self.draw_pixels(rect, legend.as_ref(), &look, cx)
+        {
+            return state;
         }
+        let state = state.raster_fallback();
         let mut plot = Raster::new(rect);
-        self.rasterize(&mut plot);
+        self.rasterize(&mut plot, state.effective());
         self.draw_plot(&plot, cx);
         if let Some(legend) = legend {
             self.draw_legend(&legend, &look, cx, true);
         }
+        state
+    }
+}
+
+impl Widget for Chart<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

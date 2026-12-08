@@ -10,8 +10,8 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Crate | `lunatui-widgets` |
 | Feature | `barchart` (on by default, because the default feature `pixel-barchart` enables it; part of `all-widgets`); `pixel-barchart` adds antialiased bar ends |
 | Source | `lunatui-widgets/src/bar_chart.rs` |
-| Role | `AccessibilityRole::Chart` inside a `NamedControl` |
-| Agent actions | none |
+| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
+| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
 | State | none; the application owns the values |
 | Checked at | 0.1.49 |
 
@@ -77,7 +77,9 @@ Each bar's length is its value over `max`, or over the largest value in the char
 
 ## Named control and agent
 
-Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(...)` and an agent reads it. The control's value is one line per fact: `scale:` gives `0..max`, the fixed `max` or the largest value, then `bars:` for a chart built from bars, or one `group 0 Q1:` line per group, lists each bar as `label = value`, or the value alone for a bar with no label. A chart takes no action. See [named controls](../named-controls.md).
+Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(...)` and an agent reads it. The control's value is one line per fact: `scale:` gives `0..max`, the fixed `max` or the largest value, then `bars:` for a chart built from bars, or one `group 0 Q1:` line per group, lists each bar as `label = value`, or the value alone for a bar with no label. See [named controls](../named-controls.md).
+
+`BarChart::chart_render_mode` overrides the session mode. `BarChart::render_chart` draws the widget and returns the requested, effective, and supported modes. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes); to give one control both the data and the mode, add the widget's `control_value` and `control_range` to that registration.
 
 ## Limits and edge cases
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Rect, Size, Style, clip_display_prefix, text_display_width};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::raster::{Marker, Raster, Window, glyph};
@@ -307,6 +308,7 @@ pub struct Canvas<F> {
     background: Option<Style>,
     state: WidgetState,
     pixels: bool,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<F> Canvas<F>
@@ -324,6 +326,7 @@ where
             background: None,
             state: WidgetState::Normal,
             pixels: true,
+            requested_mode: None,
         }
     }
 
@@ -358,6 +361,13 @@ where
         self
     }
 
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
+    }
+
     /// Style the area is reset to before anything is drawn, such as a panel background. Without
     /// one, cells are reset to the default style.
     #[must_use]
@@ -372,13 +382,8 @@ where
         self.state = state;
         self
     }
-}
-
-impl<F> Widget for Canvas<F>
-where
-    F: Fn(&mut Context<'_>),
-{
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    /// Draws the canvas and reports its requested, effective and supported chart modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         let area = Rect::new(
             area.x,
             area.y,
@@ -392,18 +397,30 @@ where
             y: self.y_bounds,
         };
         if area.width.min(area.height) == 0 || !window.usable() {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(feature = "pixel-canvas"),
+            &[ChartRenderMode::Sextants, ChartRenderMode::Braille],
+        );
+        let marker = match state.raster_fallback().effective() {
+            Some(ChartRenderMode::Sextants) => Marker::Sextant,
+            Some(ChartRenderMode::Braille) => Marker::Braille,
+            _ => self.marker,
+        };
         let mut styles = Vec::new();
         let mut context = Context {
             window,
-            marker: self.marker,
+            marker,
             committed: Raster::new(area),
             current: Raster::new(area),
             styles: &mut styles,
             labels: Vec::new(),
             #[cfg(feature = "pixel-canvas")]
-            native: self.pixels.then(|| pixel::Native::new(area, cx)).flatten(),
+            native: (self.pixels && cx.chart_uses_raster(state))
+                .then(|| pixel::Native::new(area, cx))
+                .flatten(),
         };
         (self.paint)(&mut context);
         context.layer();
@@ -431,7 +448,7 @@ where
                 cx,
             )
         }) {
-            return;
+            return state;
         }
         for row in 0..area.height {
             for column in 0..area.width {
@@ -447,6 +464,16 @@ where
             }
         }
         draw_labels(&labels, background, self.state, cx);
+        state.raster_fallback()
+    }
+}
+
+impl<F> Widget for Canvas<F>
+where
+    F: Fn(&mut Context<'_>),
+{
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

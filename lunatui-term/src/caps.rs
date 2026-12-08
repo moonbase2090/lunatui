@@ -227,7 +227,7 @@ pub enum Multiplexer {
 /// use lunatui_term::TermIdentity;
 ///
 /// fn destructures(value: TermIdentity) {
-///     let TermIdentity { program: _, version: _, prismattyc_native: _, multiplexer: _ } = value;
+///     let TermIdentity { program: _, version: _, prismattyc_native: _, multiplexer: _, pmux: _ } = value;
 /// }
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -242,6 +242,8 @@ pub struct TermIdentity {
     pub prismattyc_native: bool,
     /// Multiplexer variables from the environment.
     pub multiplexer: Multiplexer,
+    /// The process runs in a pmux pane.
+    pub pmux: bool,
 }
 
 /// Environment the probe reads before any query.
@@ -273,6 +275,8 @@ pub struct ProbeEnv {
     pub force_color: bool,
     /// `TMUX` and `STY`.
     pub multiplexer: Multiplexer,
+    /// A pmux socket and pane ID are present.
+    pub pmux: bool,
 }
 
 impl ProbeEnv {
@@ -317,6 +321,12 @@ impl ProbeEnv {
         self.multiplexer = value;
         self
     }
+
+    /// Sets whether the process runs in a pmux pane.
+    pub const fn pmux(mut self, value: bool) -> Self {
+        self.pmux = value;
+        self
+    }
 }
 
 impl ProbeEnv {
@@ -336,6 +346,7 @@ impl ProbeEnv {
             no_color: env::var_nonempty("NO_COLOR"),
             force_color: env::var_forces_color("CLICOLOR_FORCE"),
             multiplexer,
+            pmux: env::var_nonempty("PMUX_SOCKET") && env::var_nonempty("PRISMATTYC_PANE_ID"),
         }
     }
 }
@@ -428,6 +439,7 @@ impl Caps {
             identity: TermIdentity {
                 program: env.term_program.clone(),
                 multiplexer: env.multiplexer,
+                pmux: env.pmux,
                 ..TermIdentity::default()
             },
             ..Self::default()

@@ -7,6 +7,7 @@ mod pixel;
 pub use pixel::PixelPieChart;
 
 use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, width};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::chart_text::{self, ValueText};
@@ -136,6 +137,7 @@ pub struct PieChart {
     caption: Option<String>,
     state: WidgetState,
     text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 #[derive(Clone, Copy)]
@@ -170,7 +172,15 @@ impl PieChart {
             caption: None,
             state: WidgetState::Normal,
             text: ValueText::new(),
+            requested_mode: None,
         }
+    }
+
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
     }
 
     /// The glyphs the disc is drawn with.
@@ -453,10 +463,10 @@ impl PieChart {
         }
     }
 
-    fn draw_disc(&self, cx: &mut RenderCx<'_>, palette: &[Color], pie: Rect) {
+    fn draw_disc(&self, cx: &mut RenderCx<'_>, palette: &[Color], pie: Rect, marker: Marker) {
         let disc = self.disc(pie);
         let sectors = self.sectors();
-        let (columns, rows) = sub_cells(self.marker);
+        let (columns, rows) = sub_cells(marker);
         let mut hits = [None; MAX_SUB];
         for y in pie.y..pie.y + pie.height {
             for x in pie.x..pie.x + pie.width {
@@ -470,7 +480,7 @@ impl PieChart {
                     }
                 }
                 let count = usize::from(columns * rows);
-                self.draw_cell(cx, palette, (x, y), &hits[..count]);
+                self.draw_cell(cx, palette, (x, y), &hits[..count], marker);
             }
         }
     }
@@ -481,12 +491,13 @@ impl PieChart {
         palette: &[Color],
         (x, y): (u16, u16),
         hits: &[Option<usize>],
+        marker: Marker,
     ) {
         let Some(main) = majority(hits, None) else {
             return;
         };
         let fg = self.slice_color(cx, palette, main);
-        if self.marker == Marker::Braille {
+        if marker == Marker::Braille {
             let mask = hits
                 .iter()
                 .enumerate()
@@ -503,7 +514,7 @@ impl PieChart {
             .filter(|(_, hit)| **hit == Some(main))
             .map(|(at, _)| 1_u8 << at)
             .sum::<u8>();
-        let glyph = match self.marker {
+        let glyph = match marker {
             Marker::HalfBlock => ['█', '▀', '▄', '█'][usize::from(mask & 3)],
             Marker::Quadrant => QUADRANT[usize::from(mask & 15)],
             Marker::Sextant => sextant(mask),
@@ -605,15 +616,46 @@ impl PieChart {
     }
 }
 
-impl Widget for PieChart {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+impl PieChart {
+    const TEXT_MODES: &[ChartRenderMode] = &[
+        ChartRenderMode::Sextants,
+        ChartRenderMode::Braille,
+        ChartRenderMode::TwoColorHalfBlocks,
+    ];
+
+    fn draw_cell_chart(
+        &self,
+        area: Rect,
+        cx: &mut RenderCx<'_>,
+        mode: Option<ChartRenderMode>,
+        fallback: Marker,
+    ) {
+        let marker = match mode {
+            Some(ChartRenderMode::Sextants) => Marker::Sextant,
+            Some(ChartRenderMode::Braille) => Marker::Braille,
+            Some(ChartRenderMode::TwoColorHalfBlocks) => Marker::HalfBlock,
+            _ => fallback,
+        };
         let layout = self.layout(area);
         let palette = palette(cx);
-        self.draw_disc(cx, &palette, layout.pie);
+        self.draw_disc(cx, &palette, layout.pie, marker);
         self.draw_center(cx, layout.pie);
         cx.keep_backgrounds(layout.legend, |cx| {
             self.draw_legend(cx, &palette, layout.legend);
         });
+    }
+
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
+        let state = cx.chart_render_state(self.requested_mode, false, Self::TEXT_MODES);
+        self.draw_cell_chart(area, cx, state.effective(), self.marker);
+        state
+    }
+}
+
+impl Widget for PieChart {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

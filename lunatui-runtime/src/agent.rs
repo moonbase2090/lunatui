@@ -12,7 +12,8 @@ use lunatui_core::Rect;
 use crate::hit::write_string;
 use crate::{
     AccessibilityRole, AmbiguousControl, Change, ChangeContext, ChangeReason, ChangeSource,
-    Control, ControlRange, HitId, HitMap, LayerId, Outcome, ScrollPosition,
+    ChartRenderMode, ChartRenderState, Control, ControlRange, HitId, HitMap, LayerId, Outcome,
+    ScrollPosition,
 };
 
 /// Most controls returned by one [`Agent::query`] call.
@@ -32,6 +33,8 @@ pub enum ActionKind {
     Select,
     /// Replace the control's value.
     SetValue,
+    /// Choose the chart's requested drawing mode.
+    SetChartRenderMode,
     /// Move the view of a scrollable control by rows.
     Scroll,
     /// Move the item to another place in its list, such as a tab to another position.
@@ -54,6 +57,7 @@ impl ActionKind {
             Self::Toggle => "toggle",
             Self::Select => "select",
             Self::SetValue => "set_value",
+            Self::SetChartRenderMode => "set_chart_render_mode",
             Self::Scroll => "scroll",
             Self::Move => "move",
             Self::Dismiss => "dismiss",
@@ -62,9 +66,12 @@ impl ActionKind {
         }
     }
 
-    const fn for_control(role: AccessibilityRole, checked: bool) -> &'static [Self] {
-        match role {
-            AccessibilityRole::ListItem if checked => {
+    const fn for_control(control: &Control<'_>) -> &'static [Self] {
+        match control.role {
+            AccessibilityRole::Chart if control.chart_render_mode.is_some() => {
+                &[Self::SetChartRenderMode]
+            }
+            AccessibilityRole::ListItem if control.checked.is_some() => {
                 &[Self::Focus, Self::Select, Self::Activate, Self::Toggle]
             }
             AccessibilityRole::Button => &[Self::Focus, Self::Activate],
@@ -108,6 +115,8 @@ pub enum Action {
     Select,
     /// Replace the control's value.
     SetValue(String),
+    /// Set a chart's requested drawing mode. Unsupported choices fall back during rendering.
+    SetChartRenderMode(ChartRenderMode),
     /// Move the view of a scrollable control by this many rows: down when positive, up when
     /// negative.
     Scroll(isize),
@@ -137,6 +146,7 @@ impl Action {
             Self::Toggle => ChangeReason::Toggle,
             Self::Select => ChangeReason::Select,
             Self::SetValue(_) => ChangeReason::Edit,
+            Self::SetChartRenderMode(_) => ChangeReason::Mode,
         }
     }
 
@@ -149,6 +159,7 @@ impl Action {
             Self::Toggle => ActionKind::Toggle,
             Self::Select => ActionKind::Select,
             Self::SetValue(_) => ActionKind::SetValue,
+            Self::SetChartRenderMode(_) => ActionKind::SetChartRenderMode,
             Self::Scroll(_) => ActionKind::Scroll,
             Self::Move(_) => ActionKind::Move,
             Self::Dismiss => ActionKind::Dismiss,
@@ -521,6 +532,8 @@ pub struct AgentControl {
     pub range: Option<ControlRange>,
     /// Which rows a scrollable control shows, or `None` for a control that does not scroll.
     pub scroll: Option<ScrollPosition>,
+    /// The chart's requested, effective and supported drawing modes, when provided.
+    pub chart_render_mode: Option<ChartRenderState>,
     /// The keyboard shortcut a person sees for the control, such as `Ctrl+S`.
     pub shortcut: Option<String>,
     /// The letter that chooses the control while its menu is open.
@@ -774,6 +787,25 @@ fn write_control(writer: &mut impl Write, control: &AgentControl) -> io::Result<
         )?,
         None => writer.write_all(b"null")?,
     }
+    if let Some(chart) = control.chart_render_mode {
+        write!(
+            writer,
+            ",\"chart_render_mode\":{{\"requested\":\"{}\",\"effective\":",
+            chart.requested().name()
+        )?;
+        match chart.effective() {
+            Some(mode) => write_string(writer, mode.name())?,
+            None => writer.write_all(b"null")?,
+        }
+        writer.write_all(b",\"supported\":[")?;
+        for (index, mode) in chart.supported().enumerate() {
+            if index > 0 {
+                writer.write_all(b",")?;
+            }
+            write_string(writer, mode.name())?;
+        }
+        writer.write_all(b"]}")?;
+    }
     writer.write_all(b"}")
 }
 
@@ -915,7 +947,7 @@ impl Agent {
             return Err(ActError::Disabled);
         }
         let kind = action.kind();
-        if !ActionKind::for_control(control.role, control.checked.is_some()).contains(&kind) {
+        if !ActionKind::for_control(&control).contains(&kind) {
             return Err(ActError::Unsupported(kind));
         }
         let permission = match &mut self.allow {
@@ -1148,6 +1180,8 @@ pub struct ControlValue {
     pub range: Option<ControlRange>,
     /// Which rows a scrollable control shows.
     pub scroll: Option<ScrollPosition>,
+    /// The chart's drawing mode, when provided.
+    pub chart_render_mode: Option<ChartRenderState>,
     /// Disabled, focused, selected and invalid, in that order, for those that hold.
     pub states: Vec<ControlState>,
 }
@@ -1218,6 +1252,7 @@ impl Subscription {
                 checked: agent.checked,
                 range: agent.range,
                 scroll: agent.scroll,
+                chart_render_mode: agent.chart_render_mode,
                 states: agent.states,
             };
             if let Some(seen) = &self.seen {
@@ -1274,6 +1309,7 @@ fn agent_control(control: Control<'_>, focused: Option<HitId>) -> AgentControl {
         checked: control.checked,
         range: control.range,
         scroll: control.scroll,
+        chart_render_mode: control.chart_render_mode,
         shortcut: control.shortcut.map(str::to_owned),
         mnemonic: control.mnemonic,
         destructive: control.is_destructive(),
@@ -1289,7 +1325,7 @@ fn agent_control(control: Control<'_>, focused: Option<HitId>) -> AgentControl {
         actions: if control.disabled {
             Vec::new()
         } else {
-            ActionKind::for_control(control.role, control.checked.is_some()).to_vec()
+            ActionKind::for_control(&control).to_vec()
         },
         parent: control.layer,
         area: control.area,
@@ -1300,6 +1336,19 @@ fn agent_control(control: Control<'_>, focused: Option<HitId>) -> AgentControl {
 pub trait Act {
     /// Applies `action`, answering [`Outcome::Ignored`] for one this state does not take.
     fn act(&mut self, action: &Action) -> Outcome;
+}
+
+impl Act for ChartRenderMode {
+    fn act(&mut self, action: &Action) -> Outcome {
+        if let Action::SetChartRenderMode(mode) = action
+            && self != mode
+        {
+            *self = *mode;
+            Outcome::Changed
+        } else {
+            Outcome::Ignored
+        }
+    }
 }
 
 /// Lends [`Act`] to a closure, for state whose rules live beside it rather than in it, such as

@@ -10,8 +10,8 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 | Crate | `lunatui-widgets` |
 | Feature | `sparkline` (on by default, because the default feature `pixel-sparkline` enables it; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` add the pixel and Graphite drawing |
 | Source | `lunatui-widgets/src/sparkline.rs` |
-| Role | `AccessibilityRole::Chart` inside a `NamedControl` |
-| Agent actions | none |
+| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
+| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
 | State | none; the application owns the samples |
 | Checked at | 0.1.49 |
 
@@ -70,7 +70,9 @@ One sample takes one column, and only as many samples as there are columns are d
 
 ## Named control and agent
 
-Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparkline).name(...)` and an agent reads it. The control's value is one line per fact: `values:` lists every sample, `-` for a missing one, and `scale:` gives the readings the bars are drawn between, `0..max` or, with `Baseline::Minimum`, `smallest..max`. Its `range` is that scale with `now` the latest present sample, and a sparkline with no present sample has none. A chart takes no action, and a disabled sparkline reads as disabled. See [named controls](../named-controls.md).
+Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparkline).name(...)` and an agent reads it. The control's value is one line per fact: `values:` lists every sample, `-` for a missing one, and `scale:` gives the readings the bars are drawn between, `0..max` or, with `Baseline::Minimum`, `smallest..max`. Its `range` is that scale with `now` the latest present sample, and a sparkline with no present sample has none. A disabled sparkline reads as disabled. See [named controls](../named-controls.md).
+
+`Sparkline::chart_render_mode` overrides the session mode. `Sparkline::render_chart` draws the widget and returns the requested, effective, and supported modes. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes); to give one control both the data and the mode, add the widget's `control_value` and `control_range` to that registration.
 
 ## Limits and edge cases
 
@@ -95,7 +97,9 @@ Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparklin
 | Off or incapable frame | No metrics are queried. | `lunatui-widgets/tests/pixel_sparkline.rs::off_and_incapable_paths_do_not_query_metrics_and_zero_area_does_not_read_values` |
 | More samples than columns | Only the first columns' worth are drawn. | `no test yet` |
 | Agent reads the series | The value lists every sample and the scale drawn; the range ends at the latest sample, and `+` in the app shows up in both the bars and the value. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_a_sparkline_s_samples_and_the_scale_its_bars_are_drawn_on` |
-| Agent acts on it | `Chart` takes no action; a disabled chart still reads its data and lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_chart_takes_no_action_and_a_disabled_one_says_so` |
+| Agent acts on it | A `Chart` in a `NamedControl` takes no action; a disabled chart still reads its data and lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_chart_takes_no_action_and_a_disabled_one_says_so` |
+| Agent switches chart mode | The next draw reports the selected mode and falls back if the image is declined. | `lunatui-widgets/tests/pixel_sparkline.rs::agent_switches_chart_modes_and_observes_a_declined_raster_fall_back` |
+| One control with data and mode | The data text and the render-mode state share one `Chart` control; switching the mode leaves the data as it was. | `lunatui-widgets/tests/agent_read_charts.rs::one_chart_control_carries_the_data_and_the_render_mode_an_agent_switches` |
 
 ## Related
 

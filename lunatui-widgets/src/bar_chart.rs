@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, text_display_width};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::chart_text::{self, ValueText};
@@ -146,6 +147,7 @@ pub struct BarChart<'a> {
     value_style: Option<Style>,
     pixels: bool,
     text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<'a> BarChart<'a> {
@@ -177,6 +179,7 @@ impl<'a> BarChart<'a> {
             value_style: None,
             pixels: true,
             text: ValueText::new(),
+            requested_mode: None,
         }
     }
 
@@ -255,6 +258,13 @@ impl<'a> BarChart<'a> {
     #[must_use]
     pub const fn value_style(mut self, style: Style) -> Self {
         self.value_style = Some(style);
+        self
+    }
+
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
         self
     }
 
@@ -799,23 +809,36 @@ impl Visitor for CellBackend<'_, '_> {
     }
 }
 
-impl Widget for BarChart<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+impl BarChart<'_> {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         let area = clip_area_to_coordinates(area);
         if area.width == 0 || area.height == 0 {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         cx.clear_area(area, self.background.unwrap_or_default());
         let layout = Layout::new(self, area, cx);
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(feature = "pixel-barchart"),
+            &[ChartRenderMode::PlainEighths],
+        );
         #[cfg(feature = "pixel-barchart")]
-        if self.pixels && pixel::render(&layout, cx) {
-            return;
+        if self.pixels && cx.chart_uses_raster(state) && pixel::render(&layout, cx) {
+            return state;
         }
         let result = layout.visit(&mut CellBackend { cx });
         match result {
             Ok(()) => (),
             Err(never) => match never {},
         }
+        state.raster_fallback()
+    }
+}
+
+impl Widget for BarChart<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

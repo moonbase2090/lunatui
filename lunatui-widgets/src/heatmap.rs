@@ -4,7 +4,9 @@
 use std::ops::RangeInclusive;
 
 use lunatui_core::{Rect, Size, Style, clip_display_prefix, width};
-use lunatui_runtime::{AccessibilityRole, Action, ControlRange, Outcome};
+use lunatui_runtime::{
+    AccessibilityRole, Action, ChartRenderMode, ChartRenderState, ControlRange, Outcome,
+};
 #[cfg(feature = "input")]
 use lunatui_term::{KeyCode, KeyEvent, KeyKind, Modifiers};
 use lunatui_theme::Token;
@@ -81,6 +83,7 @@ pub struct Heatmap<'a> {
     selected: Option<HeatmapCell>,
     state: WidgetState,
     text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<'a> Heatmap<'a> {
@@ -95,7 +98,15 @@ impl<'a> Heatmap<'a> {
             selected: None,
             state: WidgetState::Normal,
             text: ValueText::new(),
+            requested_mode: None,
         }
+    }
+
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
     }
 
     /// Reserves a header row. Labels clip to their cells; extra labels are ignored.
@@ -404,8 +415,9 @@ impl<'a> Heatmap<'a> {
     }
 }
 
-impl Widget for Heatmap<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+impl Heatmap<'_> {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         let layout = self.layout(area);
         let mut text = Style::new()
             .fg(cx.token(Token::TextPrimary))
@@ -449,6 +461,13 @@ impl Widget for Heatmap<'_> {
                 }
             }
         }
+        cx.chart_render_state(self.requested_mode, false, &[])
+    }
+}
+
+impl Widget for Heatmap<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
