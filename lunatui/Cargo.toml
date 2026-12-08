@@ -250,6 +250,11 @@ required-features = ["image-presenter"]
 test = true
 
 [[example]]
+name = "chart_modes"
+path = "../examples/chart_modes.rs"
+required-features = ["image-presenter"]
+
+[[example]]
 name = "pixel_canvas"
 path = "../examples/pixel_canvas.rs"
 required-features = ["image-presenter"]
