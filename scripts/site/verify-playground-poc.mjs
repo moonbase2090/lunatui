@@ -6,7 +6,7 @@
 // the shipped site/assets/sandbox/lunatui_web_bg.wasm bundle.
 
 import http from 'node:http';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -26,10 +26,18 @@ const MIME = {
   '.wasm': 'application/wasm',
 };
 
+const routes = new Map([
+  ['/', pocHtml],
+  ...['xterm.css', 'xterm.js', 'lunatui_web.js', 'lunatui_web_bg.wasm'].map((name) => {
+    const route = `/assets/sandbox/${name}`;
+    return [route, join(siteDir, route)];
+  }),
+]);
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
-  const filePath = urlPath === '/' ? pocHtml : join(siteDir, urlPath);
-  if (!existsSync(filePath)) {
+  const filePath = routes.get(urlPath);
+  if (!filePath) {
     res.writeHead(404);
     res.end('not found');
     return;
@@ -74,10 +82,12 @@ await page.selectOption('#template', 'form');
 await page.waitForFunction(() => window.__pocMetrics.template === 'form');
 const afterSwitch = await readState();
 
+const unlistedStatus = (await page.request.get(`http://127.0.0.1:${port}/package.json`)).status();
 await browser.close();
 server.close();
 
 const checks = [
+  ['unlisted site file returns 404', unlistedStatus === 404],
   ['zero page errors', errors.length === 0],
   ['initial list renders Gauge selected', initial.text.includes('> Gauge')],
   ['Down moves selection to Table', afterDown.text.includes('> Table')],
