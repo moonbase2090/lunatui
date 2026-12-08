@@ -82,17 +82,13 @@ impl ChartRenderMode {
 
 /// What the terminal can display, independent of the renderers a widget implements.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Each field describes an independent terminal capability."
-)]
 pub struct ChartCapabilities {
     glyphs: GlyphCapabilities,
     graphics: GraphicsProtocol,
     lumen_vector: bool,
     kitty_placeholders: bool,
     terminal_blocks: bool,
-    true_color: bool,
+    color: ColorDepth,
 }
 
 impl ChartCapabilities {
@@ -122,7 +118,7 @@ impl ChartCapabilities {
             graphics,
             kitty_placeholders,
             terminal_blocks,
-            true_color: caps.color == ColorDepth::TrueColor,
+            color: caps.color,
             ..Self::default()
         }
     }
@@ -175,9 +171,11 @@ impl ChartCapabilities {
             Mode::Sixel => matches!(self.graphics, GraphicsProtocol::Sixel),
             Mode::Iterm2 => matches!(self.graphics, GraphicsProtocol::Iterm2),
             Mode::Octants => self.glyphs.octants,
-            Mode::DiagonalWedges => self.glyphs.diagonal_wedges,
-            Mode::Sextants => self.glyphs.sextants,
-            Mode::BlendedEighths => self.glyphs.blocks && self.true_color,
+            Mode::DiagonalWedges => self.glyphs.supports_diagonal_wedges(),
+            Mode::Sextants => self.glyphs.supports_sextants(),
+            Mode::BlendedEighths => {
+                self.glyphs.blocks && matches!(self.color, ColorDepth::TrueColor)
+            }
             Mode::PlainEighths | Mode::TwoColorHalfBlocks => self.glyphs.blocks,
             Mode::Braille => self.glyphs.braille,
         }
@@ -194,13 +192,11 @@ impl ChartCapabilities {
 fn terminal_glyphs(program: &str, version: &str) -> GlyphCapabilities {
     let glyphs = GlyphCapabilities::default();
     match program {
-        // Kitty added octants in 0.40 alongside the native box glyph implementation.
         "kitty" if version_pair(version).is_some_and(|version| version >= (0, 40)) => glyphs
             .octants(true)
             .diagonal_wedges(true)
             .sextants(true)
             .braille(true),
-        // Ghostty 1.2 added the built-in legacy computing glyphs.
         "ghostty" if version_pair(version).is_some_and(|version| version >= (1, 2)) => {
             glyphs.octants(true).diagonal_wedges(true).sextants(true)
         }

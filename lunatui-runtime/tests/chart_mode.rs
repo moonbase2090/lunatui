@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Chart renderer resolution through the public terminal and runtime APIs.
+#![doc = include_str!("../README.md")]
 
 use lunatui_core::subcell::GlyphCapabilities;
 use lunatui_runtime::{ChartCapabilities, ChartRenderMode as Mode, ChartRenderState};
