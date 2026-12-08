@@ -6,6 +6,7 @@ use core::fmt;
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 
 use lunatui_core::UnderlineStyle;
+use lunatui_runtime::{ChartRenderConfig, ChartRenderMode, ChartRenderState};
 
 use crate::overlay::blend_rgb;
 use lunatui_theme::{Theme, Token};
@@ -30,6 +31,7 @@ pub struct RenderCx<'a> {
     #[cfg(any(feature = "native-alpha", feature = "native-subcell"))]
     native: bool,
     mode: lunatui_runtime::RenderMode,
+    charts: ChartRenderConfig,
     #[cfg(feature = "pixel-cx")]
     text_metrics: Option<&'a dyn crate::graphite::TextMetrics>,
     #[cfg(feature = "graphite-text")]
@@ -79,6 +81,7 @@ impl<'a> RenderCx<'a> {
             #[cfg(any(feature = "native-alpha", feature = "native-subcell"))]
             native: false,
             mode: lunatui_runtime::RenderMode::Cell,
+            charts: ChartRenderConfig::default(),
             #[cfg(feature = "pixel-cx")]
             text_metrics: None,
             #[cfg(feature = "graphite-text")]
@@ -97,6 +100,61 @@ impl<'a> RenderCx<'a> {
     #[must_use]
     pub fn mode(&self) -> lunatui_runtime::RenderMode {
         self.mode
+    }
+
+    /// Sets the default mode and capabilities for charts drawn through this context.
+    #[must_use]
+    pub fn chart_render_config(mut self, config: ChartRenderConfig) -> Self {
+        self.charts = config;
+        self
+    }
+
+    /// Selects a renderer for a chart, using the context default when `requested` is absent.
+    ///
+    /// Custom charts supply modes they can draw here. Pass `direct_raster` only when the chart
+    /// implements a direct image renderer for its drawing area.
+    #[must_use]
+    pub fn chart_render_state(
+        &self,
+        requested: Option<ChartRenderMode>,
+        direct_raster: bool,
+        renderers: &[ChartRenderMode],
+    ) -> ChartRenderState {
+        #[cfg(feature = "image")]
+        let raster = self.charts.capabilities().direct_raster_mode().filter(|_| {
+            direct_raster
+                && !self.charts.uses_native_raster()
+                && self
+                    .image_sink
+                    .as_deref()
+                    .is_some_and(ImageSink::supports_pixels)
+        });
+        #[cfg(not(feature = "image"))]
+        let raster = {
+            let _ = direct_raster;
+            None
+        };
+        self.charts
+            .resolve(requested, renderers.iter().copied().chain(raster))
+    }
+
+    #[cfg(any(
+        feature = "pixel-chart",
+        feature = "pixel-pie-chart",
+        feature = "pixel-canvas",
+        feature = "pixel-barchart",
+        feature = "pixel-sparkline",
+        all(feature = "sparkline", feature = "pixel-cx"),
+    ))]
+    pub(crate) fn chart_uses_raster(&self, state: ChartRenderState) -> bool {
+        state.effective().map_or_else(
+            || {
+                state.requested() == ChartRenderMode::Auto
+                    && (self.charts.uses_native_raster()
+                        || !self.charts.capabilities().kitty_needs_placeholders())
+            },
+            ChartRenderMode::is_raster,
+        )
     }
 
     /// Attaches the current frame's named-control and pointer registry.
@@ -646,6 +704,7 @@ impl<'a> RenderCx<'a> {
             #[cfg(any(feature = "native-alpha", feature = "native-subcell"))]
             native: self.native,
             mode: self.mode,
+            charts: self.charts,
             #[cfg(feature = "pixel-cx")]
             text_metrics: self.text_metrics,
             #[cfg(feature = "graphite-text")]

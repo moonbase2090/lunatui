@@ -10,8 +10,8 @@ A free-form drawing surface: shapes and text placed by coordinates, drawn with s
 | Crate | `lunatui-widgets` |
 | Feature | `canvas` (on by default, because the default feature `pixel-canvas` enables it; part of `all-widgets`); `pixel-canvas` adds native pixels |
 | Source | `lunatui-widgets/src/canvas.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart` when registered by the application |
+| Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the paint closure runs on every render |
 | Checked at | 0.1.49 |
 
@@ -80,7 +80,7 @@ The canvas fills the area it is given and rewrites every cell of it. `measure` t
 
 ## Named control and agent
 
-`Canvas` has no accessibility role and no agent action. An agent reads the underlying data from the application. See [named controls](../named-controls.md).
+`Canvas::chart_render_mode` overrides the session mode. `Canvas::render_chart` draws the widget and returns the requested, effective, and supported modes. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 

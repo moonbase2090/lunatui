@@ -67,6 +67,7 @@ fn switching_saturation_to_latency_finishes_upload_before_the_new_title_and_reti
         native_images: None,
         images: PixelLayer::from_caps(&caps),
         mode: RenderMode::Cell,
+        charts: crate::ChartRenderConfig::default(),
     };
     let mut app = ChartSwitch {
         title: "Saturation",
@@ -208,6 +209,7 @@ fn native_failure_repaints_and_presents_the_next_image_with_kitty() -> Result<()
         native_images: Some(super::NativeImagePresenter::new([1, 1])),
         images: PixelLayer::from_caps(&caps),
         mode: RenderMode::Cell,
+        charts: crate::ChartRenderConfig::default(),
     };
     let mut native = Some(());
     let mut terminal = Terminal::default();
@@ -264,6 +266,7 @@ fn immediate_image_repaints_blank_cells(
         native_images: None,
         images: PixelLayer::from_caps(&caps),
         mode: RenderMode::Cell,
+        charts: crate::ChartRenderConfig::default(),
     };
     let mut app = ImageSwitch {
         position: Some(Rect::new(2, 1, 2, 2)),

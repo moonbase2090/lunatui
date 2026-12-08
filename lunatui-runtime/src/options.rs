@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use crate::ModePolicy;
+use crate::{ChartRenderMode, ModePolicy};
 
 /// Options for an interactive [`run`](crate::run::run) session (PRD §3.2, roadmap PR 23).
 ///
@@ -27,6 +27,8 @@ pub struct RunOptions {
     /// What the application asks for: Graphite mode when the backend can show it, cells only, or
     /// automatic. The `LUNATUI_MODE` environment variable overrides it.
     pub mode: ModePolicy,
+    /// Default chart renderer requested by the application. Widgets may override it.
+    pub chart_render_mode: ChartRenderMode,
 }
 
 impl RunOptions {
@@ -38,6 +40,7 @@ impl RunOptions {
             height,
             pixel_images: true,
             mode: ModePolicy::Auto,
+            chart_render_mode: ChartRenderMode::Auto,
         }
     }
 
@@ -52,6 +55,13 @@ impl RunOptions {
     #[must_use]
     pub const fn mode(mut self, mode: ModePolicy) -> Self {
         self.mode = mode;
+        self
+    }
+
+    /// Sets the chart mode carried by render frames for this session.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.chart_render_mode = mode;
         self
     }
 }

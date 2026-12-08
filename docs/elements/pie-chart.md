@@ -10,8 +10,8 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 | Crate | `lunatui-widgets` |
 | Feature | `pie-chart` (on by default, because the default feature `pixel-pie-chart` enables it; part of `all-widgets`); `pixel-pie-chart` adds `PixelPieChart` |
 | Source | `lunatui-widgets/src/pie_chart.rs`, `lunatui-widgets/src/pie_chart/pixel.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart` when registered by the application |
+| Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the application owns the slices, the highlight and the reveal |
 | Checked at | 0.1.49 |
 
@@ -86,7 +86,7 @@ The disc is fitted to the area using the cell aspect. The legend goes to the rig
 
 ## Named control and agent
 
-`PieChart` has no accessibility role and no agent action. An agent reads the slices from the application's data. See [named controls](../named-controls.md).
+`PieChart::chart_render_mode` overrides the session mode. `PieChart::render_chart` draws the widget and returns the requested, effective, and supported modes. `PixelPieChart` uses the same API. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 

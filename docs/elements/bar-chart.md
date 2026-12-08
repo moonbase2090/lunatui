@@ -10,8 +10,8 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Crate | `lunatui-widgets` |
 | Feature | `barchart` (on by default, because the default feature `pixel-barchart` enables it; part of `all-widgets`); `pixel-barchart` adds antialiased bar ends |
 | Source | `lunatui-widgets/src/bar_chart.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart` when registered by the application |
+| Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the application owns the values |
 | Checked at | 0.1.49 |
 
@@ -77,7 +77,7 @@ Each bar's length is its value over `max`, or over the largest value in the char
 
 ## Named control and agent
 
-`BarChart` has no accessibility role and no agent action. An agent reads the values from the application's data. See [named controls](../named-controls.md).
+`BarChart::chart_render_mode` overrides the session mode. `BarChart::render_chart` draws the widget and returns the requested, effective, and supported modes. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 
