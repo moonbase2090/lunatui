@@ -10,8 +10,8 @@ A matrix of readings drawn as colored blocks in five theme bands, with row and c
 | Crate | `lunatui-widgets` |
 | Feature | `heatmap` (off by default; part of `all-widgets`) |
 | Source | `lunatui-widgets/src/heatmap.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart` when registered by the application |
+| Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the application owns the readings, the scale and the selected cell |
 | Checked at | 0.1.49 |
 
@@ -69,7 +69,7 @@ The row labels take a gutter as wide as the longest label plus one column, and t
 
 ## Named control and agent
 
-`Heatmap` has no accessibility role and no agent action. An application that wants an agent to pick a cell exposes that choice through its own controls, for example a `NamedControl` per row or a `Select`. See [named controls](../named-controls.md).
+`Heatmap::chart_render_mode` overrides the session mode. `Heatmap::render_chart` draws the widget and returns the requested, effective, and supported modes. The current heatmap draws its cell grid when any mode is requested. An application can expose cell selection separately with named controls. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 
