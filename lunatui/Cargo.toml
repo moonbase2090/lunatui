@@ -330,6 +330,12 @@ test = true
 required-features = ["image-presenter"]
 
 [[example]]
+name = "graphite_data_views"
+path = "../examples/graphite_data_views.rs"
+required-features = ["image-presenter"]
+test = true
+
+[[example]]
 name = "graphite_form_controls"
 path = "../examples/graphite_form_controls.rs"
 test = true
