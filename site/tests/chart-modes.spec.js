@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test';
 
-const AUTO = ['lumen', 'kitty', 'image', 'octants', 'wedges', 'sextants', 'blended', 'eighths'];
+const AUTO = ['kitty', 'image', 'sextants', 'eighths'];
 const FORCED = ['braille', 'halves'];
 
 const shown = page => page.locator('[data-chart-mode]:visible').evaluateAll(
@@ -15,7 +15,7 @@ test('without the script every mode shows, in the Auto order', async ({ browser 
   await page.goto('/#chart-modes');
   expect(await shown(page)).toEqual([...AUTO, ...FORCED]);
   await expect(page.locator('[data-chart-mode-controls]')).toBeHidden();
-  await expect(page.locator('#chart-modes ol h4').first()).toHaveText('1. Lumen vector');
+  await expect(page.locator('#chart-modes ol h4').first()).toHaveText('1. Kitty graphics');
   await context.close();
 });
 
@@ -30,12 +30,12 @@ for (const width of [390, 1280]) {
     // Arrow keys move through the modes, as in any radio group.
     await all.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('radio', { name: 'Lumen vector', exact: true })).toBeChecked();
-    expect(await shown(page)).toEqual(['lumen']);
+    await expect(page.getByRole('radio', { name: 'Kitty graphics', exact: true })).toBeChecked();
+    expect(await shown(page)).toEqual(['kitty']);
 
     // A mode keeps its place in the Auto order when shown alone.
-    await page.getByRole('radio', { name: 'Octants', exact: true }).check();
-    await expect(page.locator('#chart-mode-octants h4')).toHaveText('4. Octants');
+    await page.getByRole('radio', { name: 'Sextants', exact: true }).check();
+    await expect(page.locator('#chart-mode-sextants h4')).toHaveText('3. Sextants');
     await expect(page.getByRole('heading', { name: 'Forced only' })).toBeHidden();
 
     // A forced-only mode hides the Auto list and its heading.
