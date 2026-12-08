@@ -245,3 +245,57 @@ fn a_tab_can_be_asked_to_move_and_a_change_guard_sees_a_reorder() -> Result<(), 
     ));
     Ok(())
 }
+
+#[test]
+fn a_chart_takes_no_action_and_a_heatmap_takes_focus_and_a_cell() {
+    let mut hits = HitMap::new();
+    hits.push_control(
+        HitId(1),
+        Rect::new(0, 0, 20, 4),
+        0,
+        ControlMetadata::new("Requests", Role::Chart)
+            .value("values: 3, 5, -, 9")
+            .range(ControlRange::new(3, 9, 9)),
+    );
+    hits.push_control(
+        HitId(2),
+        Rect::new(0, 5, 20, 4),
+        0,
+        ControlMetadata::new("Load", Role::Heatmap).value("selected: 1,2"),
+    );
+    let snapshot = Agent::snapshot(&hits, None);
+    let actions: Vec<_> = snapshot
+        .controls()
+        .iter()
+        .map(|control| (control.role, control.actions.clone()))
+        .collect();
+    assert_eq!(
+        actions,
+        vec![
+            (Role::Chart, Vec::new()),
+            (Role::Heatmap, vec![ActionKind::Focus, ActionKind::SetValue]),
+        ]
+    );
+    let mut agent = Agent::default();
+    assert!(matches!(
+        agent.act(
+            &hits,
+            Selector::new(Role::Chart, "Requests"),
+            Action::SetValue("1".to_owned())
+        ),
+        Err(ActError::Unsupported(ActionKind::SetValue))
+    ));
+    assert!(
+        agent
+            .act(
+                &hits,
+                Selector::new(Role::Heatmap, "Load"),
+                Action::SetValue("0,1".to_owned())
+            )
+            .is_ok()
+    );
+    assert_eq!(
+        agent.take().map(|request| (request.id, request.action)),
+        Some((HitId(2), Action::SetValue("0,1".to_owned())))
+    );
+}
