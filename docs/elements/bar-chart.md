@@ -10,7 +10,7 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Crate | `lunatui-widgets` |
 | Feature | `barchart` (on by default, because the default feature `pixel-barchart` enables it; part of `all-widgets`); `pixel-barchart` adds antialiased bar ends |
 | Source | `lunatui-widgets/src/bar_chart.rs` |
-| Role | none |
+| Role | `AccessibilityRole::Chart` inside a `NamedControl` |
 | Agent actions | none |
 | State | none; the application owns the values |
 | Checked at | 0.1.49 |
@@ -77,7 +77,7 @@ Each bar's length is its value over `max`, or over the largest value in the char
 
 ## Named control and agent
 
-`BarChart` has no accessibility role and no agent action. An agent reads the values from the application's data. See [named controls](../named-controls.md).
+Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(...)` and an agent reads it. The control's value is one line per fact: `scale:` gives `0..max`, the fixed `max` or the largest value, then `bars:` for a chart built from bars, or one `group 0 Q1:` line per group, lists each bar as `label = value`, or the value alone for a bar with no label. A chart takes no action. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -120,7 +120,7 @@ Each bar's length is its value over `max`, or over the largest value in the char
 | Declined pixel path | Reproduces the complete cell chart. | `lunatui-widgets/tests/pixel_bar_chart.rs::all_early_and_late_declines_reproduce_complete_cells_and_dirty_bounds` |
 | Explicit cells | No metrics are queried. | `lunatui-widgets/tests/pixel_bar_chart.rs::explicit_cells_and_incapable_sinks_do_not_query_native_metrics` |
 | `measure` | Takes all available space. | `no test yet` |
-| Agent reads the values | No role or action exists for it. | `no test yet` |
+| Agent reads the values | The value gives the scale and every bar, by group. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_bars_groups_and_the_scale_of_a_bar_chart` |
 
 ## Related
 

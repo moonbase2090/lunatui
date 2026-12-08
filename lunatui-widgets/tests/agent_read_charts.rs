@@ -1,0 +1,254 @@
+// Copyright (c) 2026 Moonbase 2090 LLC
+// SPDX-License-Identifier: MIT
+
+#![doc = include_str!("../README.md")]
+
+use std::time::Duration;
+
+use lunatui_core::{ClusterTable, Grid, Rect};
+use lunatui_runtime::{
+    AccessibilityRole as Role, ActError, Action, ActionKind, Agent, AgentControl, HitId, HitMap,
+    Selector,
+};
+use lunatui_term::{Event, KeyCode};
+use lunatui_test::{Component, Harness};
+use lunatui_theme::{Theme, Variant};
+use lunatui_widgets::{
+    Axis, Bar, BarChart, BarGroup, Baseline, Chart, Dataset, GraphType, NamedControl, PieChart,
+    PieSlice, RenderCx, Sparkline, Widget, WidgetState,
+};
+
+/// A dashboard whose `+` key adds a sample, and whose `d` key disables every chart.
+struct App {
+    samples: Vec<Option<u64>>,
+    disabled: bool,
+    hits: HitMap,
+}
+
+impl Component for App {
+    fn update(&mut self, event: &Event) {
+        if let Event::Key(key) = event {
+            match key.code {
+                KeyCode::Char('+') => self.samples.push(Some(8)),
+                KeyCode::Char('d') => self.disabled = true,
+                _ => {}
+            }
+        }
+    }
+
+    fn tick(&mut self, _: Duration) {}
+
+    fn render(&mut self, grid: &mut Grid, _: Rect, clusters: &mut ClusterTable) {
+        let theme = Theme::builtin(Variant::Dark);
+        let state = if self.disabled {
+            WidgetState::Disabled
+        } else {
+            WidgetState::Normal
+        };
+        let spark = Sparkline::new(&self.samples).pixels(false).state(state);
+        let floor = Sparkline::new(&[2_u64, 4, 6][..])
+            .baseline(Baseline::Minimum)
+            .max(10)
+            .pixels(false);
+        let cpu = [(0.0, 1.5), (1.0, 2.0), (2.0, f64::NAN)];
+        let disk = [(0.5, 40.0)];
+        let datasets = [
+            Dataset::new(&cpu).name("cpu").graph_type(GraphType::Line),
+            Dataset::new(&disk),
+        ];
+        let line = Chart::new(&datasets)
+            .x_axis(Axis::new().bounds([0.0, 2.0]).title("Time"))
+            .y_axis(Axis::new().bounds([-1.0, 100.0]))
+            .state(state)
+            .pixels(false);
+        let bars = [Bar::new(3).label("api"), Bar::new(12)];
+        let bar = BarChart::from_bars(&bars).pixels(false);
+        let q1 = [Bar::new(5).label("eu"), Bar::new(7).label("us")];
+        let q2 = [Bar::new(1)];
+        let groups = [BarGroup::new(&q1).label("Q1"), BarGroup::new(&q2)];
+        let grouped = BarChart::from_groups(&groups).max(20).pixels(false);
+        let pie = PieChart::new([
+            PieSlice::new("Rust", 6.0),
+            PieSlice::new("C", 3.0),
+            PieSlice::new("Go", 1.0),
+        ])
+        .highlight(Some(1));
+        self.hits = HitMap::new();
+        let mut cx = RenderCx::new(grid, clusters, &theme).hit_map(&mut self.hits);
+        NamedControl::new(HitId(1), Role::Chart, &spark)
+            .name("Requests")
+            .render(Rect::new(0, 0, 10, 1), &mut cx);
+        NamedControl::new(HitId(2), Role::Chart, &floor)
+            .name("Floor")
+            .render(Rect::new(12, 0, 3, 1), &mut cx);
+        NamedControl::new(HitId(3), Role::Chart, &line)
+            .name("Load")
+            .render(Rect::new(0, 2, 30, 8), &mut cx);
+        NamedControl::new(HitId(4), Role::Chart, &bar)
+            .name("Calls")
+            .render(Rect::new(0, 11, 10, 4), &mut cx);
+        NamedControl::new(HitId(5), Role::Chart, &grouped)
+            .name("Regions")
+            .render(Rect::new(12, 11, 18, 4), &mut cx);
+        NamedControl::new(HitId(6), Role::Chart, &pie)
+            .name("Languages")
+            .render(Rect::new(0, 16, 30, 6), &mut cx);
+    }
+}
+
+type Test = Result<(), Box<dyn std::error::Error>>;
+
+fn mount() -> Harness<App> {
+    Harness::mount(
+        App {
+            samples: vec![Some(0), Some(4), None, Some(8)],
+            disabled: false,
+            hits: HitMap::new(),
+        },
+        32,
+        22,
+    )
+}
+
+fn chart(harness: &Harness<App>, name: &str) -> Result<AgentControl, String> {
+    Agent::snapshot(&harness.component().hits, None)
+        .find(Selector::new(Role::Chart, name))
+        .map_err(|error| error.to_string())?
+        .cloned()
+        .ok_or_else(|| format!("no {name} chart"))
+}
+
+fn value(harness: &Harness<App>, name: &str) -> Result<String, String> {
+    chart(harness, name)?
+        .value
+        .ok_or_else(|| format!("{name} has no value"))
+}
+
+#[test]
+fn an_agent_reads_a_sparkline_s_samples_and_the_scale_its_bars_are_drawn_on() -> Test {
+    let mut harness = mount();
+    assert!(
+        harness.rows()[0].starts_with(" ▄ █ "),
+        "{:?}",
+        harness.rows()[0]
+    );
+    assert_eq!(
+        value(&harness, "Requests")?,
+        "values: 0, 4, -, 8\nscale: 0..8"
+    );
+    let range = chart(&harness, "Requests")?.range.ok_or("a range")?;
+    assert_eq!((range.min, range.max, range.now), (0, 8, 8));
+
+    harness.key("+");
+    assert!(
+        harness.rows()[0].starts_with(" ▄ ██"),
+        "{:?}",
+        harness.rows()[0]
+    );
+    assert_eq!(
+        value(&harness, "Requests")?,
+        "values: 0, 4, -, 8, 8\nscale: 0..8"
+    );
+
+    assert_eq!(value(&harness, "Floor")?, "values: 2, 4, 6\nscale: 2..10");
+    let range = chart(&harness, "Floor")?.range.ok_or("a range")?;
+    assert_eq!((range.min, range.max, range.now), (2, 10, 6));
+    let floor: String = harness.rows()[0].chars().skip(12).collect();
+    assert_eq!(floor, " ▂▄", "2, 4 and 6 drawn from 2 up to 10");
+    Ok(())
+}
+
+#[test]
+fn an_agent_reads_each_dataset_of_a_chart_and_both_axes() -> Test {
+    let harness = mount();
+    assert_eq!(
+        value(&harness, "Load")?,
+        "x: 0..2 Time\ny: -1..100\nline 0 cpu: (0, 1.5), (1, 2), (2, -)\nscatter 1: (0.5, 40)"
+    );
+    assert_eq!(chart(&harness, "Load")?.range, None);
+    Ok(())
+}
+
+#[test]
+fn an_agent_reads_bars_groups_and_the_scale_of_a_bar_chart() -> Test {
+    let harness = mount();
+    assert_eq!(value(&harness, "Calls")?, "scale: 0..12\nbars: api = 3, 12");
+    assert_eq!(
+        value(&harness, "Regions")?,
+        "scale: 0..20\ngroup 0 Q1: eu = 5, us = 7\ngroup 1: 1"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_agent_reads_a_pie_s_slices_their_shares_and_the_highlight() -> Test {
+    let harness = mount();
+    assert_eq!(
+        value(&harness, "Languages")?,
+        "total: 10\nhighlight: C\nslice 0 Rust: 6 (60%)\nslice 1 C: 3 (30%)\nslice 2 Go: 1 (10%)"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_chart_takes_no_action_and_a_disabled_one_says_so() -> Test {
+    let mut harness = mount();
+    let read = chart(&harness, "Requests")?;
+    assert_eq!(read.actions, Vec::<ActionKind>::new());
+    let mut agent = Agent::new();
+    assert!(matches!(
+        agent.act(
+            &harness.component().hits,
+            Selector::new(Role::Chart, "Requests"),
+            Action::SetValue("1".to_owned())
+        ),
+        Err(ActError::Unsupported(ActionKind::SetValue))
+    ));
+    harness.key("d");
+    for name in ["Requests", "Load"] {
+        let read = chart(&harness, name)?;
+        assert!(
+            read.states
+                .contains(&lunatui_runtime::ControlState::Disabled),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        value(&harness, "Requests")?,
+        "values: 0, 4, -, 8\nscale: 0..8",
+        "a disabled chart still reads its data"
+    );
+    Ok(())
+}
+
+#[cfg(feature = "pixel-pie-chart")]
+#[test]
+fn a_pixel_pie_reads_the_same_as_the_pie_it_draws() -> Test {
+    use lunatui_image::ImageId;
+    use lunatui_widgets::PixelPieChart;
+
+    let theme = Theme::builtin(Variant::Dark);
+    let mut grid = Grid::new(30, 6);
+    let mut clusters = ClusterTable::new();
+    let mut hits = HitMap::new();
+    let pie = PieChart::new([PieSlice::new("Rust", 6.0), PieSlice::new("C", 3.0)])
+        .state(WidgetState::Disabled);
+    let pixel = PixelPieChart::new(ImageId::new(7).ok_or("nonzero ID")?, pie);
+    let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme).hit_map(&mut hits);
+    NamedControl::new(HitId(1), Role::Chart, &pixel)
+        .name("Languages")
+        .render(Rect::new(0, 0, 30, 6), &mut cx);
+    let snapshot = Agent::snapshot(&hits, None);
+    let read = snapshot
+        .find(Selector::new(Role::Chart, "Languages"))?
+        .ok_or("no Languages chart")?;
+    assert_eq!(
+        read.value.as_deref(),
+        Some("total: 9\nslice 0 Rust: 6 (67%)\nslice 1 C: 3 (33%)")
+    );
+    assert!(
+        read.states
+            .contains(&lunatui_runtime::ControlState::Disabled)
+    );
+    Ok(())
+}

@@ -10,7 +10,7 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 | Crate | `lunatui-widgets` |
 | Feature | `sparkline` (on by default, because the default feature `pixel-sparkline` enables it; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` add the pixel and Graphite drawing |
 | Source | `lunatui-widgets/src/sparkline.rs` |
-| Role | none |
+| Role | `AccessibilityRole::Chart` inside a `NamedControl` |
 | Agent actions | none |
 | State | none; the application owns the samples |
 | Checked at | 0.1.49 |
@@ -70,7 +70,7 @@ One sample takes one column, and only as many samples as there are columns are d
 
 ## Named control and agent
 
-`Sparkline` has no accessibility role and no agent action. An agent reads the series from the application's data. See [named controls](../named-controls.md).
+Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparkline).name(...)` and an agent reads it. The control's value is one line per fact: `values:` lists every sample, `-` for a missing one, and `scale:` gives the readings the bars are drawn between, `0..max` or, with `Baseline::Minimum`, `smallest..max`. Its `range` is that scale with `now` the latest present sample, and a sparkline with no present sample has none. A chart takes no action, and a disabled sparkline reads as disabled. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -94,7 +94,8 @@ One sample takes one column, and only as many samples as there are columns are d
 | Declined pixel fill | The cells stay exactly as drawn. | `lunatui-widgets/tests/pixel_sparkline.rs::every_native_decline_keeps_the_exact_original_cells_and_dirty_spans` |
 | Off or incapable frame | No metrics are queried. | `lunatui-widgets/tests/pixel_sparkline.rs::off_and_incapable_paths_do_not_query_metrics_and_zero_area_does_not_read_values` |
 | More samples than columns | Only the first columns' worth are drawn. | `no test yet` |
-| Agent reads the series | No role or action exists for it. | `no test yet` |
+| Agent reads the series | The value lists every sample and the scale drawn; the range ends at the latest sample, and `+` in the app shows up in both the bars and the value. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_a_sparkline_s_samples_and_the_scale_its_bars_are_drawn_on` |
+| Agent acts on it | `Chart` takes no action; a disabled chart still reads its data and lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_chart_takes_no_action_and_a_disabled_one_says_so` |
 
 ## Related
 

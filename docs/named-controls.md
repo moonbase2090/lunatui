@@ -156,6 +156,8 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Monthly` | `Calendar` (`SetValue`) | `Date`: text as `YYYY-MM-DD`; a day that does not exist is ignored |
 | Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
 | A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
+| `Sparkline`, `Chart`, `BarChart`, `PieChart`, `PixelPieChart` | `Chart` (none) | the control's `value` is the data as `key: value` lines, and a sparkline's `range` is its scale with `now` the latest sample |
+| `Heatmap` | `Heatmap` (`SetValue`) | `map.act(&mut selected, &action)`: text as `row,column`, through `select` as `step` and `cell_at` are; a cell outside the matrix is ignored |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |

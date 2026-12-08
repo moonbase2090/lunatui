@@ -4,6 +4,7 @@
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, text_display_width};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::{RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "pixel-barchart")]
@@ -144,6 +145,7 @@ pub struct BarChart<'a> {
     label_style: Option<Style>,
     value_style: Option<Style>,
     pixels: bool,
+    text: ValueText,
 }
 
 impl<'a> BarChart<'a> {
@@ -174,6 +176,7 @@ impl<'a> BarChart<'a> {
             label_style: None,
             value_style: None,
             pixels: true,
+            text: ValueText::new(),
         }
     }
 
@@ -272,6 +275,33 @@ impl<'a> BarChart<'a> {
         bars.map(|bars| (None, bars))
             .into_iter()
             .chain(groups.iter().map(|group| (group.label, group.bars)))
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "scale");
+        chart_text::push(
+            text,
+            format_args!("0..{}", self.max.unwrap_or_else(|| self.largest())),
+        );
+        let grouped = matches!(self.data, Data::Groups(_));
+        for (index, (label, bars)) in self.groups().enumerate() {
+            let key = match (grouped, label) {
+                (false, _) => "bars".to_owned(),
+                (true, Some(label)) => format!("group {index} {label}"),
+                (true, None) => format!("group {index}"),
+            };
+            chart_text::line(text, &key);
+            for (position, bar) in bars.iter().enumerate() {
+                if position > 0 {
+                    text.push_str(", ");
+                }
+                if let Some(label) = bar.label {
+                    text.push_str(label);
+                    text.push_str(" = ");
+                }
+                text.push_str(&bar.value.to_string());
+            }
+        }
     }
 
     fn largest(&self) -> u64 {
@@ -790,5 +820,17 @@ impl Widget for BarChart<'_> {
 
     fn measure(&self, avail: Size) -> Size {
         Size::new(avail.width, avail.height).clamp(avail)
+    }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
     }
 }

@@ -5,6 +5,7 @@ use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, text_di
 use lunatui_layout::Constraint;
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::raster::{Ink, Marker, Raster, Window, glyph};
 use crate::{Block, BorderType, RenderCx, Widget, WidgetState};
 
@@ -225,6 +226,7 @@ pub struct Chart<'a> {
     state: WidgetState,
     background: Option<Style>,
     pixels: bool,
+    text: ValueText,
 }
 
 impl<'a> Chart<'a> {
@@ -240,6 +242,7 @@ impl<'a> Chart<'a> {
             state: WidgetState::Normal,
             background: None,
             pixels: true,
+            text: ValueText::new(),
         }
     }
 
@@ -646,6 +649,55 @@ impl Widget for Chart<'_> {
 
     fn measure(&self, avail: Size) -> Size {
         Size::new(avail.width, avail.height).clamp(avail)
+    }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
+    }
+}
+
+impl Chart<'_> {
+    fn write_text(&self, text: &mut String) {
+        for (key, axis) in [("x", &self.x_axis), ("y", &self.y_axis)] {
+            chart_text::line(text, key);
+            chart_text::number(text, axis.bounds[0]);
+            text.push_str("..");
+            chart_text::number(text, axis.bounds[1]);
+            if let Some(title) = axis.title {
+                text.push(' ');
+                text.push_str(title);
+            }
+        }
+        for (index, dataset) in self.datasets.iter().enumerate() {
+            let kind = match dataset.graph_type {
+                GraphType::Scatter => "scatter",
+                GraphType::Line => "line",
+                GraphType::Bar => "bar",
+            };
+            let key = match dataset.name {
+                Some(name) => format!("{kind} {index} {name}"),
+                None => format!("{kind} {index}"),
+            };
+            chart_text::line(text, &key);
+            for (point, (x, y)) in dataset.data.iter().enumerate() {
+                if point > 0 {
+                    text.push_str(", ");
+                }
+                text.push('(');
+                chart_text::number(text, *x);
+                text.push_str(", ");
+                chart_text::number(text, *y);
+                text.push(')');
+            }
+        }
     }
 }
 

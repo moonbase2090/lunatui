@@ -4,6 +4,7 @@
 use lunatui_core::{Attrs, Rect, Size, Style};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::render_cx::patch_style;
 use crate::{Block, RenderCx, Widget, WidgetState};
 
@@ -213,6 +214,7 @@ pub struct Sparkline<'a, T> {
     baseline: Baseline,
     state: WidgetState,
     pixels: bool,
+    text: ValueText,
 }
 
 impl<'a, T> Sparkline<'a, T> {
@@ -250,6 +252,7 @@ impl<'a, T> Sparkline<'a, T> {
             baseline: Baseline::Zero,
             state: WidgetState::Normal,
             pixels: true,
+            text: ValueText::new(),
         }
     }
 
@@ -357,6 +360,32 @@ impl<T: SparklineValue> Widget for Sparkline<'_, T> {
         let columns = u16::try_from(self.data.len()).unwrap_or(u16::MAX);
         Size::new(columns, 1).clamp(avail)
     }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
+        let latest = self
+            .data
+            .iter()
+            .rev()
+            .find_map(|item| item.sparkline_bar().sample())?;
+        let (low, high) = self.scale_bounds();
+        Some(lunatui_runtime::ControlRange::new(
+            chart_text::whole(low),
+            chart_text::whole(high),
+            chart_text::whole(latest),
+        ))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
+    }
 }
 
 impl<T: SparklineValue> Sparkline<'_, T> {
@@ -444,6 +473,22 @@ impl<T: SparklineValue> Sparkline<'_, T> {
                 patch_style(style, row_style),
             );
         }
+    }
+
+    fn scale_bounds(&self) -> (u64, u64) {
+        let (floor, span) = self.scale_ends();
+        (floor, floor.saturating_add(span))
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "values");
+        chart_text::readings(
+            text,
+            self.data.iter().map(|item| item.sparkline_bar().sample()),
+        );
+        let (low, high) = self.scale_bounds();
+        chart_text::line(text, "scale");
+        chart_text::push(text, format_args!("{low}..{high}"));
     }
 
     fn scale_ends(&self) -> (u64, u64) {

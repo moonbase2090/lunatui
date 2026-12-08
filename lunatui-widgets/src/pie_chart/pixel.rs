@@ -243,6 +243,18 @@ impl Widget for PixelPieChart {
     fn measure(&self, avail: Size) -> Size {
         self.chart.measure(avail)
     }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        self.chart.control_role()
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        self.chart.control_value()
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.chart.control_disabled()
+    }
 }
 
 fn rasterize_legend(key: &LegendKey) -> Option<ImageSource> {
