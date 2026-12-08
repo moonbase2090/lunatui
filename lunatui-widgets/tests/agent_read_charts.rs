@@ -18,7 +18,6 @@ use lunatui_widgets::{
     PieSlice, RenderCx, Sparkline, Widget, WidgetState,
 };
 
-/// A dashboard whose `+` key adds a sample, and whose `d` key disables every chart.
 struct App {
     samples: Vec<Option<u64>>,
     disabled: bool,

@@ -146,7 +146,6 @@ fn pick(harness: &mut Harness<App>, text: &str) -> Result<Option<Outcome>, ActEr
         .and_then(|change| change.value().copied()))
 }
 
-/// The glyph drawn at the middle of a two-column cell, at x 4 + 2 * column and y 1 + row.
 fn mark(harness: &Harness<App>, row: u16, column: u16) -> Option<char> {
     harness
         .rows()
