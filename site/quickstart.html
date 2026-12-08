@@ -18,7 +18,7 @@ a{color:inherit}
 .nav{border-bottom:1px solid var(--line)}
 .nav .bar{max-width:1180px;margin:0 auto;padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:76px}
 .logo{font:600 28px var(--serif);text-decoration:none}
-.nav a.back{color:var(--ink2);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.nav .links{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:20px}.nav a.back{color:var(--ink2);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 main{max-width:1180px;margin:0 auto;padding:48px 32px 80px}
 h1{font:600 64px/1 var(--serif)}
 .lede{color:var(--ink2);max-width:640px;margin:14px 0 36px}
@@ -67,7 +67,7 @@ footer a{text-decoration:none;min-height:44px;display:inline-flex;align-items:ce
 <body>
 <header class="nav"><div class="bar">
  <a class="logo" href="index.html">Lunatui</a>
- <a class="back" href="index.html">Back to the site</a>
+ <span class="links"><a class="back" href="index.html">Back to the site</a><a class="back" href="https://try.lunatui.com" target="_blank" rel="noopener">Try it in your browser</a></span>
 </div></header>
 <main>
  <h1>Quickstart</h1>
@@ -974,7 +974,7 @@ fn main() -&gt; io::Result&lt;()&gt; {
 </main>
 <footer><div class="bar">
  <div>Rust terminal UI library · MIT License</div>
- <nav aria-label="Footer"><a href="index.html">Home</a><a href="https://github.com/moonbase2090/lunatui">Source</a></nav>
+ <nav aria-label="Footer"><a href="index.html">Home</a><a href="https://try.lunatui.com" target="_blank" rel="noopener">Try it in your browser</a><a href="https://github.com/moonbase2090/lunatui">Source</a></nav>
 </div></footer>
 <script type="module" src="assets/quickstart-sandbox.js"></script>
 <script src="assets/showcase.js" defer></script>
