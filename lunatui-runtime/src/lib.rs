@@ -64,7 +64,7 @@ pub use anim::{
 pub use app::{App, ControlFlow, is_quit};
 #[cfg(feature = "app")]
 pub use change::{Change, ChangeContext, ChangeDetails, ChangeReason, ChangeSource};
-pub use chart_mode::{ChartCapabilities, ChartRenderMode, ChartRenderState};
+pub use chart_mode::{ChartCapabilities, ChartRenderConfig, ChartRenderMode, ChartRenderState};
 #[cfg(feature = "app")]
 pub use focus::{FocusDirection, FocusGroup, FocusManager};
 #[cfg(feature = "image-presenter")]

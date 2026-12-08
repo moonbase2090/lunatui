@@ -323,7 +323,6 @@ impl ProbeEnv {
     }
 
     /// Sets whether the process runs in a pmux pane.
-    #[must_use]
     pub const fn pmux(mut self, value: bool) -> Self {
         self.pmux = value;
         self

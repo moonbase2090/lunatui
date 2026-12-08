@@ -77,6 +77,11 @@ fn terminal_profiles_use_probe_replies_and_detect_placeholder_connections() {
         assert_eq!(state.effective(), expected, "{env:?}");
         assert_eq!(caps.terminal_draws_blocks(), draws_blocks, "{env:?}");
         assert_eq!(caps.kitty_needs_placeholders(), placeholders, "{env:?}");
+        assert_eq!(
+            caps.direct_raster_mode(),
+            expected.filter(|_| !placeholders),
+            "{env:?}"
+        );
     }
 }
 
@@ -154,4 +159,49 @@ fn auto_skips_unimplemented_modes_and_modes_reserved_for_explicit_requests() {
             .effective(),
         Some(Mode::LumenVector)
     );
+}
+
+#[test]
+fn reported_versions_enable_their_built_in_glyph_families() {
+    for (reply, expected) in [
+        (
+            b"\x1bP>|kitty(0.40.0)\x1b\\".as_slice(),
+            &[
+                Mode::Octants,
+                Mode::DiagonalWedges,
+                Mode::Sextants,
+                Mode::PlainEighths,
+                Mode::Braille,
+                Mode::TwoColorHalfBlocks,
+            ][..],
+        ),
+        (
+            b"\x1bP>|kitty(0.39.0)\x1b\\".as_slice(),
+            &[Mode::PlainEighths, Mode::TwoColorHalfBlocks][..],
+        ),
+        (
+            b"\x1bP>|ghostty 1.2.0\x1b\\".as_slice(),
+            &[
+                Mode::Octants,
+                Mode::DiagonalWedges,
+                Mode::Sextants,
+                Mode::PlainEighths,
+                Mode::TwoColorHalfBlocks,
+            ][..],
+        ),
+        (
+            b"\x1bP>|WezTerm 20240203-110809-5046fc22\x1b\\".as_slice(),
+            &[
+                Mode::Sextants,
+                Mode::PlainEighths,
+                Mode::Braille,
+                Mode::TwoColorHalfBlocks,
+            ][..],
+        ),
+    ] {
+        let caps = ChartCapabilities::from_terminal(
+            &ProbeReply::from_replies(&ProbeEnv::default(), reply).caps,
+        );
+        assert_eq!(caps.supported().collect::<Vec<_>>(), expected);
+    }
 }

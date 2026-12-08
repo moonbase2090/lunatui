@@ -61,7 +61,7 @@ pub enum ChangeReason {
     Search,
     /// Copy selected text to the editor's private clipboard.
     Copy,
-    /// Change the editor's input mode.
+    /// Change an input or rendering mode.
     Mode,
     /// Reorder items.
     Reorder,

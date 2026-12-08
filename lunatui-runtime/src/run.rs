@@ -22,7 +22,7 @@ use lunatui_prismattyc::native_image::{
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 #[cfg(feature = "image-presenter")]
-use lunatui_term::{PixelLayer, PixelMode};
+use lunatui_term::{Caps, PixelLayer, PixelMode, ProbeEnv};
 
 use crate::app::{App, ControlFlow};
 use crate::input::Input;
@@ -30,6 +30,8 @@ use crate::input::Input;
 use crate::mode::{Capabilities, RenderMode};
 use crate::options::RunOptions;
 use crate::sched::{SchedulePoll, Scheduler, State};
+#[cfg(feature = "image-presenter")]
+use crate::{ChartCapabilities, ChartRenderConfig};
 
 struct FrameState {
     prev: Grid,
@@ -45,9 +47,19 @@ struct FrameState {
     native_images: Option<NativeImagePresenter>,
     #[cfg(feature = "image-presenter")]
     mode: RenderMode,
+    #[cfg(feature = "image-presenter")]
+    charts: ChartRenderConfig,
 }
 
 impl FrameState {
+    #[cfg(feature = "image-presenter")]
+    fn chart_render_config(&self) -> ChartRenderConfig {
+        #[cfg(unix)]
+        return self.charts.with_native_raster(self.native_images.is_some());
+        #[cfg(not(unix))]
+        self.charts
+    }
+
     fn resize(&mut self, area: &mut Rect, width: u16, height: u16) {
         if width == 0 || height == 0 || (area.width, area.height) == (width, height) {
             return;
@@ -79,10 +91,10 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
         ));
     }
     #[cfg(feature = "image-presenter")]
-    let (images, pending_input, pointer) = if options.pixel_images {
+    let (images, pending_input, pointer, chart_caps) = if options.pixel_images {
         probe_pixel_layer()
     } else {
-        (PixelLayer::new(PixelMode::Cells), Vec::new(), None)
+        cell_pixel_layer(&ProbeEnv::from_process())
     };
     #[cfg(all(feature = "image-presenter", unix))]
     let mut pending_input = pending_input;
@@ -128,6 +140,8 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
             .map(|native| NativeImagePresenter::new(native.cell_pixels())),
         #[cfg(feature = "image-presenter")]
         mode: RenderMode::Cell,
+        #[cfg(feature = "image-presenter")]
+        charts: ChartRenderConfig::new(options.chart_render_mode, chart_caps),
     };
     #[cfg(feature = "image-presenter")]
     {
@@ -526,6 +540,7 @@ fn render_present_with_native<A: App>(
     #[cfg(feature = "image-presenter")]
     {
         frames.images.begin_frame();
+        let charts = frames.chart_render_config();
         #[cfg(all(feature = "image-presenter", unix))]
         let image_sink: &mut dyn lunatui_image::ImageSink =
             if let Some(images) = frames.native_images.as_mut() {
@@ -541,6 +556,7 @@ fn render_present_with_native<A: App>(
             &mut frames.clusters,
             image_sink,
             frames.mode,
+            charts,
         );
         app.render_frame(&mut render_frame, area);
     }
@@ -626,8 +642,13 @@ pub fn render_once<A: App>(app: &mut A, width: u16, height: u16) -> (Grid, Clust
     {
         let mut images = PixelLayer::new(PixelMode::Cells);
         images.begin_frame();
-        let mut frame =
-            crate::frame::RenderFrame::new(&mut grid, &mut clusters, &mut images, RenderMode::Cell);
+        let mut frame = crate::frame::RenderFrame::new(
+            &mut grid,
+            &mut clusters,
+            &mut images,
+            RenderMode::Cell,
+            ChartRenderConfig::default(),
+        );
         app.render_frame(&mut frame, area);
     }
     #[cfg(not(feature = "image-presenter"))]
@@ -656,18 +677,18 @@ pub(crate) fn capabilities(layer: &PixelLayer) -> Capabilities {
 }
 
 #[cfg(all(feature = "image-presenter", unix))]
-fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>) {
+fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
     use std::fs::OpenOptions;
     use std::os::fd::AsFd;
 
-    use lunatui_term::{PrivateMode, ProbeEnv, probe_fd};
+    use lunatui_term::{PrivateMode, probe_fd};
 
-    let Ok(tty) = OpenOptions::new().read(true).write(true).open("/dev/tty") else {
-        return (PixelLayer::new(PixelMode::Cells), Vec::new(), None);
-    };
     let environment = ProbeEnv::from_process();
+    let Ok(tty) = OpenOptions::new().read(true).write(true).open("/dev/tty") else {
+        return cell_pixel_layer(&environment);
+    };
     probe_fd(tty.as_fd(), &environment).map_or_else(
-        |_| (PixelLayer::new(PixelMode::Cells), Vec::new(), None),
+        |_| cell_pixel_layer(&environment),
         |reply| {
             let pointer = reply.caps.cell_pixels.filter(|_| {
                 matches!(
@@ -679,14 +700,27 @@ fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>) {
                 PixelLayer::from_caps(&reply.caps),
                 reply.pending_input,
                 pointer,
+                ChartCapabilities::from_terminal(&reply.caps),
             )
         },
     )
 }
 
 #[cfg(all(feature = "image-presenter", not(unix)))]
-fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>) {
-    (PixelLayer::new(PixelMode::Cells), Vec::new(), None)
+fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
+    cell_pixel_layer(&ProbeEnv::from_process())
+}
+
+#[cfg(feature = "image-presenter")]
+fn cell_pixel_layer(
+    env: &ProbeEnv,
+) -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
+    (
+        PixelLayer::new(PixelMode::Cells),
+        Vec::new(),
+        None,
+        ChartCapabilities::from_terminal(&Caps::from_env(env)),
+    )
 }
 
 #[cfg(test)]
@@ -799,6 +833,8 @@ mod tests {
             images: super::PixelLayer::new(super::PixelMode::Cells),
             #[cfg(feature = "image-presenter")]
             mode: super::RenderMode::Cell,
+            #[cfg(feature = "image-presenter")]
+            charts: super::ChartRenderConfig::default(),
         };
         let mut app = PaletteApp { palette: None };
         for (palette, expected) in [
@@ -884,6 +920,8 @@ mod tests {
             images: super::PixelLayer::new(super::PixelMode::Cells),
             #[cfg(feature = "image-presenter")]
             mode: super::RenderMode::Cell,
+            #[cfg(feature = "image-presenter")]
+            charts: super::ChartRenderConfig::default(),
         };
         let mut app = Tinted { reverse: false };
         assert!(present_once(&mut app, area, &mut frames)? > 0);
@@ -939,6 +977,8 @@ mod tests {
             images: super::PixelLayer::new(super::PixelMode::Cells),
             #[cfg(feature = "image-presenter")]
             mode: super::RenderMode::Cell,
+            #[cfg(feature = "image-presenter")]
+            charts: super::ChartRenderConfig::default(),
         }
     }
 

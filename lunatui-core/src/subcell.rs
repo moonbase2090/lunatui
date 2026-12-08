@@ -17,6 +17,10 @@ mod octants;
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Each glyph family has independent font coverage."
+)]
 pub struct GlyphCapabilities {
     /// All octant glyphs and their legacy block aliases render correctly.
     pub octants: bool,

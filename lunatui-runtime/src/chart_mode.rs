@@ -69,6 +69,12 @@ impl ChartRenderMode {
         }
     }
 
+    /// Whether this mode sends raster images through a terminal graphics protocol.
+    #[must_use]
+    pub const fn is_raster(self) -> bool {
+        matches!(self, Self::Kitty | Self::Sixel | Self::Iterm2)
+    }
+
     const fn bit(self) -> u16 {
         1 << self as u16
     }
@@ -76,6 +82,10 @@ impl ChartRenderMode {
 
 /// What the terminal can display, independent of the renderers a widget implements.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Each field describes an independent terminal capability."
+)]
 pub struct ChartCapabilities {
     glyphs: GlyphCapabilities,
     graphics: GraphicsProtocol,
@@ -86,16 +96,15 @@ pub struct ChartCapabilities {
 }
 
 impl ChartCapabilities {
-    /// Uses the existing terminal probe and conservative defaults for glyph coverage.
+    /// Uses the existing terminal probe and known built-in glyphs for the reported version.
     ///
-    /// Terminal-drawn block glyphs cover the basic block characters. Set the glyph capabilities
-    /// separately when the application knows what its terminal and font can display.
+    /// Set the glyph capabilities separately when the application knows what its terminal and
+    /// font can display, including when built-in glyph rendering is disabled.
     #[must_use]
     pub fn from_terminal(caps: &Caps) -> Self {
         let program = caps.identity.program.to_ascii_lowercase();
-        let terminal_blocks = ["kitty", "wezterm", "ghostty"]
-            .iter()
-            .any(|name| program.starts_with(name));
+        let terminal_blocks = matches!(program.as_str(), "kitty" | "wezterm" | "ghostty");
+        let glyphs = terminal_glyphs(&program, &caps.identity.version).blocks(terminal_blocks);
         let multiplexer = caps.identity.multiplexer;
         let kitty_placeholders =
             caps.identity.pmux || matches!(multiplexer, Multiplexer::Tmux | Multiplexer::Both);
@@ -109,7 +118,7 @@ impl ChartCapabilities {
             _ => GraphicsProtocol::Unknown,
         };
         Self {
-            glyphs: GlyphCapabilities::default().blocks(terminal_blocks),
+            glyphs,
             graphics,
             kitty_placeholders,
             terminal_blocks,
@@ -144,6 +153,17 @@ impl ChartCapabilities {
         self.kitty_placeholders
     }
 
+    /// The raster protocol a direct image renderer can use on this connection.
+    #[must_use]
+    pub const fn direct_raster_mode(self) -> Option<ChartRenderMode> {
+        match self.graphics {
+            GraphicsProtocol::Kitty if !self.kitty_placeholders => Some(ChartRenderMode::Kitty),
+            GraphicsProtocol::Sixel => Some(ChartRenderMode::Sixel),
+            GraphicsProtocol::Iterm2 => Some(ChartRenderMode::Iterm2),
+            _ => None,
+        }
+    }
+
     /// Tests support on this terminal. The widget must also provide a suitable renderer.
     #[must_use]
     pub const fn supports(self, mode: ChartRenderMode) -> bool {
@@ -161,6 +181,97 @@ impl ChartCapabilities {
             Mode::PlainEighths | Mode::TwoColorHalfBlocks => self.glyphs.blocks,
             Mode::Braille => self.glyphs.braille,
         }
+    }
+
+    /// Lists the concrete modes reported by the terminal, in preference order.
+    pub fn supported(self) -> impl Iterator<Item = ChartRenderMode> {
+        ChartRenderMode::MODES
+            .into_iter()
+            .filter(move |&mode| self.supports(mode))
+    }
+}
+
+fn terminal_glyphs(program: &str, version: &str) -> GlyphCapabilities {
+    let glyphs = GlyphCapabilities::default();
+    match program {
+        // Kitty added octants in 0.40 alongside the native box glyph implementation.
+        "kitty" if version_pair(version).is_some_and(|version| version >= (0, 40)) => glyphs
+            .octants(true)
+            .diagonal_wedges(true)
+            .sextants(true)
+            .braille(true),
+        // Ghostty 1.2 added the built-in legacy computing glyphs.
+        "ghostty" if version_pair(version).is_some_and(|version| version >= (1, 2)) => {
+            glyphs.octants(true).diagonal_wedges(true).sextants(true)
+        }
+        "wezterm"
+            if version
+                .split('-')
+                .next()
+                .and_then(|date| date.parse::<u32>().ok())
+                .is_some_and(|date| date >= 20_210_814) =>
+        {
+            glyphs.sextants(true).braille(true)
+        }
+        _ => glyphs,
+    }
+}
+
+fn version_pair(version: &str) -> Option<(u32, u32)> {
+    let mut parts = version.split('.');
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
+/// The session's requested chart mode and detected terminal capabilities.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChartRenderConfig {
+    mode: ChartRenderMode,
+    capabilities: ChartCapabilities,
+    native_raster: bool,
+}
+
+impl ChartRenderConfig {
+    /// Configures the default chart mode for this session.
+    #[must_use]
+    pub const fn new(mode: ChartRenderMode, capabilities: ChartCapabilities) -> Self {
+        Self {
+            mode,
+            capabilities,
+            native_raster: false,
+        }
+    }
+
+    /// Terminal capabilities available for chart rendering.
+    #[must_use]
+    pub const fn capabilities(self) -> ChartCapabilities {
+        self.capabilities
+    }
+
+    /// Marks a frame whose image sink sends native images instead of terminal graphics commands.
+    #[must_use]
+    pub const fn with_native_raster(mut self, enabled: bool) -> Self {
+        self.native_raster = enabled;
+        self
+    }
+
+    /// Whether the active image sink sends native images.
+    #[must_use]
+    pub const fn uses_native_raster(self) -> bool {
+        self.native_raster
+    }
+
+    /// Resolves a widget override or uses this session's preference.
+    #[must_use]
+    pub fn resolve(
+        self,
+        widget_mode: Option<ChartRenderMode>,
+        renderers: impl IntoIterator<Item = ChartRenderMode>,
+    ) -> ChartRenderState {
+        ChartRenderState::from_modes(
+            widget_mode.unwrap_or(self.mode),
+            self.capabilities,
+            renderers,
+        )
     }
 }
 
@@ -183,11 +294,24 @@ impl ChartRenderState {
         caps: ChartCapabilities,
         renderers: &[ChartRenderMode],
     ) -> Self {
+        Self::from_modes(requested, caps, renderers.iter().copied())
+    }
+
+    fn from_modes(
+        requested: ChartRenderMode,
+        caps: ChartCapabilities,
+        renderers: impl IntoIterator<Item = ChartRenderMode>,
+    ) -> Self {
         use ChartRenderMode as Mode;
         let supported = renderers
-            .iter()
-            .filter(|&&mode| mode != Mode::Auto && caps.supports(mode))
+            .into_iter()
+            .filter(|&mode| mode != Mode::Auto && caps.supports(mode))
             .fold(0, |bits, mode| bits | mode.bit());
+        Self::select(requested, supported)
+    }
+
+    fn select(requested: ChartRenderMode, supported: u16) -> Self {
+        use ChartRenderMode as Mode;
         let effective = Mode::MODES.into_iter().find(|&mode| {
             let eligible = if requested == Mode::Auto {
                 !matches!(mode, Mode::Braille | Mode::TwoColorHalfBlocks)
@@ -201,6 +325,20 @@ impl ChartRenderState {
             effective,
             supported,
         }
+    }
+
+    /// Resolves again without a renderer that declined to draw this chart.
+    #[must_use]
+    pub fn without(self, mode: ChartRenderMode) -> Self {
+        Self::select(self.requested, self.supported & !mode.bit())
+    }
+
+    /// Uses the next available renderer after a direct image could not be drawn.
+    #[must_use]
+    pub fn raster_fallback(self) -> Self {
+        self.effective
+            .filter(|mode| mode.is_raster())
+            .map_or(self, |mode| self.without(mode))
     }
 
     /// The mode the application or agent asked for.
