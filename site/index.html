@@ -377,6 +377,42 @@ BarChart::from_bars(&amp;bars)
     .render(area, &amp;mut cx);</code></pre></div></div></article>
  </div>
 </div></section>
+<section class="band" id="chart-modes"><div class="container">
+ <div class="band-h"><div><h2>Chart render modes</h2><p>The same sparkline and bar chart, recorded in every mode. Sparkline, line, bar, area and heatmap charts all share one setting.</p></div></div>
+ <div class="chart-modes-intro">
+  <p>Auto is the default. It tries the modes below in order and uses the first one your terminal can show. You can also force a mode for one chart or for the whole app. If the terminal can’t show a forced mode, the chart drops to the next mode it can show, so it never draws broken.</p>
+ </div>
+ <fieldset class="mode-switch chart-mode-picker" data-chart-mode-controls hidden><legend>Show</legend>
+  <label><input type="radio" name="chart-mode" value="all" checked> All modes</label>
+  <label><input type="radio" name="chart-mode" value="lumen"> Lumen vector</label>
+  <label><input type="radio" name="chart-mode" value="kitty"> Kitty graphics</label>
+  <label><input type="radio" name="chart-mode" value="image"> Sixel or iTerm2 images</label>
+  <label><input type="radio" name="chart-mode" value="octants"> Octants</label>
+  <label><input type="radio" name="chart-mode" value="wedges"> Diagonal wedges</label>
+  <label><input type="radio" name="chart-mode" value="sextants"> Sextants</label>
+  <label><input type="radio" name="chart-mode" value="blended"> Blended eighths</label>
+  <label><input type="radio" name="chart-mode" value="eighths"> Plain eighths</label>
+  <label><input type="radio" name="chart-mode" value="braille"> Braille</label>
+  <label><input type="radio" name="chart-mode" value="halves"> Two-color half blocks</label>
+ </fieldset>
+ <h3 class="chart-modes-h">Auto order</h3>
+ <ol class="chart-modes" data-chart-modes>
+  <li><figure class="chart-mode" id="chart-mode-lumen" data-chart-mode="lumen"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">1.</span> Lumen vector</h4><p>Smooth lines and bars drawn by Lumen itself, at any zoom.</p><p class="chart-mode-where">Works in Lumen.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-kitty" data-chart-mode="kitty"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">2.</span> Kitty graphics</h4><p>A pixel image sent with the Kitty graphics protocol. Under tmux or pmux it is placed with Unicode placeholders.</p><p class="chart-mode-where">Works in Kitty, Ghostty and WezTerm.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-image" data-chart-mode="image"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">3.</span> Sixel or iTerm2 images</h4><p>A pixel image for terminals that read Sixel or the iTerm2 image protocol.</p><p class="chart-mode-where">Works in iTerm2, WezTerm and foot.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-octants" data-chart-mode="octants"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">4.</span> Octants</h4><p>Eight dots per cell, two across and four down.</p><p class="chart-mode-where">Works in terminals that draw octant glyphs.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-wedges" data-chart-mode="wedges"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">5.</span> Diagonal wedges</h4><p>Sloped tops from the Symbols for Legacy Computing block, so lines climb instead of stepping.</p><p class="chart-mode-where">Works in terminals that draw legacy computing glyphs.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-sextants" data-chart-mode="sextants"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">6.</span> Sextants</h4><p>Six dots per cell, two across and three down.</p><p class="chart-mode-where">Works in terminals that draw sextant glyphs.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-blended" data-chart-mode="blended"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">7.</span> Blended eighths</h4><p>Eighth-height blocks with the top cell shaded between the bar and background colors.</p><p class="chart-mode-where">Works in any terminal with true color.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-eighths" data-chart-mode="eighths"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">8.</span> Plain eighths</h4><p>Eighth-height blocks, one column per sample.</p><p class="chart-mode-where">Works in almost every terminal.</p></figcaption></figure></li>
+ </ol>
+ <h3 class="chart-modes-h">Forced only</h3>
+ <p class="chart-modes-note">Auto never picks these. Force them when they suit the data.</p>
+ <ul class="chart-modes" data-chart-modes>
+  <li><figure class="chart-mode" id="chart-mode-braille" data-chart-mode="braille"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4>Braille</h4><p>Two by four dots per cell in one color. Fine detail for thin lines.</p><p class="chart-mode-where">Works in terminals with a braille font.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-halves" data-chart-mode="halves"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4>Two-color half blocks</h4><p>Two colors per cell, top and bottom. Suited to heatmaps.</p><p class="chart-mode-where">Works in almost every terminal.</p></figcaption></figure></li>
+ </ul>
+</div></section>
 <section class="band" id="speed"><div class="container">
  <div class="band-h"><div><h2>Speed</h2><p>Median time to paint, diff and encode one frame. Lower is faster.</p></div></div>
  <div class="panel speed">
@@ -424,4 +460,5 @@ BarChart::from_bars(&amp;bars)
 <script src="assets/site.js" defer></script>
 <script src="assets/showcase.js" defer></script>
 <script src="assets/recording-mode.js" defer></script>
+<script src="assets/chart-modes.js" defer></script>
 </body></html>
