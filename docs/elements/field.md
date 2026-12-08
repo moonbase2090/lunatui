@@ -11,7 +11,7 @@ A bold label above any control widget, with a muted help line or a validation me
 | Feature | always on |
 | Source | `lunatui-field/src/lib.rs` (`Field`) |
 | Role | the body widget's role, `TextInput` when the body has none, or the role set with `role` |
-| Agent actions | whatever the registered role takes |
+| Agent actions | `focus`, `set_value` for text input, or the registered role’s actions |
 | State | none; the application keeps the values the fields show |
 | Checked at | 0.1.49 |
 
@@ -63,6 +63,8 @@ Field::new("Email")
 
 ## Appearance and states
 
+Graphite draws the label and required mark with proportional text. A one-line text input has a rounded outline and a caret at the measured text position when focused. Help and validation messages use their own row. Custom bodies draw themselves. A declined pixel submission preserves the cell rendering.
+
 Rows run label, control, message. The label is bold in the foreground color, or in the ring color when focused. A required field adds ` *` after the label in the destructive color. The help is muted; an error replaces it in the destructive color. Disabled dims the label and the message but not the control; a disabled body dims itself. `on` sets the surface behind the field.
 
 ## Layout
@@ -74,6 +76,8 @@ A field is a label row, the control's rows, and a message row when there is a me
 `Field` takes no events and keeps no state: the application passes the control's value and the field's flags each frame. For focus across several fields, use `FormState` from [`form.md`](form.md).
 
 ## Named control and agent
+
+Use `focus` and `set_value` for a text body. After the app applies the request, read its public value and focus state from the next snapshot. Secret fields keep the value private.
 
 When rendered with a hit map and an id (from `id`, or from `Form::first_id`), the field registers its body as a control: its accessible name, the body's role (or `role`), disabled state, whether it is checked, whether it has an error (invalid), whether it is destructive, and its value unless it is `secret`. Without a visible label, `name` must supply a nonblank name: a blank name panics when the field is rendered or passed to `Form::new`, in every build profile. Values, help text and validation messages are never written to the accessibility export. A `secret` control's value is also left out of the agent snapshot. What an agent can do is what the body's role takes; see the page for the body widget. See [named controls](../named-controls.md).
 
@@ -117,3 +121,5 @@ When rendered with a hit map and an id (from `id`, or from `Form::first_id`), th
 
 - `lunatui-field/tests/field.rs::rows_run_label_control_help`
 - `lunatui-field/tests/agent.rs::an_agent_finds_and_changes_every_control_of_a_form_by_name`
+- `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task`
+- `examples/graphite_form_controls.rs::graphite_fields_keep_the_cell_hit_map_and_paint_the_focused_caret`

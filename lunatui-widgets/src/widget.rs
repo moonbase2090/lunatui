@@ -43,6 +43,13 @@ pub trait Widget {
     /// Paints into `area` using `cx` (grid, clusters, theme).
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>);
 
+    /// Paints a body inside a labelled field. Custom bodies use their normal renderer;
+    /// text inputs also use the field state for their Graphite outline and caret.
+    #[cfg(feature = "widget-state")]
+    fn render_in_field(&self, area: Rect, cx: &mut RenderCx<'_>, _state: crate::WidgetState) {
+        self.render(area, cx);
+    }
+
     /// Intrinsic size before layout clamping.
     fn measure(&self, avail: Size) -> Size;
 

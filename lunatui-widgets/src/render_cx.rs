@@ -173,6 +173,17 @@ impl<'a> RenderCx<'a> {
         self.text_metrics.is_none().then_some(self.bundled_text)
     }
 
+    /// Replaces cells with a raster containing bundled text when measurement and glyph drawing
+    /// use the same font. Returns false when an external text renderer owns the glyphs.
+    #[cfg(feature = "graphite-text")]
+    pub fn replace_with_text_pixels(
+        &mut self,
+        area: Rect,
+        paint: impl FnOnce(&mut crate::PixelCx<'_>),
+    ) -> bool {
+        self.drawing_text().is_some() && self.replace_with_pixels(area, paint)
+    }
+
     /// Paints pixels over `area` with `paint` and submits them as one image at `depth`.
     ///
     /// Pixels are painted only when all of these hold:

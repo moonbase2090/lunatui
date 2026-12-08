@@ -21,6 +21,7 @@ Every PR adds its entry under **Unreleased**.
 - Breaking: `AgentControl` (`lunatui-runtime`) is now `#[non_exhaustive]`, so a new field such as `range` and `scroll` is no longer a breaking change. Outside its crate, a struct literal for it no longer compiles and a pattern that names its fields needs a trailing `..`. The application never builds one: read the controls an `Agent` returns by field.
 - Graphite mode for `LineGauge`, `ProgressBar` and `BigText`. With a sink that takes pixels, `LineGauge` draws a rounded line whose fill ends at the exact ratio, `ProgressBar` draws a rounded track with continuous segments, a moving indeterminate block and proportional label and percentage text, and `BigText` draws large smooth type that fills the bitmap's rows and shrinks to fit. Each has `pixels(false)` to keep cells. Cell output is unchanged. The new `graphite_gauges` example writes real-output frames.
 - Table, DataTable, LogView and Monthly now render proportional text in Graphite mode. Named controls expose table sorting and scrolling, log filtering and follow mode, and the selected calendar date.
+- Graphite mode renders editable form fields, radio buttons and switches with proportional labels. Radio groups can register each option by name for focus, selection and state queries.
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
 ## [0.1.49] - 2026-11-30
