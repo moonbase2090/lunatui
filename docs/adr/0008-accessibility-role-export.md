@@ -109,13 +109,23 @@ does and reports the reason `Cancel` to a change guard. Its checked state says w
 open and its value is the open path, so an agent sees which panel shows before it acts. The
 version-2 export gains the role name and writes neither the checked state nor the value.
 
-A `Table` control that reports a checked state, meaning whether every row is selected, also takes
+A table viewport that reports a checked state, meaning whether every row is selected, also takes
 `Toggle`, which selects every row or drops the range; a read-only `Table` keeps `Focus` and `Scroll`.
 Its `range` facet is the cursor row, from zero to the last row, and its value is the span of a range
-of two or more rows. An eighth role, `ColumnHeader` (`column_header`), names a table's header cell: it
+of two or more rows. `ColumnHeader` (`column_header`) names a table's header cell: it
 takes `Focus`, `Activate`, which sorts, and `SetValue`, a width in whole cells. Its value is the width,
 its checked state is the sort direction and it is selected while the table is sorted by it. The
-version-2 export gains the one role name and writes none of these readings.
+version-2 export gains the role name and writes none of these readings.
+
+Two more roles name the parts of a split. `Pane` (`pane`) is one pane: its checked state says whether it
+is the zoomed pane, `Toggle` zooms it or leaves zoom, `Close` removes it, and its area is the
+cells the pane covers, which is its size. `Splitter` (`splitter`) is the divider between two
+panes: its range is the first pane's share in thousandths and `Resize` moves it. Two actions are
+new. `Action::Resize(isize)` (`resize`) moves a divider that many cells, the pane before it growing
+when positive, and reaches a change guard as `Resize`. `Action::Close` (`close`) removes an item and
+reaches a guard as the new reason `Remove`. `Move` was not stretched to cover a divider: it means
+reordering in a list, and a divider keeps both panes in place. The version-2 export gains the two
+role names and writes no range or checked state.
 
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.

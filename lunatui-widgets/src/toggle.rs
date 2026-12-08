@@ -146,6 +146,28 @@ impl Widget for Toggle {
             return;
         }
         let (track_style, knob_style, label_style) = self.styles(cx);
+        #[cfg(feature = "graphite-text")]
+        {
+            let (rail, thumb) = if self.style.is_none() {
+                let rail = if self.on { Token::Ok } else { Token::Surface1 };
+                (
+                    track_style.fg(cx.token(rail)),
+                    knob_style.fg(cx.token(Token::TextPrimary)),
+                )
+            } else {
+                (track_style, knob_style)
+            };
+            if crate::graphite::controls::switch(
+                cx,
+                self.hit_area(area),
+                &self.label,
+                self.on,
+                self.track,
+                (rail, thumb, label_style),
+            ) {
+                return;
+            }
+        }
         let knob_at = if self.on { self.track - 1 } else { 0 };
         let rail = if self.on { "━" } else { "─" };
         let end = area.x.saturating_add(area.width);

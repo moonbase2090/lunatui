@@ -10,8 +10,8 @@ A `SplitTree` divides a rectangle into resizable panes and supplies the divider 
 | Crate | `lunatui-widgets` |
 | Feature | Always on; `split-keys` adds cell-based resize and divider lookup, `split-persist` adds spec parsing and writing. |
 | Source | `lunatui-widgets/src/split.rs`, `lunatui-widgets/src/split/spec.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `AccessibilityRole::Pane` for each pane shown and, with `split-keys`, `AccessibilityRole::Splitter` for each divider, when controls are registered |
+| Agent actions | `toggle` and `close` on a pane; `resize` on a divider |
 | State | `SplitTree` owns pane geometry; `SplitDrag` owns the active pointer gesture. |
 | Checked at | 0.1.46 |
 
@@ -50,6 +50,8 @@ Keep the tree and drag state between events. Draw each pane's contents into the 
 | `split` | Caller supplies axis and ratio | Keep the original pane first and insert a new pane second. The ratio is the first pane's share in thousandths, clamped to 0–1000. |
 | `set_min` | Zero minimums | Set minimum sizes for the two sides of a divider. |
 | `set_ratio`, `ratio` | Ratio supplied at split | Update or read the divider's share. |
+| `controls` | Nothing registered | Register each pane, and with `split-keys` each divider, as a named control for agents. |
+| `act_pane`, `act_divider` | Caller supplies the action | Apply an agent's `toggle`, `close` or `resize` as the keys and a drag would. |
 
 ## Appearance and states
 
@@ -71,17 +73,19 @@ The resulting layout exposes pane and divider rectangles. `pane_at` and `divider
 
 ## Named control and agent
 
-Pane and divider IDs identify layout objects. The split does not publish a named control or accept an agent action. An application can expose a named command such as “Grow details”, resolve the target divider from its current tree, and apply the same resize operation as its keyboard handler.
+Pane and divider IDs identify layout objects. `SplitTree::controls(&layout, SplitControls::new(panes, dividers), name, cx)` registers each pane the layout shows as a `Pane` control named by `name`, and with `split-keys` each divider as a `Splitter` control named `<first> and <second>` after the first pane on each side. Pane `n` in `panes()` order gets the id `first + n` of the pane `ItemControls`, and divider `n` gets the id `first + n` of the divider one, so the application subtracts the first id to find the object. A pane or divider whose name is blank is left out, and a tree with no hit map registers nothing. A zoomed tree shows one pane and no divider, so an agent finds only that pane.
+
+A pane reports whether it is the zoomed pane as its checked state, and its area in the snapshot is the cells it covers, which is its size. A divider reports the first pane's share in thousandths as its range, from 0 to 1000. `Agent::take` gives the application the request: it calls `tree.act_pane(pane, &request.action)` or `tree.act_divider(divider, &request.action, area)` and a change guard sees the reason `Toggle`, `Remove` or `Resize`. Both give `Outcome::Changed` when the tree changed and `Outcome::Handled` when nothing could move, such as closing the last pane.
 
 What a person does to a split, and what an agent can do about it:
 
 | Human gesture | Agent action | Result | Test |
 |---|---|---|---|
-| Drag a divider to resize two panes | none yet | A gap: the split registers no control. The application can run the same resize behind a named command. | `lunatui-widgets/tests/split.rs::dragging_a_divider_resizes_to_the_exact_cell_under_the_pointer` |
-| Resize with the keyboard | none yet | A gap, with the same workaround: the command calls `resize` with the displacement a key would give. | `lunatui-widgets/tests/split_keys.rs::growing_the_first_pane_moves_the_divider_right` |
-| Zoom a pane, or leave zoom | none yet | A gap: the application calls `toggle_zoom` behind a named command. | `lunatui-widgets/tests/split.rs::zoom_gives_one_pane_everything_and_hides_the_dividers` |
-| Close a pane | none yet | A gap: the application calls `close` behind a named command. | `lunatui-widgets/tests/split.rs::closing_a_pane_gives_its_space_to_its_sibling` |
-| See pane sizes and the zoomed pane | none yet | A gap: nothing is published; `panes`, `zoomed` and the layout stay inside the application. | `no test yet` |
+| Drag a divider to resize two panes | `resize` on the divider | `act_divider` moves it by cells and gives the layout a drag to the same cell would, stopping at the minimum sizes. | `lunatui-widgets/tests/agent_split.rs::an_agent_resizes_a_divider_as_the_resize_keys_and_a_drag_do` |
+| Resize with the keyboard | `resize` on the divider | The same call the key makes, so a nested divider moves inside its own split. | `lunatui-widgets/tests/agent_split.rs::a_nested_divider_moves_inside_its_own_split` |
+| Zoom a pane, or leave zoom | `toggle` on the pane | `act_pane` zooms it, or leaves zoom when it is the zoomed pane. While zoomed only that pane is offered. | `lunatui-widgets/tests/agent_split.rs::an_agent_zooms_a_pane_and_leaves_zoom_as_the_key_does` |
+| Close a pane | `close` on the pane | Its sibling takes the space. The last pane cannot be closed and the result is `Outcome::Handled`. | `lunatui-widgets/tests/agent_split.rs::an_agent_closes_a_pane_and_its_sibling_takes_the_space` |
+| See pane sizes and the zoomed pane | The snapshot | Each pane's area is its size and its checked state says whether it is zoomed; each divider's range is the first pane's share. | `lunatui-widgets/tests/agent_split.rs::the_snapshot_reports_every_pane_size_the_zoom_and_each_divider_share` |
 
 ## Limits and edge cases
 

@@ -111,6 +111,32 @@ impl Widget for TextInput {
         if field.width == 0 || field.height == 0 {
             return;
         }
+        self.render_cells(field, cx);
+    }
+
+    #[cfg(all(feature = "graphite-text", feature = "widget-state"))]
+    fn render_in_field(&self, area: Rect, cx: &mut RenderCx<'_>, state: crate::WidgetState) {
+        let field = if let Some(block) = &self.block {
+            block.render(area, cx);
+            block.inner(area)
+        } else {
+            area
+        };
+        if !self.render_pixels(field, cx, state) && field.width > 0 && field.height > 0 {
+            self.render_cells(field, cx);
+        }
+    }
+
+    fn measure(&self, avail: Size) -> Size {
+        if avail.width == 0 || avail.height == 0 {
+            return Size::new(0, 0);
+        }
+        Size::new(avail.width, avail.height.min(3))
+    }
+}
+
+impl TextInput {
+    fn render_cells(&self, field: Rect, cx: &mut RenderCx<'_>) {
         if let Some(style) = self.field_style {
             let blank = " ".repeat(usize::from(field.width));
             for row in field.y..field.y + field.height {
@@ -140,12 +166,106 @@ impl Widget for TextInput {
             }
         }
     }
+}
 
-    fn measure(&self, avail: Size) -> Size {
-        if avail.width == 0 || avail.height == 0 {
-            return Size::new(0, 0);
-        }
-        Size::new(avail.width, avail.height.min(3))
+#[cfg(all(feature = "graphite-text", feature = "widget-state"))]
+impl TextInput {
+    fn render_pixels(&self, field: Rect, cx: &mut RenderCx<'_>, state: crate::WidgetState) -> bool {
+        use crate::{
+            WidgetState,
+            graphite::{Face, Rect as Pixels},
+        };
+        use lunatui_core::Color;
+        use lunatui_theme::Token;
+        use unicode_segmentation::UnicodeSegmentation as _;
+
+        let color = |given, fallback| {
+            if given == Color::Default {
+                cx.token(fallback)
+            } else {
+                given
+            }
+        };
+        let fill = color(self.field_style.unwrap_or_default().bg, Token::Surface1);
+        let border = if state == WidgetState::Focused {
+            cx.token(Token::FocusRing)
+        } else if state == WidgetState::Invalid {
+            cx.token(Token::Fail)
+        } else {
+            cx.token_named("border")
+                .unwrap_or_else(|| cx.token(Token::TextPrimary))
+        };
+        let ink = if state == WidgetState::Disabled {
+            cx.token_named("text.muted").unwrap_or(border)
+        } else {
+            color(self.style.fg, Token::TextPrimary)
+        };
+        let caret = color(self.cursor_style.fg, Token::Accent);
+        cx.replace_with_text_pixels(field, |px| {
+            let bounds = Pixels {
+                x: 0,
+                y: 0,
+                w: px.width() as usize,
+                h: px.height() as usize,
+            };
+            let cell = px.cell_size();
+            let line = f32::from(cell.height_px());
+            let radius = line * 0.27;
+            px.fill_rect(bounds, radius, fill);
+            px.stroke_rect(
+                bounds,
+                radius,
+                if state == WidgetState::Focused {
+                    2.0
+                } else {
+                    1.0
+                },
+                border,
+            );
+            let pad = f32::from(self.padding.max(1)) * f32::from(cell.width_px());
+            let room = (f32::from(u16::try_from(px.width()).unwrap_or(u16::MAX)) - 2.0 * pad - 2.0)
+                .max(0.0);
+            let face = if self.style.attrs.bold() {
+                Face::SemiBold
+            } else {
+                Face::Regular
+            };
+            let size = line * 0.60;
+            let center = f32::from(u16::try_from(px.height()).unwrap_or(u16::MAX)) * 0.5;
+            let baseline = px
+                .line_metrics(face, size)
+                .map_or(center, |m| center + (m.ascent - m.descent) * 0.5);
+            let prefix = self
+                .value
+                .get(..self.cursor.min(self.value.len()))
+                .unwrap_or("");
+            let mut start = prefix.len();
+            for (i, _) in prefix.grapheme_indices(true).rev() {
+                if px.measure(face, size, &prefix[i..]) > room {
+                    break;
+                }
+                start = i;
+            }
+            let tail = &self.value[start..];
+            let mut end = 0;
+            for (i, grapheme) in tail.grapheme_indices(true) {
+                let next = i + grapheme.len();
+                if px.measure(face, size, &tail[..next]) > room {
+                    break;
+                }
+                end = next;
+            }
+            px.text(face, size, (pad, baseline), &tail[..end], ink);
+            if self.show_cursor && !self.cursor_glyph.is_empty() && state == WidgetState::Focused {
+                let x = pad + px.measure(face, size, &prefix[start..]);
+                px.line(
+                    (x, center - size * 0.55),
+                    (x, center + size * 0.55),
+                    1.5,
+                    caret,
+                );
+            }
+        })
     }
 }
 

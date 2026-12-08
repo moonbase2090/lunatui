@@ -267,6 +267,30 @@ impl Widget for Switch<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         let glyph = if self.on { "━━●" } else { "●━━" };
         let style = styles(cx, self.state, self.on, self.surface);
+        #[cfg(feature = "graphite-text")]
+        if cx.mode() == lunatui_runtime::RenderMode::Graphite {
+            cx.fill(area, style.1, ' ');
+            let rect = Rect::new(
+                area.x,
+                area.y,
+                area.width.min(
+                    TRACK_WIDTH
+                        .saturating_add(1)
+                        .saturating_add(label_width(self.label)),
+                ),
+                area.height.min(1),
+            );
+            if lunatui_widgets::graphite::controls::switch(
+                cx,
+                rect,
+                self.label,
+                self.on,
+                TRACK_WIDTH,
+                (style.0, style.1, style.1),
+            ) {
+                return;
+            }
+        }
         paint(area, glyph, TRACK_WIDTH, self.label, style, cx);
     }
 
@@ -284,6 +308,7 @@ impl Widget for Switch<'_> {
 /// A group of options of which one is selected: `◉ Selected`, `○ Other`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Radio {
+    controls: Option<lunatui_widgets::ItemControls>,
     options: Vec<String>,
     selected: Option<usize>,
     focused: Option<usize>,
@@ -299,6 +324,7 @@ impl Radio {
     #[must_use]
     pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
+            controls: None,
             options: options.into_iter().map(Into::into).collect(),
             selected: None,
             focused: None,
@@ -308,6 +334,23 @@ impl Radio {
             state: WidgetState::Normal,
             on: Role::Background,
         }
+    }
+
+    /// Registers each visible option as a named radio button.
+    #[must_use]
+    pub const fn controls(mut self, controls: lunatui_widgets::ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
+    /// Applies a selection request to the same options available to keyboard navigation.
+    pub fn act(
+        &self,
+        selected: &mut Option<usize>,
+        index: usize,
+        action: &lunatui_runtime::Action,
+    ) -> lunatui_runtime::Outcome {
+        self.group().act(selected, index, action)
     }
 
     /// The selected option, if any.
@@ -360,10 +403,16 @@ impl Radio {
     }
 
     fn group(&self) -> RadioGroup {
-        RadioGroup::new(self.options.iter().cloned())
+        let group = RadioGroup::new(self.options.iter().cloned())
+            .select(self.selected)
+            .state(self.state)
             .flow(self.flow)
             .gap(self.gap)
-            .disabled_options(self.disabled.iter().copied())
+            .disabled_options(self.disabled.iter().copied());
+        match self.controls {
+            Some(controls) => group.controls(controls),
+            None => group,
+        }
     }
 
     /// The next enabled option after `from`, wrapping around.
@@ -395,9 +444,22 @@ impl Widget for Radio {
             return;
         }
         cx.fill(area, surface(cx, self.on), ' ');
-        for (index, rect) in self.option_areas(area) {
+        let group = self.group();
+        for (index, rect) in group.option_areas(area) {
+            group.register_option(index, rect, cx);
             let selected = self.selected == Some(index);
             let style = styles(cx, self.option_state(index), selected, self.on);
+            #[cfg(feature = "graphite-text")]
+            if lunatui_widgets::graphite::controls::radio(
+                cx,
+                rect,
+                &self.options[index],
+                selected,
+                style.0,
+                style.1,
+            ) {
+                continue;
+            }
             let glyph = if selected { "◉" } else { "○" };
             cx.put_str(rect.x, rect.y, glyph, style.0);
             let room = rect.width.saturating_sub(2);

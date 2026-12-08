@@ -67,6 +67,8 @@ pub enum ChangeReason {
     Reorder,
     /// Resize a pane.
     Resize,
+    /// Remove an item, such as a pane of a split.
+    Remove,
     /// Begin a pointer gesture.
     DragStart,
     /// Complete a pointer gesture.

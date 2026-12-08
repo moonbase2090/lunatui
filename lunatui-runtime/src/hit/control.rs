@@ -61,6 +61,12 @@ pub enum AccessibilityRole {
     /// is the sort direction (`true` ascending, `false` descending, none when unsorted) and it is
     /// marked selected while the table is sorted by it.
     ColumnHeader,
+    /// One pane of a split. Its checked state says whether it is the zoomed pane, `Toggle` zooms it
+    /// or leaves zoom, and `Close` removes it. Its area is the cells the pane covers.
+    Pane,
+    /// The divider between two panes. Its range is the first pane's share in thousandths, and
+    /// `Resize` moves it by cells.
+    Splitter,
 }
 
 impl AccessibilityRole {
@@ -87,6 +93,8 @@ impl AccessibilityRole {
             Self::Tree => "tree",
             Self::Menu => "menu",
             Self::ColumnHeader => "column_header",
+            Self::Pane => "pane",
+            Self::Splitter => "splitter",
         }
     }
 }

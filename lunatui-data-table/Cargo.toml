@@ -10,6 +10,10 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["graphite-text"]
+graphite-text = ["lunatui-widgets/graphite-text"]
+
 [dependencies]
 lunatui-core = { version = "0.1.49", path = "../lunatui-core" }
 lunatui-ui-tokens = { version = "0.1.49", path = "../lunatui-ui-tokens" }

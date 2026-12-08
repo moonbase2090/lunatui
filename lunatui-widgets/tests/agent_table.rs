@@ -15,10 +15,11 @@ use lunatui_term::{Event, KeyCode};
 use lunatui_test::{Component, Harness};
 use lunatui_text::source::VecSource;
 use lunatui_theme::{Theme, Variant};
-use lunatui_widgets::{ItemControls, RenderCx, Table, TableState, Widget};
+use lunatui_widgets::{ItemControls, RenderCx, Table, TableControls, TableState, Widget};
 
 const TABLE: u32 = 50;
 const FIRST: u32 = 200;
+const HEADERS: u32 = 100;
 const NAMES: [&str; 3] = ["Service", "p95", "Region"];
 const ROWS: usize = 12;
 const SHOWN: u16 = 5;
@@ -72,15 +73,16 @@ impl Component for App {
     fn tick(&mut self, _: Duration) {
         while let Some(request) = self.agent.take() {
             if request.id.0 == TABLE {
-                self.state.act_table(&request.action);
+                self.state.act_viewport(&request.action);
                 continue;
             }
-            let at = usize::try_from(request.id.0 - FIRST).unwrap_or(usize::MAX);
-            if at < NAMES.len() {
+            if request.id.0 >= FIRST {
+                let at = usize::try_from(request.id.0 - FIRST).unwrap_or(usize::MAX);
+                self.state.act(at, &request.action);
+            } else {
+                let at = usize::try_from(request.id.0 - HEADERS).unwrap_or(usize::MAX);
                 self.state
                     .act_header(&self.source, at, NAMES.len(), &request.action);
-            } else {
-                self.state.act(at - NAMES.len(), &request.action);
             }
         }
     }
@@ -97,9 +99,12 @@ impl Component for App {
         .header(NAMES.map(|name| (name, Style::new())))
         .state(&self.state);
         let table = if self.report {
-            table
-                .controls(ItemControls::new(HitId(FIRST)))
-                .table_control(HitId(TABLE), "Services")
+            table.controls(TableControls::new(
+                HitId(TABLE),
+                "Services",
+                ItemControls::new(HitId(FIRST)),
+                ItemControls::new(HitId(HEADERS)),
+            ))
         } else {
             table
         };
@@ -270,7 +275,7 @@ fn the_snapshot_reads_the_cursor_the_range_the_sort_and_the_widths() -> Test {
     let table = before
         .find(Selector::new(Role::Table, "Services"))?
         .ok_or("the table is a control")?;
-    assert_eq!(table.range, None);
+    assert_eq!(table.range, Some(ControlRange::new(0, 11, 0)));
     assert_eq!(table.checked, Some(false));
     assert_eq!(table.value, None);
     row(&mut harness, "Row 02", Action::Select)?;
@@ -314,7 +319,7 @@ fn the_snapshot_reads_the_cursor_row_the_range_and_whether_every_row_is_selected
         .find(Selector::new(Role::Table, "Services"))?
         .ok_or("the table is a control")?;
     assert_eq!(table.range, Some(ControlRange::new(0, 11, 3)));
-    assert_eq!(table.value.as_deref(), Some("rows 1 to 3 selected"));
+    assert_eq!(table.value.as_deref(), Some("rows 2 to 4 selected"));
     let kinds: Vec<_> = table.actions.iter().map(|kind| kind.name()).collect();
     assert_eq!(kinds, ["focus", "scroll", "toggle"]);
     let checked = |name: &str| -> Result<Option<bool>, Box<dyn std::error::Error>> {
@@ -390,13 +395,13 @@ fn the_state_answers_each_action() {
     assert_eq!(state.act(5, &Action::Toggle), Outcome::Changed);
     assert_eq!(state.selection(), Some(2..=5));
     assert_eq!(state.act(0, &Action::Scroll(1)), Outcome::Ignored);
-    assert_eq!(state.act_table(&Action::Select), Outcome::Ignored);
-    assert_eq!(state.act_table(&Action::Scroll(0)), Outcome::Handled);
-    assert_eq!(state.act_table(&Action::Toggle), Outcome::Changed);
+    assert_eq!(state.act_viewport(&Action::Select), Outcome::Ignored);
+    assert_eq!(state.act_viewport(&Action::Scroll(0)), Outcome::Handled);
+    assert_eq!(state.act_viewport(&Action::Toggle), Outcome::Changed);
     assert!(state.all_selected());
-    assert_eq!(state.act_table(&Action::Toggle), Outcome::Changed);
+    assert_eq!(state.act_viewport(&Action::Toggle), Outcome::Changed);
     assert!(!state.all_selected());
     let mut empty = TableState::new();
-    assert_eq!(empty.act_table(&Action::Toggle), Outcome::Handled);
-    assert_eq!(empty.act_table(&Action::Scroll(3)), Outcome::Handled);
+    assert_eq!(empty.act_viewport(&Action::Toggle), Outcome::Handled);
+    assert_eq!(empty.act_viewport(&Action::Scroll(3)), Outcome::Handled);
 }

@@ -17,6 +17,10 @@ error in every build profile, including plain rendering without a hit map.
 `Form::new` validates names at construction; standalone `Field` validates at
 render. Explicit names override labels. Input values are never exported.
 
+![Editing a task title, due date, priority and reminder in Graphite mode](../docs/media/graphite-form-controls.gif)
+
+Run `cargo run -p lunatui --example graphite_form_controls`. Tab moves through the fields, Left and Right select a priority, and Space toggles the reminder.
+
 ![Real Field controls with changing focus, validation and a disabled field](../docs/media/named-controls.gif)
 
 [Validation still](../docs/media/named-controls.png).

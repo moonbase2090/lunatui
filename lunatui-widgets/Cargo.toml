@@ -469,6 +469,11 @@ path = "tests/tree.rs"
 required-features = ["tree"]
 
 [[test]]
+name = "agent_split"
+path = "tests/agent_split.rs"
+required-features = ["split-keys"]
+
+[[test]]
 name = "split_keys"
 path = "tests/split_keys.rs"
 required-features = ["split-keys"]
