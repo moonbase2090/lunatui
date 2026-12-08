@@ -46,7 +46,7 @@ const server = http.createServer((req, res) => {
   res.end(readFileSync(filePath));
 });
 
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
+await new Promise((r) => server.listen(0, 'localhost', r));
 const { port } = server.address();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
@@ -63,7 +63,7 @@ const readState = async () => {
   }));
 };
 
-await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
+await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__pocMetrics && window.__pocMetrics.framesRendered >= 1);
 const initial = await readState();
 
@@ -82,7 +82,7 @@ await page.selectOption('#template', 'form');
 await page.waitForFunction(() => window.__pocMetrics.template === 'form');
 const afterSwitch = await readState();
 
-const unlistedStatus = (await page.request.get(`http://127.0.0.1:${port}/package.json`)).status();
+const unlistedStatus = (await page.request.get(`http://localhost:${port}/package.json`)).status();
 await browser.close();
 server.close();
 
