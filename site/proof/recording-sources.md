@@ -15,12 +15,11 @@ Each recording's alt text describes its opening frame in words: the visible text
 
 ## Chart render modes
 
-The Chart render modes section shows one example in each mode a built-in chart draws today: a line chart for images, sextants and braille, a sparkline for plain eighths, and a pie chart for two-color half blocks, each with one mode forced for the whole run. Each image is a recording of a real terminal that supports that mode. Nothing is drawn over or retouched. A mode gets a tile only once a built-in chart draws it; lumen vector, octants, diagonal wedges and blended eighths have no tile yet.
+The Chart render modes section shows one example in each mode a built-in chart draws today: a line chart for Kitty images, sextants and braille, a sparkline for plain eighths, and a pie chart for two-color half blocks, each with one mode forced for the whole run. Each image is a recording of a real terminal that supports that mode. Nothing is drawn over or retouched. A mode gets a tile only once a built-in chart draws it; lumen vector, octants, diagonal wedges, blended eighths and Sixel or iTerm2 images have no tile yet.
 
 | Mode | Recorded in |
 | --- | --- |
 | Kitty graphics | Kitty, and once more under tmux to show the placeholder path |
-| Sixel or iTerm2 images | iTerm2, and a Sixel terminal |
 | Sextants | A terminal that draws these glyphs itself, so the result doesn't depend on a font |
 | Plain eighths, braille, two-color half blocks | The same terminal as sextants |
 

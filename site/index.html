@@ -387,7 +387,6 @@ BarChart::from_bars(&amp;bars)
  <fieldset class="mode-switch chart-mode-picker" data-chart-mode-controls hidden><legend>Show</legend>
   <label><input type="radio" name="chart-mode" value="all" checked> All modes</label>
   <label><input type="radio" name="chart-mode" value="kitty"> Kitty graphics</label>
-  <label><input type="radio" name="chart-mode" value="image"> Sixel or iTerm2 images</label>
   <label><input type="radio" name="chart-mode" value="sextants"> Sextants</label>
   <label><input type="radio" name="chart-mode" value="eighths"> Plain eighths</label>
   <label><input type="radio" name="chart-mode" value="braille"> Braille</label>
@@ -395,10 +394,9 @@ BarChart::from_bars(&amp;bars)
  </fieldset>
  <h3 class="chart-modes-h">Auto order</h3>
  <ol class="chart-modes" data-chart-modes>
-  <li><figure class="chart-mode" id="chart-mode-kitty" data-chart-mode="kitty"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">1.</span> Kitty graphics</h4><p>A pixel image sent with the Kitty graphics protocol. Under tmux or pmux it is placed with Unicode placeholders.</p><p class="chart-mode-where">Works in Kitty, Ghostty and WezTerm.</p></figcaption></figure></li>
-  <li><figure class="chart-mode" id="chart-mode-image" data-chart-mode="image"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">2.</span> Sixel or iTerm2 images</h4><p>A pixel image for terminals that read Sixel or the iTerm2 image protocol.</p><p class="chart-mode-where">Works in iTerm2, WezTerm and foot.</p></figcaption></figure></li>
-  <li><figure class="chart-mode" id="chart-mode-sextants" data-chart-mode="sextants"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">3.</span> Sextants</h4><p>Six dots per cell, two across and three down.</p><p class="chart-mode-where">Works in terminals that draw sextant glyphs.</p></figcaption></figure></li>
-  <li><figure class="chart-mode" id="chart-mode-eighths" data-chart-mode="eighths"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">4.</span> Plain eighths</h4><p>Eighth-height blocks, one column per sample.</p><p class="chart-mode-where">Works in almost every terminal.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-kitty" data-chart-mode="kitty"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">1.</span> Kitty graphics</h4><p>A pixel image sent with the Kitty graphics protocol. Inside tmux or pmux, charts use the next mode instead.</p><p class="chart-mode-where">Works in Kitty, Ghostty and WezTerm.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-sextants" data-chart-mode="sextants"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">2.</span> Sextants</h4><p>Six dots per cell, two across and three down.</p><p class="chart-mode-where">Works in terminals that draw sextant glyphs.</p></figcaption></figure></li>
+  <li><figure class="chart-mode" id="chart-mode-eighths" data-chart-mode="eighths"><div class="chart-mode-shot" data-pending>Capture pending</div><figcaption><h4><span class="chart-mode-rank">3.</span> Plain eighths</h4><p>Eighth-height blocks, one column per sample.</p><p class="chart-mode-where">Works in almost every terminal.</p></figcaption></figure></li>
  </ol>
  <h3 class="chart-modes-h">Forced only</h3>
  <p class="chart-modes-note">Auto never picks these. Force them when they suit the data.</p>

@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test';
 
-const AUTO = ['kitty', 'image', 'sextants', 'eighths'];
+const AUTO = ['kitty', 'sextants', 'eighths'];
 const FORCED = ['braille', 'halves'];
 
 const shown = page => page.locator('[data-chart-mode]:visible').evaluateAll(
@@ -35,7 +35,7 @@ for (const width of [390, 1280]) {
 
     // A mode keeps its place in the Auto order when shown alone.
     await page.getByRole('radio', { name: 'Sextants', exact: true }).check();
-    await expect(page.locator('#chart-mode-sextants h4')).toHaveText('3. Sextants');
+    await expect(page.locator('#chart-mode-sextants h4')).toHaveText('2. Sextants');
     await expect(page.getByRole('heading', { name: 'Forced only' })).toBeHidden();
 
     // A forced-only mode hides the Auto list and its heading.
