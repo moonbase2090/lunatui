@@ -87,7 +87,7 @@ def render(pages):
 <body>
 <header class="nav"><div class="bar">
  <a class="logo" href="index.html">Lunatui</a>
- <a class="back" href="index.html">Back to the site</a>
+ <span class="links"><a class="back" href="index.html">Back to the site</a><a class="back" href="https://try.lunatui.com" target="_blank" rel="noopener">Try it in your browser</a></span>
 </div></header>
 <main>
  <h1>Elements</h1>
@@ -99,7 +99,7 @@ def render(pages):
 </main>
 <footer><div class="bar">
  <div>Rust terminal UI library · MIT License</div>
- <nav aria-label="Footer"><a href="index.html">Home</a><a href="https://github.com/moonbase2090/lunatui">Source</a></nav>
+ <nav aria-label="Footer"><a href="index.html">Home</a><a href="https://try.lunatui.com" target="_blank" rel="noopener">Try it in your browser</a><a href="https://github.com/moonbase2090/lunatui">Source</a></nav>
 </div></footer>
 <script src="assets/elements.js" defer></script>
 </body></html>
