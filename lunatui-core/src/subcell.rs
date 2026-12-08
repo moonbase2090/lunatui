@@ -12,7 +12,7 @@ mod octants;
 /// use lunatui_core::subcell::GlyphCapabilities;
 ///
 /// fn destructures(value: GlyphCapabilities) {
-///     let GlyphCapabilities { octants: _, braille: _, blocks: _ } = value;
+///     let GlyphCapabilities { octants: _, braille: _, blocks: _, diagonal_wedges: _, sextants: _ } = value;
 /// }
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -24,6 +24,10 @@ pub struct GlyphCapabilities {
     pub braille: bool,
     /// Half and quarter block characters render as single cells.
     pub blocks: bool,
+    /// Diagonal wedges from Symbols for Legacy Computing render correctly.
+    pub diagonal_wedges: bool,
+    /// Legacy sextant glyphs and their block aliases render correctly.
+    pub sextants: bool,
 }
 
 impl GlyphCapabilities {
@@ -45,6 +49,20 @@ impl GlyphCapabilities {
     #[must_use]
     pub const fn blocks(mut self, value: bool) -> Self {
         self.blocks = value;
+        self
+    }
+
+    /// Sets whether diagonal wedges render correctly.
+    #[must_use]
+    pub const fn diagonal_wedges(mut self, value: bool) -> Self {
+        self.diagonal_wedges = value;
+        self
+    }
+
+    /// Sets whether legacy sextants and their block aliases render correctly.
+    #[must_use]
+    pub const fn sextants(mut self, value: bool) -> Self {
+        self.sextants = value;
         self
     }
 }
