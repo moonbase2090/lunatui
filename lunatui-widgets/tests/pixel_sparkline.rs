@@ -8,10 +8,15 @@ use std::rc::Rc;
 
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget};
+use lunatui_runtime::{
+    AccessibilityRole, Action, Agent, ControlMetadata, HitId, HitMap, Outcome, Selector,
+};
+use lunatui_term::{ProbeEnv, ProbeReply};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
-    BarSet, Baseline, Block, NINE_LEVELS, RenderCx, RenderDirection, Sparkline, SparklineBar,
-    SparklineValue, THREE_LEVELS, Widget, WidgetState,
+    BarSet, Baseline, Block, ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode,
+    NINE_LEVELS, RenderCx, RenderDirection, Sparkline, SparklineBar, SparklineValue, THREE_LEVELS,
+    Widget, WidgetState,
 };
 
 struct Capture {
@@ -89,6 +94,95 @@ fn draw(
 fn pixel(source: &ImageSource, x: usize, y: usize) -> &[u8] {
     let offset = (y * usize::try_from(source.size().width()).unwrap_or(0) + x) * 4;
     &source.rgba8_pixels()[offset..offset + 4]
+}
+
+#[test]
+fn agent_switches_chart_modes_and_observes_a_declined_raster_fall_back()
+-> Result<(), Box<dyn std::error::Error>> {
+    let caps = ChartCapabilities::from_terminal(
+        &ProbeReply::from_replies(
+            &ProbeEnv::default().term_program("kitty"),
+            b"\x1b_Gi=31;OK\x1b\\",
+        )
+        .caps,
+    );
+    let mut requested = Mode::PlainEighths;
+    let area = Rect::new(0, 0, 1, 1);
+    let mut capture = capture(13, 25);
+    let mut hits = HitMap::new();
+    let mut grid = Grid::new(1, 1);
+    let mut clusters = ClusterTable::new();
+    let theme = theme();
+    let id = HitId(1);
+    let chart = Sparkline::new(&[1_u64]).max(2);
+
+    let mut render = |requested: Option<Mode>, global, capture: &mut Capture, hits: &mut HitMap| {
+        hits.clear();
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+            .image_sink(capture)
+            .chart_render_config(ChartRenderConfig::new(global, caps))
+            .hit_map(hits);
+        let widget = requested.map_or_else(
+            || chart.clone(),
+            |mode| chart.clone().chart_render_mode(mode),
+        );
+        let state = widget.render_chart(area, &mut cx);
+        cx.register_control(Some(id), area, 0, || {
+            ControlMetadata::new("Latency", AccessibilityRole::Chart).chart_render_mode(state)
+        });
+        grid.row_display(0, &clusters)
+    };
+    assert_eq!(render(None, requested, &mut capture, &mut hits), "▄");
+    assert_eq!(capture.attempts, 0);
+    let snapshot = Agent::snapshot(&hits, None);
+    let state = snapshot.controls()[0]
+        .chart_render_mode
+        .ok_or("chart state missing")?;
+    assert_eq!(state.requested(), Mode::PlainEighths);
+    assert_eq!(state.effective(), Some(Mode::PlainEighths));
+    assert_eq!(
+        state.supported().collect::<Vec<_>>(),
+        [Mode::Kitty, Mode::PlainEighths]
+    );
+
+    let mut agent = Agent::new();
+    agent.act(
+        &hits,
+        Selector::new(AccessibilityRole::Chart, "Latency"),
+        Action::SetChartRenderMode(Mode::LumenVector),
+    )?;
+    let request = agent.take().ok_or("chart request missing")?;
+    assert_eq!(request.id, id);
+    assert_eq!(
+        request
+            .apply(&mut requested, request.context())
+            .into_value(),
+        Some(Outcome::Changed)
+    );
+
+    assert_eq!(
+        render(Some(requested), Mode::PlainEighths, &mut capture, &mut hits),
+        " "
+    );
+    assert_eq!(capture.images.len(), 1);
+    let snapshot = Agent::snapshot(&hits, None);
+    let state = snapshot.controls()[0]
+        .chart_render_mode
+        .ok_or("chart state missing")?;
+    assert_eq!(state.requested(), Mode::LumenVector);
+    assert_eq!(state.effective(), Some(Mode::Kitty));
+
+    capture.accept = false;
+    assert_eq!(
+        render(Some(requested), Mode::PlainEighths, &mut capture, &mut hits),
+        "▄"
+    );
+    assert_eq!(capture.attempts, 2);
+    let mut json = Vec::new();
+    Agent::snapshot(&hits, None).write_json(&mut json)?;
+    let json = String::from_utf8(json)?;
+    assert!(json.contains(r#""chart_render_mode":{"requested":"lumen_vector","effective":"plain_eighths","supported":["plain_eighths"]}"#));
+    Ok(())
 }
 
 #[test]

@@ -213,6 +213,9 @@ pub use lunatui_core::Size;
 #[cfg(feature = "image")]
 pub use lunatui_image::{Fit as ImageFit, ImageError, ImageId, ImageSource};
 pub use lunatui_layout::Constraint;
+pub use lunatui_runtime::{
+    ChartCapabilities, ChartRenderConfig, ChartRenderMode, ChartRenderState,
+};
 pub use lunatui_text::{RowBuilder, RowSource, VecSource};
 #[cfg(feature = "markdown")]
 pub use markdown_view::MarkdownView;

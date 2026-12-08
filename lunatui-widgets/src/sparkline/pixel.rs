@@ -115,15 +115,17 @@ impl Recording {
         floor: u64,
         scale: u64,
         cx: &mut RenderCx<'_>,
-    ) {
+    ) -> bool {
         let Some((source, erase)) = self.prepare(chart, floor, scale, cx) else {
-            return;
+            return false;
         };
-        if cx.submit_raster(&source, self.area, 0) {
-            for cell in erase {
-                cx.put_char_patched(cell.x, cell.y, ' ', cell.style);
-            }
+        if !cx.submit_raster(&source, self.area, 0) {
+            return false;
         }
+        for cell in erase {
+            cx.put_char_patched(cell.x, cell.y, ' ', cell.style);
+        }
+        true
     }
 
     fn prepare<T: SparklineValue>(
