@@ -186,7 +186,12 @@ fn rankings(browser: &Browser, folder_area: Rect, file_area: Rect, cx: &mut Rend
         ],
     )
     .style(body)
-    .header([("File", header), ("Folder", header), ("Allocated", header)])
+    .header([
+        ("File", header),
+        ("  Folder", header),
+        ("Allocated", header),
+    ])
+    .column_styles(vec![body, header, body])
     .alignments(vec![Alignment::Left, Alignment::Left, Alignment::Right]);
     files.render(file_area, cx);
     empty(&browser.folders, "No subfolders", folder_area, header, cx);

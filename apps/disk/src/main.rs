@@ -159,7 +159,7 @@ impl Browser {
                     let location = path.parent().unwrap_or_else(|| std::path::Path::new(""));
                     vec![
                         view::safe_label(&name.to_string_lossy()),
-                        view::safe_label(&location.to_string_lossy()),
+                        format!("  {}", view::safe_label(&location.to_string_lossy())),
                         view::format_bytes(file.bytes),
                     ]
                 })
