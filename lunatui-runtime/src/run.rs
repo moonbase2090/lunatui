@@ -153,9 +153,17 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
     let mut sched = Scheduler::idle();
     sched.on_input();
     let epoch = Instant::now();
+    let poll_interval = options.poll_interval.filter(|interval| !interval.is_zero());
+    let mut next_poll = poll_interval;
     let mut quit = false;
     while !quit {
         let now = epoch.elapsed();
+        if next_poll.is_some_and(|deadline| deadline <= now) {
+            next_poll = poll_interval.map(|period| now.saturating_add(period));
+            if app.poll() {
+                sched.on_input();
+            }
+        }
         #[cfg(all(feature = "image-presenter", unix))]
         if let (Some(native), Some(preparation)) =
             (native_session.as_mut(), native_preparation.as_mut())
@@ -288,6 +296,7 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
                 sched.after_present(present_start, present_done.saturating_sub(present_start));
             }
             SchedulePoll::SleepUntil(deadline) => {
+                let deadline = next_poll.map_or(deadline, |poll| deadline.min(poll));
                 let wait = deadline.saturating_sub(now);
                 #[cfg(all(feature = "image-presenter", unix))]
                 let wait = if native_session.is_some() {
@@ -310,22 +319,22 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
             continue;
         }
 
+        let wait = next_poll.map(|deadline| deadline.saturating_sub(epoch.elapsed()));
         #[cfg(all(feature = "image-presenter", unix))]
-        let next_input = if native_session.is_some() {
-            input.next_frame_timeout(Duration::from_millis(100))?
+        let wait = if native_session.is_some() {
+            Some(wait.map_or(Duration::from_millis(100), |wait| {
+                wait.min(Duration::from_millis(100))
+            }))
         } else {
-            input.next_frame()?
+            wait
         };
-        #[cfg(not(all(feature = "image-presenter", unix)))]
-        let next_input = input.next_frame()?;
+        let next_input = match wait {
+            Some(wait) => input.next_frame_timeout(wait)?,
+            None => input.next_frame()?,
+        };
         match next_input {
-            None => {
-                #[cfg(all(feature = "image-presenter", unix))]
-                if native_session.is_some() && !input.is_finished() {
-                    continue;
-                }
-                break;
-            }
+            None if input.is_finished() => break,
+            None => {}
             Some(events) => {
                 quit |= dispatch(&mut app, events, &mut area, &mut frames);
                 sched.on_input();
