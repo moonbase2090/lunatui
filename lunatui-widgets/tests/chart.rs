@@ -725,3 +725,40 @@ fn quadrant_and_sextant_markers_draw_their_glyphs() {
         );
     }
 }
+
+#[test]
+fn a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column() {
+    let data = [(0.0, 0.25), (0.5, 1.0), (1.0, 0.5)];
+    let sets = [Dataset::new(&data).graph_type(GraphType::StepArea)];
+    assert_eq!(
+        rows(&unit_axes(Chart::new(&sets)), 4, 3),
+        ["│ █ ", "│▄██", "└───"]
+    );
+}
+
+#[test]
+fn a_step_outline_runs_level_then_rises_at_the_next_point() {
+    let data = [(0.0, 0.0), (0.5, 1.0), (1.0, 1.0)];
+    let sets = [Dataset::new(&data)
+        .marker(Marker::Block)
+        .graph_type(GraphType::Step)];
+    assert_eq!(
+        rows(&unit_axes(Chart::new(&sets)), 6, 4),
+        ["│  ███", "│  █  ", "│███  ", "└─────"]
+    );
+}
+
+#[test]
+fn a_single_point_step_is_a_point_and_steps_outside_the_bounds_are_clipped() {
+    let one = [(0.5, 0.5)];
+    let sets = [Dataset::new(&one)
+        .marker(Marker::Block)
+        .graph_type(GraphType::Step)];
+    assert_eq!(rows(&unit_axes(Chart::new(&sets)), 4, 2), ["│ █ ", "└───"]);
+    let wide = [(-1.0, 0.5), (2.0, 0.5)];
+    let sets = [Dataset::new(&wide).graph_type(GraphType::StepArea)];
+    assert_eq!(
+        rows(&unit_axes(Chart::new(&sets)), 4, 3),
+        ["│   ", "│███", "└───"]
+    );
+}

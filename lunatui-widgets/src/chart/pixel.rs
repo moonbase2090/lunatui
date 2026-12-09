@@ -100,7 +100,14 @@ fn work(chart: &Chart<'_>, plot: Rect, size: PixelSize) -> Option<u64> {
                 .checked_sub(1)?
                 .checked_mul(width.checked_add(height)?)?
                 .checked_mul(12)?,
-            GraphType::Line | GraphType::Scatter => points.checked_mul(64)?,
+            GraphType::Step if points > 1 => points
+                .checked_sub(1)?
+                .checked_mul(width.checked_add(height)?)?
+                .checked_mul(24)?,
+            GraphType::Line | GraphType::Scatter | GraphType::Step => points.checked_mul(64)?,
+            GraphType::StepArea => points
+                .checked_mul(width.checked_add(2)?)?
+                .checked_mul(height.checked_add(2)?)?,
             GraphType::Bar => points
                 .checked_mul(width.div_ceil(u64::from(plot.width)).checked_add(2)?)?
                 .checked_mul(height.checked_add(2)?)?,
@@ -233,6 +240,32 @@ impl PlotTarget for PixelPlot {
         {
             self.strokes.move_to(x0, y0);
             self.strokes.line_to(x1, y1);
+        }
+    }
+
+    fn span(&mut self, from_x: f64, to_x: f64, y: f64) {
+        let (left, height) = self.window.normalized((from_x, y));
+        let (right, _) = self.window.normalized((to_x, y));
+        let width = f64::from(self.size.width()) / f64::from(self.cells.width);
+        let full = f64::from(self.size.width());
+        let left = left.clamp(0.0, 1.0) * (full - width);
+        let right = if to_x > from_x {
+            right.clamp(0.0, 1.0) * (full - width)
+        } else {
+            left
+        };
+        let high = height.clamp(0.0, 1.0) * f64::from(self.size.height());
+        if let Some(rect) = tiny_skia::Rect::from_xywh(
+            scalar(left),
+            scalar(f64::from(self.size.height()) - high),
+            scalar(if to_x > from_x {
+                (right - left).max(0.0)
+            } else {
+                width
+            }),
+            scalar(high),
+        ) {
+            self.fills.push_rect(rect);
         }
     }
 

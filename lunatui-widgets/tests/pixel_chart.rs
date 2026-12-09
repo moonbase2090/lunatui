@@ -325,3 +325,20 @@ fn an_ordinary_sixty_four_point_plot_fits_the_work_budget_at_native_resolution()
     assert_eq!(images.images.len(), 1);
     assert_eq!(pixel(&images.images[0].0, 650, 400), [255, 0, 0, 255]);
 }
+
+#[test]
+fn a_pixel_step_area_fills_each_gap_to_the_next_point_and_the_last_point_one_cell() {
+    let points = [(0.0, 1.0), (0.5, 0.5), (1.0, 0.25)];
+    let sets = [Dataset::new(&points)
+        .graph_type(GraphType::StepArea)
+        .style(Style::new().fg(Color::Rgb(240, 120, 60)))];
+    let mut images = capture(30, 20);
+    draw(&Chart::new(&sets), &mut images, 4, 3);
+    let source = &images.images[0].0;
+    assert_eq!(pixel(source, 5, 2), [240, 120, 60, 255]);
+    assert_eq!(pixel(source, 9, 2), [240, 120, 60, 255]);
+    assert_eq!(pixel(source, 15, 2), [0, 0, 0, 255]);
+    assert_eq!(pixel(source, 15, 12), [240, 120, 60, 255]);
+    assert_eq!(pixel(source, 25, 12), [0, 0, 0, 255]);
+    assert_eq!(pixel(source, 25, 17), [240, 120, 60, 255]);
+}
