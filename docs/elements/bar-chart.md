@@ -10,8 +10,8 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Crate | `lunatui-widgets` |
 | Feature | `barchart` (on by default, because the default feature `pixel-barchart` enables it; part of `all-widgets`); `pixel-barchart` adds antialiased bar ends |
 | Source | `lunatui-widgets/src/bar_chart.rs` |
-| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
-| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
+| Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
+| Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the values |
 | Checked at | 0.1.49 |
 
