@@ -93,7 +93,7 @@ impl StackedBar {
             return 0;
         }
         let used: f64 = self.parts.iter().map(|part| part.amount).sum();
-        u8::try_from(nearest_step(100, used / self.total)).unwrap_or(100)
+        u8::try_from(nearest_step(100, (used / self.total).min(1.0))).unwrap_or(100)
     }
 
     fn edges(&self, width: u16) -> Vec<(u16, Color)> {

@@ -123,3 +123,13 @@ fn an_agent_reads_the_covered_share_and_has_no_action_to_take()
     ));
     Ok(())
 }
+
+#[test]
+fn parts_that_overflow_to_infinity_still_read_a_full_bar() {
+    let bar = StackedBar::new(1.0)
+        .part(f64::MAX, GREEN)
+        .part(f64::MAX, GREY);
+    assert_eq!(bar.percent(), 100);
+    let (grid, _) = render(&bar, 4, 1);
+    assert_eq!(style(&grid, 3, 0).bg, GREEN);
+}

@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [features]
-default = ["input", "widget-list", "layout-debug", "native-alpha", "native-subcell", "pixel-cx", "graphite-text", "pixel-node-graph", "pixel-pie-chart", "pixel-chart", "pixel-canvas", "pixel-barchart", "pixel-sparkline", "pixel-gauge", "pixel-progress"]
+default = ["input", "widget-list", "layout-debug", "native-alpha", "native-subcell", "pixel-cx", "graphite-text", "pixel-node-graph", "pixel-pie-chart", "pixel-chart", "pixel-canvas", "pixel-barchart", "pixel-sparkline", "pixel-gauge", "pixel-progress", "stacked-bar"]
 color-profiles = ["lunatui-theme/color-profiles"]
 widget-state = []
 input = ["dep:lunatui-term"]

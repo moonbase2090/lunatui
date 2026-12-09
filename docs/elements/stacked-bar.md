@@ -8,7 +8,7 @@ A bar split into colored parts, each as wide as its share of the whole, with a d
 |---|---|
 | Type | `lunatui_widgets::StackedBar` |
 | Crate | `lunatui-widgets` |
-| Feature | `stacked-bar` (off by default; part of `all-widgets`) |
+| Feature | `stacked-bar` (on by default; part of `all-widgets`) |
 | Source | `lunatui-widgets/src/stacked_bar.rs` |
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Meter` |
 | Agent actions | none; an agent reads it |
