@@ -85,4 +85,15 @@ pub trait Widget {
     fn control_disabled(&self) -> bool {
         false
     }
+
+    /// Draws a chart and returns its requested, effective and supported drawing modes, or
+    /// returns `None` without drawing for a widget that is not a chart. A
+    /// [`NamedControl`](crate::NamedControl) uses it to carry the modes in its control.
+    fn render_chart_state(
+        &self,
+        _area: Rect,
+        _cx: &mut RenderCx<'_>,
+    ) -> Option<lunatui_runtime::ChartRenderState> {
+        None
+    }
 }
