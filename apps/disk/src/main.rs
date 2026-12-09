@@ -29,14 +29,31 @@ enum Update {
     Finished(io::Result<Inventory>),
 }
 
+enum ScanSource {
+    Pending(PathBuf),
+    Running(Receiver<Update>),
+}
+
 struct Scanning {
-    inbox: Receiver<Update>,
+    source: ScanSource,
     progress: Progress,
     started: Instant,
 }
 
 impl Scanning {
-    fn start(root: PathBuf) -> io::Result<Self> {
+    fn new(root: PathBuf) -> Self {
+        Self {
+            source: ScanSource::Pending(root),
+            progress: Progress {
+                counts: Counts::default(),
+                current: PathBuf::new(),
+                unreadable: 0,
+            },
+            started: Instant::now(),
+        }
+    }
+
+    fn worker(root: PathBuf) -> io::Result<Receiver<Update>> {
         let (sender, inbox) = mpsc::sync_channel(1);
         thread::Builder::new()
             .name("disk-scan".into())
@@ -49,20 +66,23 @@ impl Scanning {
                 });
                 let _ = sender.send(Update::Finished(result));
             })?;
-        Ok(Self {
-            inbox,
-            progress: Progress {
-                counts: Counts::default(),
-                current: PathBuf::new(),
-                unreadable: 0,
-            },
-            started: Instant::now(),
-        })
+        Ok(inbox)
     }
 
     fn update(&mut self) -> Option<io::Result<Inventory>> {
+        let inbox = match &self.source {
+            ScanSource::Pending(root) => match Self::worker(root.clone()) {
+                Ok(inbox) => {
+                    self.source = ScanSource::Running(inbox);
+                    self.started = Instant::now();
+                    return None;
+                }
+                Err(error) => return Some(Err(error)),
+            },
+            ScanSource::Running(inbox) => inbox,
+        };
         loop {
-            match self.inbox.try_recv() {
+            match inbox.try_recv() {
                 Ok(Update::Progress(progress)) => self.progress = progress,
                 Ok(Update::Finished(result)) => return Some(result),
                 Err(TryRecvError::Empty) => return None,
@@ -313,7 +333,7 @@ fn main() -> io::Result<()> {
     let (width, height) = terminal_size().unwrap_or((100, 32));
     let measurements = measure.then(|| Rc::new(RefCell::new(Measurements::default())));
     let app = DiskApp {
-        state: State::Scanning(Scanning::start(root)?),
+        state: State::Scanning(Scanning::new(root)),
         root_label,
         theme: view::theme(),
         measurements: measurements.clone(),

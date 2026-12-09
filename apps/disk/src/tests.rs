@@ -8,7 +8,7 @@ use std::path::Path;
 use lunatui::render_once;
 use lunatui_term::{Event, KeyCode, KeyEvent};
 
-use super::{App, Browser, DiskApp, State, scan, view};
+use super::{App, Browser, DiskApp, Scanning, State, scan, view};
 
 fn write_fixture(root: &Path) -> io::Result<()> {
     fs::create_dir_all(root.join("archive/old"))?;
@@ -99,5 +99,20 @@ fn an_unreadable_root_reports_an_error() -> io::Result<()> {
             .map(|error| error.kind()),
         Some(io::ErrorKind::NotFound)
     );
+    Ok(())
+}
+
+#[test]
+fn the_first_frame_shows_the_scan_even_for_an_empty_folder() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    let mut app = DiskApp {
+        root_label: "~".to_owned(),
+        theme: view::theme(),
+        state: State::Scanning(Scanning::new(fixture.path().to_owned())),
+        measurements: None,
+    };
+    let (grid, clusters) = render_once(&mut app, 110, 28);
+    assert!(grid.row_display(24, &clusters).contains("Scanning ~"));
+    assert!(app.needs_animation_frames());
     Ok(())
 }
