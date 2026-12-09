@@ -47,6 +47,24 @@ Recorded from real widgets with an injected virtual clock. Reproduce with
 `python3 scripts/record-named-controls.py`, which also checks every frame's
 names, roles, disabled state and value-free export. [Still](docs/media/named-controls.png).
 
+### Charts an agent reads and drives
+
+Inside a `NamedControl`, a chart reports its data as text and its render-mode
+state, and a heatmap reports its selected cell. An agent reads them from a
+snapshot, picks a heatmap cell with `set_value` and switches a chart's drawing
+mode with `set_chart_render_mode`. The application applies each request through
+the same calls its keys use. [Named controls](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-agent.gif" alt="An agent reads a CPU chart, a request sparkline and an error heatmap, selects two heatmap cells, then switches the CPU chart from dots to Braille; the sparkline keeps its eighths" width="1028">
+
+Recorded from real widgets driven through the agent API, with a virtual clock:
+the agent panel prints what the snapshot returned after each request. The
+sparkline cannot draw Braille, so it keeps its eighths and reports no effective
+mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
+300 frames against the agent snapshot (names, roles, actions, render modes,
+selected cell, the glyphs each chart draws and the panel text) and the decoded
+GIF's pixels. [Still](docs/media/chart-agent.png).
+
 ### TextArea
 
 A notes editor with line numbers, selection, incremental search and an undoable checklist edit. TextArea also supports Vim and Emacs keymaps and cursor-following scroll. Enable the off-by-default `text-area` feature.
