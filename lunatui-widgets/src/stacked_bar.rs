@@ -137,7 +137,7 @@ impl Widget for StackedBar {
                         (Style::new().bg(color), ' ')
                     } else {
                         let next = edges.get(index + 1).map(|next| next.1);
-                        let covered = usize::try_from(edge - start).unwrap_or(8);
+                        let covered = usize::from(edge - start);
                         let glyph = EIGHTHS[covered.saturating_sub(1).min(7)];
                         let behind = next.unwrap_or(empty_bg);
                         (Style::new().fg(color).bg(behind), glyph)
