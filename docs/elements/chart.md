@@ -10,8 +10,8 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 | Crate | `lunatui-widgets` |
 | Feature | `chart` (on by default, because the default feature `pixel-chart` enables it; part of `all-widgets`); `pixel-chart` adds antialiased pixel plots |
 | Source | `lunatui-widgets/src/chart.rs` |
-| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
-| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
+| Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
+| Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the points and bounds |
 | Checked at | 0.1.49 |
 
@@ -55,7 +55,7 @@ Chart::new(&sets)
 | `new` | scatter, `Marker::Braille`, no name, themed color | A series over a slice of points. |
 | `name` | none | The legend name. A dataset without a name is left out of the legend. |
 | `marker` | `Marker::Braille` | The cell glyphs: `Dot`, `Block`, `HalfBlock`, `Quadrant`, `Sextant` or `Braille`. Pixel plots ignore it. |
-| `graph_type` | `GraphType::Scatter` | `Scatter` draws points, `Line` joins them, `Bar` draws bars from the axis. |
+| `graph_type` | `GraphType::Scatter` | `Scatter` draws points, `Line` joins them, `Bar` draws bars from the axis, `Step` holds each value level until the next point and then rises or drops to it, and `StepArea` fills a step chart down to the axis (each value as wide as the gap to the next point, the last as one column). |
 | `style` | none | A style that replaces the themed color for this series. |
 
 `Axis`:
@@ -106,6 +106,10 @@ Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(
 | Lines | Join points cell by cell. | `lunatui-widgets/tests/chart.rs::lines_join_points_cell_by_cell` |
 | One-point line | Draws the point. | `lunatui-widgets/tests/chart.rs::a_single_point_line_is_a_point` |
 | Bars | Rise from the axis in eighths and follow the lower bound. | `lunatui-widgets/tests/chart.rs::bars_rise_from_the_axis_in_eighths` |
+| Step area | Each value holds until the next point; the last is one column. | `lunatui-widgets/tests/chart.rs::a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column` |
+| Step outline | Level, then a rise or drop at the next point. | `lunatui-widgets/tests/chart.rs::a_step_outline_runs_level_then_rises_at_the_next_point` |
+| One-point step, steps past the bounds | A point; clipped to the plot. | `lunatui-widgets/tests/chart.rs::a_single_point_step_is_a_point_and_steps_outside_the_bounds_are_clipped` |
+| Pixel step area | Fills each gap to the next point, the last as one cell. | `lunatui-widgets/tests/pixel_chart.rs::a_pixel_step_area_fills_each_gap_to_the_next_point_and_the_last_point_one_cell` |
 | Bar heights | Follow the lower bound. | `lunatui-widgets/tests/chart.rs::bar_heights_follow_the_lower_bound` |
 | Points outside the bounds | Dropped. | `lunatui-widgets/tests/chart.rs::points_outside_the_bounds_are_dropped` |
 | Bars outside the bounds | Dropped. | `lunatui-widgets/tests/chart.rs::bars_outside_the_bounds_are_dropped` |
@@ -157,3 +161,7 @@ Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(
 - `lunatui-widgets/tests/chart.rs::series_colors_cycle_through_theme_tokens`
 - `lunatui-widgets/tests/chart.rs::x_labels_hug_the_ends_and_center_between`
 - `lunatui-widgets/tests/pixel_chart.rs::existing_chart_calls_use_native_antialiased_lines_and_keep_axes_in_cells`
+- `lunatui-widgets/tests/chart.rs::a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column`
+- `lunatui-widgets/tests/chart.rs::a_step_outline_runs_level_then_rises_at_the_next_point`
+- `lunatui-widgets/tests/chart.rs::a_single_point_step_is_a_point_and_steps_outside_the_bounds_are_clipped`
+- `lunatui-widgets/tests/pixel_chart.rs::a_pixel_step_area_fills_each_gap_to_the_next_point_and_the_last_point_one_cell`

@@ -99,7 +99,7 @@ impl Widget for NamedControl<'_> {
             !name.trim().is_empty(),
             "unlabeled controls require .name()"
         );
-        cx.register_control(Some(self.id), area, self.z, || {
+        let metadata = || {
             let mut metadata = ControlMetadata::new(name, self.role)
                 .disabled(self.disabled || self.body.control_disabled())
                 .layer(self.layer)
@@ -112,7 +112,14 @@ impl Widget for NamedControl<'_> {
                 Some(value) if !self.secret => metadata.value(value),
                 _ => metadata,
             }
-        });
+        };
+        if let Some(state) = self.body.render_chart_state(area, cx) {
+            cx.register_control(Some(self.id), area, self.z, || {
+                metadata().chart_render_mode(state)
+            });
+            return;
+        }
+        cx.register_control(Some(self.id), area, self.z, metadata);
         self.body.render(area, cx);
     }
 

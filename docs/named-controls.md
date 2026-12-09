@@ -156,8 +156,8 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Monthly` | `Calendar` (`SetValue`) | `Date`: text as `YYYY-MM-DD`; a day that does not exist is ignored |
 | Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
 | A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
-| `Sparkline`, `Chart`, `BarChart`, `PieChart`, `PixelPieChart` | `Chart` (none; `SetChartRenderMode` when registered with its render-mode state) | the control's `value` is the data as `key: value` lines, and a sparkline's `range` is its scale with `now` the latest sample |
-| `Heatmap` | `Heatmap` (`SetValue`) | `map.act(&mut selected, &action)`: text as `row,column`, through `select` as `step` and `cell_at` are; a cell outside the matrix is ignored |
+| `Sparkline`, `Chart`, `BarChart`, `PieChart`, `PixelPieChart` | `Chart` (`SetChartRenderMode`) | the control's `value` is the data as `key: value` lines, and a sparkline's `range` is its scale with `now` the latest sample |
+| `Heatmap` | `Heatmap` (`SetValue`, `SetChartRenderMode`) | `map.act(&mut selected, &action)`: text as `row,column`, through `select` as `step` and `cell_at` are; a cell outside the matrix is ignored |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
@@ -291,17 +291,19 @@ Set the session preference with `RunOptions::chart_render_mode`. In
 `.chart_render_mode(mode)` overrides the session preference. Custom frontends
 can construct a `ChartRenderConfig` with their own terminal and glyph capabilities.
 
-Register the state returned by `render_chart` under a stable chart ID.
+Wrap the chart in a `NamedControl` under a stable chart ID. It draws the chart
+through `render_chart` and carries the returned state in the chart's control,
+beside its data, so the application registers nothing else.
 
 ```rust,ignore
-let state = Sparkline::new(&samples)
-    .chart_render_mode(requested)
-    .render_chart(area, &mut cx);
-cx.register_control(Some(chart_id), area, 0, || {
-    ControlMetadata::new("Latency", AccessibilityRole::Chart)
-        .chart_render_mode(state)
-});
+let chart = Sparkline::new(&samples).chart_render_mode(requested);
+NamedControl::new(chart_id, AccessibilityRole::Chart, &chart)
+    .name("Latency")
+    .render(area, &mut cx);
 ```
+
+A frontend that draws a chart without a `NamedControl` can register the state
+that `render_chart` returns with `ControlMetadata::chart_render_mode`.
 
 `Agent::snapshot` and `Agent::query` expose that state as `chart_render_mode`.
 Use `requested()` to read the preference, `effective()` to read the mode selected

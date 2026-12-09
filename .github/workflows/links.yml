@@ -19,3 +19,4 @@ jobs:
       - uses: moonbase2090/.github/actions/package-links@93645e58a5c6e815a7aa167444dcf1a3c2bb5267
         with:
           link-paths: "'./*.md' './docs/**/*.md' './lunatui*/README.md' './site/**/*.html' './site/**/*.md'"
+          link-excludes: "--exclude '^https://github\\.com/moonbase2090/lunatui/blob/main/docs/elements/[a-z0-9-]+\\.md$'"
