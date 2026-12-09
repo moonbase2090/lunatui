@@ -91,8 +91,13 @@ impl ActionKind {
                 &[Self::Focus, Self::Toggle]
             }
             AccessibilityRole::TagInput => &[Self::Focus, Self::SetValue, Self::Activate],
-            AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
+            AccessibilityRole::ComboBox | AccessibilityRole::ColumnHeader => {
+                &[Self::Focus, Self::Activate, Self::SetValue]
+            }
             AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
+            AccessibilityRole::Table if control.checked.is_some() => {
+                &[Self::Focus, Self::Scroll, Self::Toggle]
+            }
             AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],
             AccessibilityRole::Pane => &[Self::Focus, Self::Toggle, Self::Close],
             AccessibilityRole::Splitter => &[Self::Focus, Self::Resize],

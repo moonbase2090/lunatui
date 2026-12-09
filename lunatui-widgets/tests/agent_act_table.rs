@@ -200,7 +200,7 @@ fn a_missing_row_or_column_and_other_actions_are_ignored() {
         state.act(1, &Action::SetValue("x".into())),
         Outcome::Ignored
     );
-    assert_eq!(state.act(1, &Action::Toggle), Outcome::Ignored);
+    assert_eq!(state.act(1, &Action::Scroll(1)), Outcome::Ignored);
     assert_eq!(state.cursor(), None);
     let source = VecSource::from_rows(vec![vec!["a".into()], vec!["b".into()], vec!["c".into()]]);
     assert_eq!(

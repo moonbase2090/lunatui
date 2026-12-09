@@ -147,6 +147,10 @@ name = "paragraph_ratatui"
 path = "tests/paragraph_ratatui.rs"
 
 [[test]]
+name = "agent_table"
+path = "tests/agent_table.rs"
+
+[[test]]
 name = "table"
 path = "tests/table.rs"
 
