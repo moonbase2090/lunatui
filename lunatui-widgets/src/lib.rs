@@ -127,6 +127,8 @@ mod sparkline;
 mod spinner;
 mod spinner_preset;
 mod split;
+#[cfg(feature = "stacked-bar")]
+mod stacked_bar;
 #[cfg(feature = "widget-state")]
 mod state;
 mod status_bar;
@@ -277,6 +279,8 @@ pub use split::{
     Divider, DividerId, PaneArea, PaneId, SplitAxis, SplitControls, SplitDrag, SplitLayout,
     SplitTree,
 };
+#[cfg(feature = "stacked-bar")]
+pub use stacked_bar::StackedBar;
 #[cfg(feature = "widget-state")]
 pub use state::WidgetState;
 pub use status_bar::StatusBar;
