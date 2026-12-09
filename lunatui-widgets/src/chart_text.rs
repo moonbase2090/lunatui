@@ -47,10 +47,17 @@ pub(crate) fn line(text: &mut String, key: &str) {
     text.push_str(": ");
 }
 
+#[cfg(any(
+    feature = "barchart",
+    feature = "heatmap",
+    feature = "pie-chart",
+    feature = "sparkline"
+))]
 pub(crate) fn push(text: &mut String, args: fmt::Arguments<'_>) {
     let _ = text.write_fmt(args);
 }
 
+#[cfg(any(feature = "chart", feature = "pie-chart"))]
 pub(crate) fn number(text: &mut String, value: f64) {
     if value.is_finite() {
         let _ = write!(text, "{value}");
@@ -59,6 +66,7 @@ pub(crate) fn number(text: &mut String, value: f64) {
     }
 }
 
+#[cfg(any(feature = "heatmap", feature = "sparkline"))]
 pub(crate) fn readings(text: &mut String, values: impl IntoIterator<Item = Option<u64>>) {
     for (index, value) in values.into_iter().enumerate() {
         if index > 0 {
@@ -73,6 +81,7 @@ pub(crate) fn readings(text: &mut String, values: impl IntoIterator<Item = Optio
     }
 }
 
+#[cfg(any(feature = "heatmap", feature = "sparkline"))]
 pub(crate) fn whole(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }

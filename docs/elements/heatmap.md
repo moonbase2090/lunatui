@@ -10,8 +10,8 @@ A matrix of readings drawn as colored blocks in five theme bands, with row and c
 | Crate | `lunatui-widgets` |
 | Feature | `heatmap` (off by default; part of `all-widgets`) |
 | Source | `lunatui-widgets/src/heatmap.rs` |
-| Role | `Heatmap` inside a `NamedControl` for its cells; `Chart` when the application registers its render-mode state |
-| Agent actions | `focus`, `set_value` on the `Heatmap` control; `set_chart_render_mode` on the `Chart` one |
+| Role | `Heatmap` inside a `NamedControl`, which carries its cells and its render-mode state |
+| Agent actions | `focus`, `set_value`, `set_chart_render_mode` |
 | State | none; the application owns the readings, the scale and the selected cell, and moves it with `step`, `select` and `act` |
 | Checked at | 0.1.49 |
 
@@ -73,7 +73,7 @@ Wrap the map in `NamedControl::new(id, AccessibilityRole::Heatmap, &map).name(..
 
 Send `set_value` with `row,column` and apply the request with `map.act(&mut selected, &action)`. It goes through `select`, as `step` for a key and `cell_at` for a click do, so the same cell is selected and the same frame drawn. A cell outside the matrix, or text that is not two whole numbers, is `Outcome::Ignored`; the cell already selected is `Outcome::Handled`; a disabled map refuses the request. See [named controls](../named-controls.md).
 
-`Heatmap::chart_render_mode` overrides the session mode. `Heatmap::render_chart` draws the widget and returns the requested, effective, and supported modes. The current heatmap draws its cell grid when any mode is requested. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes) under its own ID, beside the `Heatmap` control.
+`Heatmap::chart_render_mode` overrides the session mode. `Heatmap::render_chart` draws the widget and returns the requested, effective, and supported modes. The current heatmap draws its cell grid when any mode is requested. Inside a `NamedControl`, the `Heatmap` control also carries those modes and takes `set_chart_render_mode`; see [chart render modes](../named-controls.md#query-and-change-chart-render-modes).
 
 ## Limits and edge cases
 
