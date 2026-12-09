@@ -24,6 +24,13 @@ pub struct GlyphCapabilities {
     pub braille: bool,
     /// Half and quarter block characters render as single cells.
     pub blocks: bool,
+    legacy: LegacyGlyphCapabilities,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct LegacyGlyphCapabilities {
+    diagonal_wedges: bool,
+    sextants: bool,
 }
 
 impl GlyphCapabilities {
@@ -46,6 +53,32 @@ impl GlyphCapabilities {
     pub const fn blocks(mut self, value: bool) -> Self {
         self.blocks = value;
         self
+    }
+
+    /// Sets whether diagonal wedges render correctly.
+    #[must_use]
+    pub const fn diagonal_wedges(mut self, value: bool) -> Self {
+        self.legacy.diagonal_wedges = value;
+        self
+    }
+
+    /// Sets whether legacy sextants and their block aliases render correctly.
+    #[must_use]
+    pub const fn sextants(mut self, value: bool) -> Self {
+        self.legacy.sextants = value;
+        self
+    }
+
+    /// Whether diagonal wedges from Symbols for Legacy Computing render correctly.
+    #[must_use]
+    pub const fn supports_diagonal_wedges(self) -> bool {
+        self.legacy.diagonal_wedges
+    }
+
+    /// Whether legacy sextant glyphs and their block aliases render correctly.
+    #[must_use]
+    pub const fn supports_sextants(self) -> bool {
+        self.legacy.sextants
     }
 }
 
