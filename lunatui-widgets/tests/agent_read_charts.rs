@@ -190,10 +190,10 @@ fn an_agent_reads_a_pie_s_slices_their_shares_and_the_highlight() -> Test {
 }
 
 #[test]
-fn a_chart_takes_no_action_and_a_disabled_one_says_so() -> Test {
+fn a_chart_takes_only_a_render_mode_and_a_disabled_one_says_so() -> Test {
     let mut harness = mount();
     let read = chart(&harness, "Requests")?;
-    assert_eq!(read.actions, Vec::<ActionKind>::new());
+    assert_eq!(read.actions, vec![ActionKind::SetChartRenderMode]);
     let mut agent = Agent::new();
     assert!(matches!(
         agent.act(
@@ -318,6 +318,82 @@ fn one_chart_control_carries_the_data_and_the_render_mode_an_agent_switches() ->
             .map(lunatui_runtime::ChartRenderState::requested),
         Some(Mode::Braille)
     );
+    assert_eq!(read.value.as_deref(), Some("values: 3, 5, 9\nscale: 0..9"));
+    Ok(())
+}
+
+#[test]
+fn a_named_chart_carries_its_render_mode_without_a_second_registration() -> Test {
+    use lunatui_runtime::{ChartRenderMode as Mode, ChartRenderState, Outcome};
+    use lunatui_widgets::Paragraph;
+
+    let theme = Theme::builtin(Variant::Dark);
+    let samples = [3_u64, 5, 9];
+    let mut requested = Mode::PlainEighths;
+    let draw = |requested: Mode, hits: &mut HitMap| {
+        let mut grid = Grid::new(10, 3);
+        let mut clusters = ClusterTable::new();
+        let chart = Sparkline::new(&samples[..])
+            .pixels(false)
+            .chart_render_mode(requested);
+        let label = Paragraph::new("p95");
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme).hit_map(hits);
+        NamedControl::new(HitId(1), Role::Chart, &chart)
+            .name("Latency")
+            .render(Rect::new(0, 0, 3, 1), &mut cx);
+        NamedControl::new(HitId(2), Role::Text, &label)
+            .name("Label")
+            .render(Rect::new(0, 2, 10, 1), &mut cx);
+        grid.row_display(0, &clusters).trim_end().to_owned()
+    };
+    let mut hits = HitMap::new();
+    assert_eq!(draw(requested, &mut hits), "▂▄█");
+    let snapshot = Agent::snapshot(&hits, None);
+    let read = snapshot
+        .find(Selector::new(Role::Chart, "Latency"))?
+        .ok_or("no Latency chart")?;
+    assert_eq!(read.value.as_deref(), Some("values: 3, 5, 9\nscale: 0..9"));
+    assert_eq!(read.area, Rect::new(0, 0, 3, 1));
+    assert_eq!(read.actions, vec![ActionKind::SetChartRenderMode]);
+    assert_eq!(
+        read.chart_render_mode.map(ChartRenderState::requested),
+        Some(Mode::PlainEighths)
+    );
+    let label = snapshot
+        .find(Selector::new(Role::Text, "Label"))?
+        .ok_or("no Label")?;
+    assert_eq!(label.chart_render_mode, None);
+
+    let mut agent = Agent::new();
+    agent.act(
+        &hits,
+        Selector::new(Role::Chart, "Latency"),
+        Action::SetChartRenderMode(Mode::Braille),
+    )?;
+    let request = agent.take().ok_or("a queued request")?;
+    assert_eq!(request.id, HitId(1));
+    assert_eq!(
+        request
+            .apply(&mut requested, request.context())
+            .into_value(),
+        Some(Outcome::Changed)
+    );
+    hits.clear();
+    assert_eq!(
+        draw(requested, &mut hits),
+        "▂▄█",
+        "a cell sparkline cannot draw Braille, so it keeps its own eighths"
+    );
+    let read = Agent::snapshot(&hits, None)
+        .find(Selector::new(Role::Chart, "Latency"))?
+        .cloned()
+        .ok_or("no Latency chart")?;
+    let state = read.chart_render_mode.ok_or("no render mode")?;
+    assert_eq!(
+        (state.requested(), state.effective()),
+        (Mode::Braille, None)
+    );
+    assert!(!state.supported().any(|mode| mode == Mode::Braille));
     assert_eq!(read.value.as_deref(), Some("values: 3, 5, 9\nscale: 0..9"));
     Ok(())
 }

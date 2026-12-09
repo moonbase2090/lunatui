@@ -10,8 +10,8 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 | Crate | `lunatui-widgets` |
 | Feature | `sparkline` (on by default, because the default feature `pixel-sparkline` enables it; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` add the pixel and Graphite drawing |
 | Source | `lunatui-widgets/src/sparkline.rs` |
-| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
-| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
+| Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
+| Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the samples |
 | Checked at | 0.1.49 |
 
@@ -103,7 +103,8 @@ Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparklin
 | Off or incapable frame | No metrics are queried. | `lunatui-widgets/tests/pixel_sparkline.rs::off_and_incapable_paths_do_not_query_metrics_and_zero_area_does_not_read_values` |
 | More samples than columns | Only the first columns' worth are drawn. | `no test yet` |
 | Agent reads the series | The value lists every sample and the scale drawn; the range ends at the latest sample, and `+` in the app shows up in both the bars and the value. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_a_sparkline_s_samples_and_the_scale_its_bars_are_drawn_on` |
-| Agent acts on it | A `Chart` in a `NamedControl` takes no action; a disabled chart still reads its data and lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_chart_takes_no_action_and_a_disabled_one_says_so` |
+| Agent acts on it | A `Chart` in a `NamedControl` takes only `set_chart_render_mode`; a disabled chart still reads its data and lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_chart_takes_only_a_render_mode_and_a_disabled_one_says_so` |
+| Agent switches its render mode | A `NamedControl` carries the chart's requested, effective and supported modes beside its data, and the next frame draws in the mode the agent chose. | `lunatui-widgets/tests/agent_read_charts.rs::a_named_chart_carries_its_render_mode_without_a_second_registration` |
 | Agent switches chart mode | The next draw reports the selected mode and falls back if the image is declined. | `lunatui-widgets/tests/pixel_sparkline.rs::agent_switches_chart_modes_and_observes_a_declined_raster_fall_back` |
 | One control with data and mode | The data text and the render-mode state share one `Chart` control; switching the mode leaves the data as it was. | `lunatui-widgets/tests/agent_read_charts.rs::one_chart_control_carries_the_data_and_the_render_mode_an_agent_switches` |
 

@@ -44,6 +44,7 @@ Every test must fail if the behavior it names broke. Reject tests that assert a 
 
 ## 8. Merging
 
+- Squash merges only. No merge commits or rebase merges.
 - No admin overrides and no force-pushes to `main`.
 - Commits carry no private details: no personal names, paths, hostnames or addresses.
 - Releases and tags need owner approval.

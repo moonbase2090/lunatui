@@ -47,6 +47,35 @@ Recorded from real widgets with an injected virtual clock. Reproduce with
 `python3 scripts/record-named-controls.py`, which also checks every frame's
 names, roles, disabled state and value-free export. [Still](docs/media/named-controls.png).
 
+### Charts an agent reads and drives
+
+Inside a `NamedControl`, a chart reports its data as text and its render-mode
+state, and a heatmap reports its selected cell. An agent reads them from a
+snapshot, picks a heatmap cell with `set_value` and switches a chart's drawing
+mode with `set_chart_render_mode`. The application applies each request through
+the same calls its keys use. [Named controls](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-agent.gif" alt="An agent reads a CPU chart, a request sparkline and an error heatmap, selects two heatmap cells, then switches the CPU chart from dots to Braille; the sparkline keeps its eighths" width="1028">
+
+Recorded from real widgets driven through the agent API, with a virtual clock:
+the agent panel prints what the snapshot returned after each request. The
+sparkline cannot draw Braille, so it keeps its eighths and reports no effective
+mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
+300 frames against the agent snapshot (names, roles, actions, render modes,
+selected cell, the glyphs each chart draws and the panel text) and the decoded
+GIF's pixels. [Still](docs/media/chart-agent.png).
+
+### Step charts
+
+`GraphType::Step` holds each value level until the next point and draws the
+outline; `GraphType::StepArea` fills it down to the axis. Both work in the cell
+and pixel renderers and with reversed axis bounds.
+
+<img src="docs/media/chart-step.webp" alt="A queue-depth step outline and a replica-count step area that move with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `CASE=chart-step scripts/record-showcase.sh`
+(120×36, 240 frames at 30 fps, truecolor, dark). [Still](docs/media/chart-step.png).
+
 ### TextArea
 
 A notes editor with line numbers, selection, incremental search and an undoable checklist edit. TextArea also supports Vim and Emacs keymaps and cursor-following scroll. Enable the off-by-default `text-area` feature.
@@ -136,6 +165,16 @@ A release pipelines screen with a boxed tab strip reordered by the pointer. Pres
 <img src="docs/media/tabs-drag.webp" alt="TabsDrag: a tab lifted off a boxed strip and dropped into a new position over builds, deploys and logs panes, in the dark theme" width="1028">
 
 Screenshot: [docs/media/tabs-drag.png](docs/media/tabs-drag.png). Recorded with `scripts/record-showcase.sh` (`CASE=tabs-drag`, 120×36 at 2x scale, `FRAMES=240`, dark, lossless animated WebP, about 12 seconds).
+
+### Trend text for table cells
+
+`braille_trend(values, cells, bounds)` returns a one-line history as Braille text,
+two samples per cell, to put in a table cell beside the current value.
+
+<img src="docs/media/braille-trend.webp" alt="A service latency table whose last column draws each service's recent history as a one-line Braille trend that moves with the data in the dark theme" width="1028">
+
+Recorded from the real function with `WIDTH=60 HEIGHT=12 CASE=table-trend scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/braille-trend.png).
 
 ### Table sorting, selection and resizing
 

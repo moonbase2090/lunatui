@@ -258,6 +258,14 @@ impl PixelPieChart {
 }
 
 impl Widget for PixelPieChart {
+    fn render_chart_state(
+        &self,
+        area: Rect,
+        cx: &mut RenderCx<'_>,
+    ) -> Option<lunatui_runtime::ChartRenderState> {
+        Some(self.render_chart(area, cx))
+    }
+
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         self.render_chart(area, cx);
     }

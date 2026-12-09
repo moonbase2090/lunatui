@@ -62,6 +62,10 @@ path = "../examples/hello_box.rs"
 test = true
 
 [[example]]
+name = "chart_agent"
+path = "../examples/chart_agent.rs"
+
+[[example]]
 name = "caps"
 path = "../examples/caps.rs"
 test = true

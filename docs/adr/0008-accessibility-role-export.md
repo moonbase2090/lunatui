@@ -120,8 +120,8 @@ reordering in a list, and a divider keeps both panes in place. The version-2 exp
 role names and writes no range or checked state.
 
 Two roles name the charts. `Chart` (`chart`) is a drawing of data, such as a sparkline, a line or
-bar chart or a pie chart. Its data takes no action; a chart registered with its render-mode state
-also takes `SetChartRenderMode`. Its value is the data as text, one
+bar chart or a pie chart. It takes `SetChartRenderMode`: a `NamedControl` carries the chart's
+render-mode state beside its data. Its value is the data as text, one
 `key: value` line per fact, because a series does not fit one reading; a chart whose scale is
 whole, such as a sparkline, also reports it as its range. `Heatmap` (`heatmap`) is a matrix with
 one selected cell. It takes `Focus` and `SetValue`: its value names the selected cell as

@@ -10,8 +10,8 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 | Crate | `lunatui-widgets` |
 | Feature | `pie-chart` (on by default, because the default feature `pixel-pie-chart` enables it; part of `all-widgets`); `pixel-pie-chart` adds `PixelPieChart` |
 | Source | `lunatui-widgets/src/pie_chart.rs`, `lunatui-widgets/src/pie_chart/pixel.rs` |
-| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
-| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
+| Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
+| Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the slices, the highlight and the reveal |
 | Checked at | 0.1.49 |
 

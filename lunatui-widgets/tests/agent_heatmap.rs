@@ -174,7 +174,14 @@ fn keys_a_click_and_an_agent_select_the_same_cell_and_draw_the_same_frame() -> T
 
     let read = control(&agent)?;
     assert_eq!(read.value, control(&keys)?.value);
-    assert_eq!(read.actions, vec![ActionKind::Focus, ActionKind::SetValue]);
+    assert_eq!(
+        read.actions,
+        vec![
+            ActionKind::Focus,
+            ActionKind::SetValue,
+            ActionKind::SetChartRenderMode
+        ]
+    );
     Ok(())
 }
 
