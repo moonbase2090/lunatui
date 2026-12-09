@@ -6,7 +6,7 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 
 | Row | Content |
 |---|---|
-| Type | `lunatui_widgets::Sparkline`, `lunatui_widgets::SparklineBar`, `lunatui_widgets::SparklineValue`, `lunatui_widgets::BarSet`, `lunatui_widgets::Baseline`, `lunatui_widgets::RenderDirection`, `lunatui_widgets::NINE_LEVELS`, `lunatui_widgets::THREE_LEVELS` |
+| Type | `lunatui_widgets::Sparkline`, `lunatui_widgets::braille_trend`, `lunatui_widgets::SparklineBar`, `lunatui_widgets::SparklineValue`, `lunatui_widgets::BarSet`, `lunatui_widgets::Baseline`, `lunatui_widgets::RenderDirection`, `lunatui_widgets::NINE_LEVELS`, `lunatui_widgets::THREE_LEVELS` |
 | Crate | `lunatui-widgets` |
 | Feature | `sparkline` (on by default, because the default feature `pixel-sparkline` enables it; part of `all-widgets`); `pixel-sparkline` and `pixel-cx` add the pixel and Graphite drawing |
 | Source | `lunatui-widgets/src/sparkline.rs` |
@@ -52,6 +52,8 @@ The data is `&[u64]`, `&[Option<u64>]` or `&[SparklineBar]`. Anything that imple
 | `pixels` | `true` | Allows the pixel fill when the frame supports it and the Graphite lane in Graphite mode. `false` selects the cell renderer in every mode. |
 | `state` | `WidgetState::Normal` | The theme look used when `style` is not set. |
 
+`braille_trend(values, cells, bounds)` is a function, not a builder: it returns the latest `cells * 2` samples as one line of Braille dots, two samples to a cell, for a table cell or a label (a history column in a process table, say). Each sample is one dot at one of four heights between the lowest and highest sample, or between `bounds` when given. A series that never varies sits on the second row from the bottom, a shorter series leaves blank cells at the left, and a sample that is not finite leaves its dot out. The text is a picture: put the numbers in a column beside it for an agent to read.
+
 `SparklineBar`: `value` is a present sample, `absent` is a missing one, `style` sets a style for that bar, and `sample` returns the value if there is one. Zero is a present sample with no height; a missing sample is not zero. `u64`, `Option<u64>` and `SparklineBar` convert to `SparklineBar`.
 
 ## Appearance and states
@@ -90,6 +92,10 @@ Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparklin
 | Default bar set | `NINE_LEVELS`. | `lunatui-widgets/tests/sparkline.rs::default_bar_set_is_nine_levels` |
 | `Baseline::Minimum` | The floor is the smallest sample. | `lunatui-widgets/tests/sparkline.rs::minimum_baseline_lifts_the_floor` |
 | Themed states | Normal, focused and disabled use their tokens. | `lunatui-widgets/tests/sparkline.rs::themed_states_use_distinct_tokens` |
+| Trend text | One dot per sample at four heights, two to a cell. | `lunatui-widgets/tests/sparkline.rs::a_trend_is_one_dot_per_sample_two_to_a_cell_at_four_heights` |
+| Trend length | The newest samples are kept and a short series is padded at the left. | `lunatui-widgets/tests/sparkline.rs::a_trend_keeps_the_newest_samples_and_pads_a_short_series_at_the_left` |
+| Trend scale | A flat series sits one step up and `bounds` fix the scale. | `lunatui-widgets/tests/sparkline.rs::a_flat_series_sits_one_step_up_and_bounds_fix_the_scale` |
+| Trend with bad samples | A sample that is not finite leaves its dot out. | `lunatui-widgets/tests/sparkline.rs::samples_that_are_not_finite_leave_their_dot_out` |
 | `measure` | One column per sample, one row. | `lunatui-widgets/tests/sparkline.rs::measure_follows_the_sample_count` |
 | Zero area | The grid stays blank. | `lunatui-widgets/tests/sparkline.rs::zero_area_leaves_the_grid_blank` |
 | Pixel heights | Native heights go beyond eighth-cell steps. | `lunatui-widgets/tests/pixel_sparkline.rs::default_calls_render_raw_antialiased_heights_beyond_eighth_cells` |
@@ -113,3 +119,7 @@ Wrap the sparkline in `NamedControl::new(id, AccessibilityRole::Chart, &sparklin
 - `lunatui-widgets/tests/sparkline.rs::nine_level_bars_match_ratatui`
 - `lunatui-widgets/tests/sparkline.rs::themed_states_use_distinct_tokens`
 - `lunatui-widgets/tests/pixel_sparkline.rs::default_calls_render_raw_antialiased_heights_beyond_eighth_cells`
+- `lunatui-widgets/tests/sparkline.rs::a_trend_is_one_dot_per_sample_two_to_a_cell_at_four_heights`
+- `lunatui-widgets/tests/sparkline.rs::a_trend_keeps_the_newest_samples_and_pads_a_short_series_at_the_left`
+- `lunatui-widgets/tests/sparkline.rs::a_flat_series_sits_one_step_up_and_bounds_fix_the_scale`
+- `lunatui-widgets/tests/sparkline.rs::samples_that_are_not_finite_leave_their_dot_out`

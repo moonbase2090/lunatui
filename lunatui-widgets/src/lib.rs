@@ -267,7 +267,7 @@ pub use slider::Slider;
 #[cfg(feature = "sparkline")]
 pub use sparkline::{
     BarSet, Baseline, NINE_LEVELS, RenderDirection, Sparkline, SparklineBar, SparklineValue,
-    THREE_LEVELS,
+    THREE_LEVELS, braille_trend,
 };
 pub use spinner::{Spinner, SpinnerPattern};
 pub use spinner_preset::SpinnerPreset;

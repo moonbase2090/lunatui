@@ -6,6 +6,7 @@ use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::chart_text::{self, ValueText};
+use crate::nearest_step::nearest_step;
 use crate::render_cx::patch_style;
 use crate::{Block, RenderCx, Widget, WidgetState};
 
@@ -582,4 +583,62 @@ fn scale_height(value: u64, scale: u64, rows: u16) -> u64 {
     let max_ticks = u128::from(rows).saturating_mul(8);
     let ticks = u128::from(value).saturating_mul(max_ticks) / u128::from(scale);
     u64::try_from(ticks.min(max_ticks)).unwrap_or(u64::MAX)
+}
+
+const LEFT_DOTS: [u32; 4] = [0x01, 0x02, 0x04, 0x40];
+const RIGHT_DOTS: [u32; 4] = [0x08, 0x10, 0x20, 0x80];
+
+/// A one-line history as Braille dots, two samples to a cell, for a table cell or a label.
+///
+/// Each sample is one dot whose height is its place between the lowest and highest sample
+/// (or between `bounds`, when given), in four steps; a series that never varies sits on the
+/// second row from the bottom. The latest `cells * 2` samples are drawn, the newest on the right,
+/// and a series shorter than that leaves blank cells at the left. A sample that is not finite
+/// leaves its dot out. The text is a picture: an application that wants an agent to read the
+/// series puts the numbers in a column beside it.
+///
+/// ```
+/// use lunatui_widgets::braille_trend;
+///
+/// assert_eq!(braille_trend(&[1.0, 4.0, 1.0, 4.0], 2, None), "⡈⡈");
+/// ```
+#[must_use]
+pub fn braille_trend(values: &[f64], cells: u16, bounds: Option<(f64, f64)>) -> String {
+    let cells = usize::from(cells);
+    let shown = &values[values.len().saturating_sub(cells * 2)..];
+    let finite = shown.iter().copied().filter(|value| value.is_finite());
+    let (low, high) = bounds.unwrap_or_else(|| {
+        finite.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| {
+            (low.min(value), high.max(value))
+        })
+    });
+    let level = |value: f64| -> Option<usize> {
+        if !value.is_finite() {
+            return None;
+        }
+        let spread = high - low;
+        let place = if spread > 0.0 {
+            ((value - low) / spread).clamp(0.0, 1.0)
+        } else {
+            1.0 / 3.0
+        };
+        Some(usize::from(nearest_step(3, place)))
+    };
+    let blank = cells - shown.len().div_ceil(2);
+    let mut text = " ".repeat(blank);
+    let odd = shown.len() % 2;
+    let mut at = 0;
+    while at < shown.len() {
+        let width = if at == 0 && odd == 1 { 1 } else { 2 };
+        let mut bits = 0x2800_u32;
+        if width == 1 {
+            bits |= level(shown[at]).map_or(0, |height| RIGHT_DOTS[3 - height]);
+        } else {
+            bits |= level(shown[at]).map_or(0, |height| LEFT_DOTS[3 - height]);
+            bits |= level(shown[at + 1]).map_or(0, |height| RIGHT_DOTS[3 - height]);
+        }
+        text.push(char::from_u32(bits).unwrap_or(' '));
+        at += width;
+    }
+    text
 }
