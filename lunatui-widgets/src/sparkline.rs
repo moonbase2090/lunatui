@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Attrs, Rect, Size, Style};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::render_cx::patch_style;
 use crate::{Block, RenderCx, Widget, WidgetState};
 
@@ -213,6 +215,8 @@ pub struct Sparkline<'a, T> {
     baseline: Baseline,
     state: WidgetState,
     pixels: bool,
+    text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<'a, T> Sparkline<'a, T> {
@@ -250,6 +254,8 @@ impl<'a, T> Sparkline<'a, T> {
             baseline: Baseline::Zero,
             state: WidgetState::Normal,
             pixels: true,
+            text: ValueText::new(),
+            requested_mode: None,
         }
     }
 
@@ -328,6 +334,13 @@ impl<'a, T> Sparkline<'a, T> {
         self
     }
 
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
+    }
+
     /// Interaction state used when no explicit [`style`](Self::style) is set.
     #[must_use]
     pub const fn state(mut self, state: WidgetState) -> Self {
@@ -338,16 +351,7 @@ impl<'a, T> Sparkline<'a, T> {
 
 impl<T: SparklineValue> Widget for Sparkline<'_, T> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        if area.width == 0 || area.height == 0 {
-            return;
-        }
-        let inner = if let Some(block) = &self.block {
-            block.render(area, cx);
-            block.inner(area)
-        } else {
-            area
-        };
-        self.render_bars(inner, cx);
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
@@ -357,20 +361,68 @@ impl<T: SparklineValue> Widget for Sparkline<'_, T> {
         let columns = u16::try_from(self.data.len()).unwrap_or(u16::MAX);
         Size::new(columns, 1).clamp(avail)
     }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_range(&self) -> Option<lunatui_runtime::ControlRange> {
+        let latest = self
+            .data
+            .iter()
+            .rev()
+            .find_map(|item| item.sparkline_bar().sample())?;
+        let (low, high) = self.scale_bounds();
+        Some(lunatui_runtime::ControlRange::new(
+            chart_text::whole(low),
+            chart_text::whole(high),
+            chart_text::whole(latest),
+        ))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
+    }
 }
 
 impl<T: SparklineValue> Sparkline<'_, T> {
-    fn render_bars(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         if area.width == 0 || area.height == 0 {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
+        }
+        let area = if let Some(block) = &self.block {
+            block.render(area, cx);
+            block.inner(area)
+        } else {
+            area
+        };
+        if area.width == 0 || area.height == 0 {
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         let limit = usize::from(area.width).min(self.data.len());
+        let text_modes: &[_] = if self.bars == NINE_LEVELS {
+            &[ChartRenderMode::PlainEighths]
+        } else {
+            &[]
+        };
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(any(feature = "pixel-sparkline", feature = "pixel-cx")),
+            text_modes,
+        );
+        #[cfg(any(feature = "pixel-sparkline", feature = "pixel-cx"))]
+        let pixels = self.pixels && cx.chart_uses_raster(state);
         #[cfg(feature = "pixel-cx")]
-        if self.pixels && graphite::paint(self, area, limit, cx) {
-            return;
+        if pixels && graphite::paint(self, area, limit, cx) {
+            return state;
         }
         #[cfg(feature = "pixel-sparkline")]
-        let mut recording = if self.pixels {
+        let mut recording = if pixels {
             pixel::Recording::new(area, limit, self.direction, cx)
         } else {
             None
@@ -409,9 +461,12 @@ impl<T: SparklineValue> Sparkline<'_, T> {
             self.paint_column(cx, x, area, height, symbol, column_style);
         }
         #[cfg(feature = "pixel-sparkline")]
-        if let Some(recording) = recording {
-            recording.finish(self, floor, scale, cx);
+        if let Some(recording) = recording
+            && recording.finish(self, floor, scale, cx)
+        {
+            return state;
         }
+        state.raster_fallback()
     }
 
     fn paint_column(
@@ -444,6 +499,22 @@ impl<T: SparklineValue> Sparkline<'_, T> {
                 patch_style(style, row_style),
             );
         }
+    }
+
+    fn scale_bounds(&self) -> (u64, u64) {
+        let (floor, span) = self.scale_ends();
+        (floor, floor.saturating_add(span))
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "values");
+        chart_text::readings(
+            text,
+            self.data.iter().map(|item| item.sparkline_bar().sample()),
+        );
+        let (low, high) = self.scale_bounds();
+        chart_text::line(text, "scale");
+        chart_text::push(text, format_args!("{low}..{high}"));
     }
 
     fn scale_ends(&self) -> (u64, u64) {

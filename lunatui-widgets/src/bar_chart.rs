@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, text_display_width};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::{RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "pixel-barchart")]
@@ -144,6 +146,8 @@ pub struct BarChart<'a> {
     label_style: Option<Style>,
     value_style: Option<Style>,
     pixels: bool,
+    text: ValueText,
+    requested_mode: Option<ChartRenderMode>,
 }
 
 impl<'a> BarChart<'a> {
@@ -174,6 +178,8 @@ impl<'a> BarChart<'a> {
             label_style: None,
             value_style: None,
             pixels: true,
+            text: ValueText::new(),
+            requested_mode: None,
         }
     }
 
@@ -255,6 +261,13 @@ impl<'a> BarChart<'a> {
         self
     }
 
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.requested_mode = Some(mode);
+        self
+    }
+
     /// Enables native antialiased fills when the active image presenter supports them.
     /// Missing support or a declined raster retains the original cell renderer.
     /// Enabled by default; `false` selects cells explicitly.
@@ -272,6 +285,33 @@ impl<'a> BarChart<'a> {
         bars.map(|bars| (None, bars))
             .into_iter()
             .chain(groups.iter().map(|group| (group.label, group.bars)))
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "scale");
+        chart_text::push(
+            text,
+            format_args!("0..{}", self.max.unwrap_or_else(|| self.largest())),
+        );
+        let grouped = matches!(self.data, Data::Groups(_));
+        for (index, (label, bars)) in self.groups().enumerate() {
+            let key = match (grouped, label) {
+                (false, _) => "bars".to_owned(),
+                (true, Some(label)) => format!("group {index} {label}"),
+                (true, None) => format!("group {index}"),
+            };
+            chart_text::line(text, &key);
+            for (position, bar) in bars.iter().enumerate() {
+                if position > 0 {
+                    text.push_str(", ");
+                }
+                if let Some(label) = bar.label {
+                    text.push_str(label);
+                    text.push_str(" = ");
+                }
+                text.push_str(&bar.value.to_string());
+            }
+        }
     }
 
     fn largest(&self) -> u64 {
@@ -769,26 +809,51 @@ impl Visitor for CellBackend<'_, '_> {
     }
 }
 
-impl Widget for BarChart<'_> {
-    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+impl BarChart<'_> {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
         let area = clip_area_to_coordinates(area);
         if area.width == 0 || area.height == 0 {
-            return;
+            return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         cx.clear_area(area, self.background.unwrap_or_default());
         let layout = Layout::new(self, area, cx);
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(feature = "pixel-barchart"),
+            &[ChartRenderMode::PlainEighths],
+        );
         #[cfg(feature = "pixel-barchart")]
-        if self.pixels && pixel::render(&layout, cx) {
-            return;
+        if self.pixels && cx.chart_uses_raster(state) && pixel::render(&layout, cx) {
+            return state;
         }
         let result = layout.visit(&mut CellBackend { cx });
         match result {
             Ok(()) => (),
             Err(never) => match never {},
         }
+        state.raster_fallback()
+    }
+}
+
+impl Widget for BarChart<'_> {
+    fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        self.render_chart(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {
         Size::new(avail.width, avail.height).clamp(avail)
+    }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
     }
 }

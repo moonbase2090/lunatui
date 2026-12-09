@@ -10,8 +10,8 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 | Crate | `lunatui-widgets` |
 | Feature | `pie-chart` (on by default, because the default feature `pixel-pie-chart` enables it; part of `all-widgets`); `pixel-pie-chart` adds `PixelPieChart` |
 | Source | `lunatui-widgets/src/pie_chart.rs`, `lunatui-widgets/src/pie_chart/pixel.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
+| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
 | State | none; the application owns the slices, the highlight and the reveal |
 | Checked at | 0.1.49 |
 
@@ -86,7 +86,9 @@ The disc is fitted to the area using the cell aspect. The legend goes to the rig
 
 ## Named control and agent
 
-`PieChart` has no accessibility role and no agent action. An agent reads the slices from the application's data. See [named controls](../named-controls.md).
+Wrap the pie in `NamedControl::new(id, AccessibilityRole::Chart, &pie).name(...)` and an agent reads it. The control's value is one line per fact: `total:`, `highlight:` with the highlighted slice's label when there is one, then one `slice 0 Rust:` line per slice with its value and its whole percent, the same percent the legend shows. `PixelPieChart` reads the same as the pie it draws. See [named controls](../named-controls.md).
+
+`PieChart::chart_render_mode` overrides the session mode. `PieChart::render_chart` draws the widget and returns the requested, effective, and supported modes. `PixelPieChart` uses the same API. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes); to give one control both the data and the mode, add the widget's `control_value` and `control_range` to that registration.
 
 ## Limits and edge cases
 
@@ -131,7 +133,8 @@ The disc is fitted to the area using the cell aspect. The legend goes to the rig
 | `pixels(false)` | Braille, no submission. | `lunatui-widgets/tests/pixel_pie_chart.rs::explicit_pixel_opt_out_renders_braille_without_submission` |
 | Native legend | Real circles over each row's background. | `lunatui-widgets/tests/pixel_pie_chart.rs::native_legend_has_real_circles_and_preserves_each_row_background` |
 | Late legend rejection | Keeps the native pie and the cell legend. | `lunatui-widgets/tests/pixel_pie_chart.rs::late_legend_rejection_keeps_native_pie_and_the_original_cell_legend` |
-| Agent reads the slices | No role or action exists for it. | `no test yet` |
+| Agent reads the slices | The value gives the total, the highlight and each slice with its percent. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_a_pie_s_slices_their_shares_and_the_highlight` |
+| `PixelPieChart` read by an agent | Reads the same as its pie, and a disabled pie lists `disabled`. | `lunatui-widgets/tests/agent_read_charts.rs::a_pixel_pie_reads_the_same_as_the_pie_it_draws` |
 
 ## Related
 

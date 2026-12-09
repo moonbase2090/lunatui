@@ -156,6 +156,8 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Monthly` | `Calendar` (`SetValue`) | `Date`: text as `YYYY-MM-DD`; a day that does not exist is ignored |
 | Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
 | A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
+| `Sparkline`, `Chart`, `BarChart`, `PieChart`, `PixelPieChart` | `Chart` (none; `SetChartRenderMode` when registered with its render-mode state) | the control's `value` is the data as `key: value` lines, and a sparkline's `range` is its scale with `now` the latest sample |
+| `Heatmap` | `Heatmap` (`SetValue`) | `map.act(&mut selected, &action)`: text as `row,column`, through `select` as `step` and `cell_at` are; a cell outside the matrix is ignored |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
 | A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
@@ -274,6 +276,43 @@ if let Some(PlanStatus::Failed { step, error }) = agent.plan_status(plan) {
 Values are for the agent only. `write_accessibility_json` never writes them. Mark a password
 field with `Field::secret(true)` (or `NamedControl::secret`) and its value is left out of the
 snapshot as well.
+
+## Query and change chart render modes
+
+`ChartRenderMode::Auto` is the default. The order is Lumen vector, Kitty, Sixel,
+iTerm2, octants, diagonal wedges, sextants, blended eighths, then plain eighths.
+Braille and two-color half blocks are available by explicit request. A requested
+mode falls through to the next usable renderer when the terminal or widget
+cannot draw it.
+
+Set the session preference with `RunOptions::chart_render_mode`. In
+`App::render_frame`, pass `frame.chart_render_config()` to
+`RenderCx::chart_render_config` before drawing the widgets. A widget's
+`.chart_render_mode(mode)` overrides the session preference. Custom frontends
+can construct a `ChartRenderConfig` with their own terminal and glyph capabilities.
+
+Register the state returned by `render_chart` under a stable chart ID.
+
+```rust,ignore
+let state = Sparkline::new(&samples)
+    .chart_render_mode(requested)
+    .render_chart(area, &mut cx);
+cx.register_control(Some(chart_id), area, 0, || {
+    ControlMetadata::new("Latency", AccessibilityRole::Chart)
+        .chart_render_mode(state)
+});
+```
+
+`Agent::snapshot` and `Agent::query` expose that state as `chart_render_mode`.
+Use `requested()` to read the preference, `effective()` to read the mode selected
+for the frame, and `supported()` to list usable concrete modes. An absent effective
+mode means the chart used its existing drawing path. The supported list reflects
+the terminal, the widget's renderers, and which renderer accepted the current draw.
+
+Queue `Action::SetChartRenderMode(mode)` against the chart's role and name. When
+the request arrives, apply it to the application-owned `ChartRenderMode` with
+`request.apply(&mut requested, request.context())`. Pass that preference to the
+chart on the next draw. Set `Auto` to resume automatic selection.
 
 ## Migrate existing forms
 

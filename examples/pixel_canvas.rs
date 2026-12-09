@@ -158,10 +158,13 @@ impl App for Screen {
 
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
         let theme = Theme::builtin(Variant::Dark);
+        let charts = frame.chart_render_config();
         let (grid, clusters, images) = frame.parts();
         self.draw(
             area,
-            &mut RenderCx::new(grid, clusters, &theme).image_sink(images),
+            &mut RenderCx::new(grid, clusters, &theme)
+                .image_sink(images)
+                .chart_render_config(charts),
         );
     }
 }

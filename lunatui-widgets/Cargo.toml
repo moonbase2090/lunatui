@@ -445,6 +445,14 @@ name = "heatmap"
 required-features = ["heatmap"]
 
 [[test]]
+name = "agent_read_charts"
+required-features = ["sparkline", "chart", "barchart", "pie-chart", "input"]
+
+[[test]]
+name = "agent_heatmap"
+required-features = ["heatmap", "input"]
+
+[[test]]
 name = "timeline"
 required-features = ["timeline"]
 

@@ -127,6 +127,16 @@ reaches a guard as the new reason `Remove`. `Move` was not stretched to cover a 
 reordering in a list, and a divider keeps both panes in place. The version-2 export gains the two
 role names and writes no range or checked state.
 
+Two roles name the charts. `Chart` (`chart`) is a drawing of data, such as a sparkline, a line or
+bar chart or a pie chart. Its data takes no action; a chart registered with its render-mode state
+also takes `SetChartRenderMode`. Its value is the data as text, one
+`key: value` line per fact, because a series does not fit one reading; a chart whose scale is
+whole, such as a sparkline, also reports it as its range. `Heatmap` (`heatmap`) is a matrix with
+one selected cell. It takes `Focus` and `SetValue`: its value names the selected cell as
+`row,column` before the readings, and `SetValue` with that text selects a cell, through the same
+step as the keys and a click. `Calendar` was not stretched to cover it, since a heatmap's cells are
+not dates. The version-2 export gains the two role names and writes no value.
+
 Whole numbers keep the control record comparable with `Eq`, as the rest of it is. A widget with a
 fractional reading reports it in a unit that makes it whole, such as percent or tenths.
 

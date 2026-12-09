@@ -5,7 +5,7 @@ use std::fmt;
 
 use lunatui_core::Rect;
 
-use crate::{ChangeDetails, LayerId};
+use crate::{ChangeDetails, ChartRenderState, LayerId};
 
 use super::HitId;
 
@@ -67,6 +67,14 @@ pub enum AccessibilityRole {
     /// The divider between two panes. Its range is the first pane's share in thousandths, and
     /// `Resize` moves it by cells.
     Splitter,
+    /// A drawing of data, such as a sparkline, a line or bar chart or a pie chart. Inside a
+    /// named control its value is the data as text, and its [`ControlRange`], when it has one,
+    /// is the scale drawn. Registered with its render-mode state, it reports its requested,
+    /// effective and supported drawing modes and takes `SetChartRenderMode`.
+    Chart,
+    /// A matrix of readings with one selected cell. Its value names the selected cell as
+    /// `row,column`, and `SetValue` with the same text selects a cell.
+    Heatmap,
 }
 
 impl AccessibilityRole {
@@ -95,6 +103,8 @@ impl AccessibilityRole {
             Self::ColumnHeader => "column_header",
             Self::Pane => "pane",
             Self::Splitter => "splitter",
+            Self::Chart => "chart",
+            Self::Heatmap => "heatmap",
         }
     }
 }
@@ -192,6 +202,7 @@ pub struct ControlMetadata {
     change: Option<ChangeDetails>,
     range: Option<ControlRange>,
     scroll: Option<ScrollPosition>,
+    chart_render_mode: Option<ChartRenderState>,
 }
 
 impl ControlMetadata {
@@ -220,6 +231,7 @@ impl ControlMetadata {
             change: None,
             range: None,
             scroll: None,
+            chart_render_mode: None,
         }
     }
 
@@ -321,6 +333,13 @@ impl ControlMetadata {
         self
     }
 
+    /// Reports the chart's drawing mode and exposes its mode-setting action to agents.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderState) -> Self {
+        self.chart_render_mode = Some(mode);
+        self
+    }
+
     pub(super) fn record(&self, id: HitId, area: Rect, z: u16) -> Control<'_> {
         Control {
             id,
@@ -340,6 +359,7 @@ impl ControlMetadata {
             change: self.change,
             range: self.range,
             scroll: self.scroll,
+            chart_render_mode: self.chart_render_mode,
         }
     }
 }
@@ -382,6 +402,8 @@ pub struct Control<'a> {
     pub range: Option<ControlRange>,
     /// Which rows a scrollable control shows. For an agent only.
     pub scroll: Option<ScrollPosition>,
+    /// The chart's available, requested and selected drawing modes. For an agent only.
+    pub chart_render_mode: Option<ChartRenderState>,
 }
 
 impl Control<'_> {

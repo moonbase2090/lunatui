@@ -1,6 +1,6 @@
 # Heatmap data and geometry
 
-A heatmap borrows labeled rows of `Option<u64>` readings. `Some(0)` is a measured zero; `None` and the missing tail of a short row are missing measurements. The longest row sets the column count. The application owns the data, selection, and keyboard handling.
+A heatmap borrows labeled rows of `Option<u64>` readings. `Some(0)` is a measured zero; `None` and the missing tail of a short row are missing measurements. The longest row sets the column count. The application owns the data and the selection, and moves the selection through the map: `step` for a key, `select` with `cell_at` for a click, and `act` for an agent's `row,column`, so all three land on the same cell.
 
 ```rust
 use lunatui_widgets::{Heatmap, HeatmapCell, HeatmapRow, WidgetState};

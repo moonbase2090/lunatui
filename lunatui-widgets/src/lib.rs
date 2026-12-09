@@ -25,6 +25,14 @@ pub mod canvas;
 mod change;
 #[cfg(feature = "chart")]
 mod chart;
+#[cfg(any(
+    feature = "barchart",
+    feature = "chart",
+    feature = "heatmap",
+    feature = "pie-chart",
+    feature = "sparkline"
+))]
+mod chart_text;
 #[cfg(feature = "code-view")]
 mod code_view;
 #[cfg(feature = "color-picker")]
@@ -213,6 +221,9 @@ pub use lunatui_core::Size;
 #[cfg(feature = "image")]
 pub use lunatui_image::{Fit as ImageFit, ImageError, ImageId, ImageSource};
 pub use lunatui_layout::Constraint;
+pub use lunatui_runtime::{
+    ChartCapabilities, ChartRenderConfig, ChartRenderMode, ChartRenderState,
+};
 pub use lunatui_text::{RowBuilder, RowSource, VecSource};
 #[cfg(feature = "markdown")]
 pub use markdown_view::MarkdownView;

@@ -6,6 +6,7 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 
 use lunatui_core::{Color, Rect, Size};
 use lunatui_image::{Fit, ImageId, ImageRequest, ImageSource, PixelSize};
+use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use tiny_skia::{FillRule, Mask, Path, PathBuilder, Transform};
 
 use super::{Disc, EXPLODE, LegendMarks, PieChart, Sectors, palette};
@@ -81,6 +82,13 @@ impl PixelPieChart {
     #[must_use]
     pub const fn pixels(mut self, enabled: bool) -> Self {
         self.pixels = enabled;
+        self
+    }
+
+    /// Requests a chart mode in place of the render context's default.
+    #[must_use]
+    pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
+        self.chart.requested_mode = Some(mode);
         self
     }
 
@@ -234,14 +242,40 @@ impl PixelPieChart {
     }
 }
 
+impl PixelPieChart {
+    /// Draws the chart and reports its requested, effective and supported modes.
+    pub fn render_chart(&self, area: Rect, cx: &mut RenderCx<'_>) -> ChartRenderState {
+        let state =
+            cx.chart_render_state(self.chart.requested_mode, self.pixels, PieChart::TEXT_MODES);
+        if self.pixels && cx.chart_uses_raster(state) && self.draw_pixels(area, cx) {
+            return state;
+        }
+        let state = state.raster_fallback();
+        self.chart
+            .draw_cell_chart(area, cx, state.effective(), Marker::Braille);
+        state
+    }
+}
+
 impl Widget for PixelPieChart {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        if !self.pixels || !self.draw_pixels(area, cx) {
-            self.chart.clone().marker(Marker::Braille).render(area, cx);
-        }
+        self.render_chart(area, cx);
     }
+
     fn measure(&self, avail: Size) -> Size {
         self.chart.measure(avail)
+    }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        self.chart.control_role()
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        self.chart.control_value()
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.chart.control_disabled()
     }
 }
 

@@ -10,8 +10,8 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 | Crate | `lunatui-widgets` |
 | Feature | `chart` (on by default, because the default feature `pixel-chart` enables it; part of `all-widgets`); `pixel-chart` adds antialiased pixel plots |
 | Source | `lunatui-widgets/src/chart.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Chart`: inside a `NamedControl` for its data, or registered by the application with its render-mode state |
+| Agent actions | `set_chart_render_mode` when registered with its render-mode state; none otherwise |
 | State | none; the application owns the points and bounds |
 | Checked at | 0.1.49 |
 
@@ -87,7 +87,9 @@ The y axis labels take a gutter on the left, right aligned. The x axis labels ta
 
 ## Named control and agent
 
-`Chart` has no accessibility role and no agent action. An agent reads the data from the application, not from the screen. See [named controls](../named-controls.md).
+Wrap the chart in `NamedControl::new(id, AccessibilityRole::Chart, &chart).name(...)` and an agent reads it. The control's value is one line per fact: `x:` and `y:` give each axis's bounds and title, then one line per dataset, `line 0 cpu:` with its kind, index and name, lists its points as `(x, y)`, with `-` for a number that is not finite. The bounds are fractional, so the control has no `range`. See [named controls](../named-controls.md).
+
+`Chart::chart_render_mode` overrides the session mode. `Chart::render_chart` draws the widget and returns the requested, effective, and supported modes. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes); to give one control both the data and the mode, add the widget's `control_value` and `control_range` to that registration.
 
 ## Limits and edge cases
 
@@ -139,7 +141,7 @@ The y axis labels take a gutter on the left, right aligned. The x axis labels ta
 | Declined pixel path | Reproduces the cell chart and legend. | `lunatui-widgets/tests/pixel_chart.rs::every_declined_pixel_path_reproduces_the_complete_cell_chart_and_legend` |
 | Excessive data | Falls back before submitting an image. | `lunatui-widgets/tests/pixel_chart.rs::excessive_data_work_falls_back_before_submitting_an_image` |
 | `measure` | Takes all available space. | `no test yet` |
-| Agent reads the data | No role or action exists for it. | `no test yet` |
+| Agent reads the data | The value gives both axes and every dataset's points. | `lunatui-widgets/tests/agent_read_charts.rs::an_agent_reads_each_dataset_of_a_chart_and_both_axes` |
 
 ## Related
 
