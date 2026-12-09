@@ -25,6 +25,10 @@ Every PR adds its entry under **Unreleased**.
 - Graphite mode renders editable form fields, radio buttons and switches with proportional labels. Radio groups can register each option by name for focus, selection and state queries.
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
+### Changed
+
+- The dead-link check no longer fetches the generated links from the site's element list to `docs/elements/*.md` on `main`. Those pages are the files in the same change, so a PR that adds an element page failed the check until it merged.
+
 ## [0.1.49] - 2026-11-30
 
 ### Added
