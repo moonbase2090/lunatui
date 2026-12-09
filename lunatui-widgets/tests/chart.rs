@@ -762,3 +762,13 @@ fn a_single_point_step_is_a_point_and_steps_outside_the_bounds_are_clipped() {
         ["│   ", "│███", "└───"]
     );
 }
+
+#[test]
+fn a_step_area_with_reversed_x_bounds_mirrors_the_ascending_one() {
+    let data = [(0.0, 0.25), (0.5, 1.0), (1.0, 0.5)];
+    let sets = [Dataset::new(&data).graph_type(GraphType::StepArea)];
+    let chart = Chart::new(&sets)
+        .x_axis(Axis::new().bounds([1.0, 0.0]))
+        .y_axis(Axis::new().bounds([0.0, 1.0]));
+    assert_eq!(rows(&chart, 9, 3), ["│ ████   ", "│█████▄▄▄", "└────────"]);
+}

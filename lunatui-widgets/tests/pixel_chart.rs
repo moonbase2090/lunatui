@@ -342,3 +342,21 @@ fn a_pixel_step_area_fills_each_gap_to_the_next_point_and_the_last_point_one_cel
     assert_eq!(pixel(source, 25, 12), [0, 0, 0, 255]);
     assert_eq!(pixel(source, 25, 17), [240, 120, 60, 255]);
 }
+
+#[test]
+fn a_pixel_step_area_with_reversed_x_bounds_fills_the_gaps_between_points() {
+    let points = [(0.0, 1.0), (0.5, 0.5), (1.0, 0.25)];
+    let sets = [Dataset::new(&points)
+        .graph_type(GraphType::StepArea)
+        .style(Style::new().fg(Color::Rgb(240, 120, 60)))];
+    let chart = Chart::new(&sets)
+        .x_axis(Axis::new().bounds([1.0, 0.0]))
+        .y_axis(Axis::new().bounds([0.0, 1.0]));
+    let mut images = capture(30, 20);
+    draw(&chart, &mut images, 4, 3);
+    let source = &images.images[0].0;
+    assert_eq!(pixel(source, 15, 2), [240, 120, 60, 255]);
+    assert_eq!(pixel(source, 15, 12), [240, 120, 60, 255]);
+    assert_eq!(pixel(source, 3, 2), [0, 0, 0, 255]);
+    assert_eq!(pixel(source, 3, 12), [240, 120, 60, 255]);
+}

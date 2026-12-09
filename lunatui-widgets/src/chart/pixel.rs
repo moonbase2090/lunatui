@@ -248,18 +248,18 @@ impl PlotTarget for PixelPlot {
         let (right, _) = self.window.normalized((to_x, y));
         let width = f64::from(self.size.width()) / f64::from(self.cells.width);
         let full = f64::from(self.size.width());
-        let left = left.clamp(0.0, 1.0) * (full - width);
-        let right = if to_x > from_x {
+        let from = left.clamp(0.0, 1.0) * (full - width);
+        let to = if to_x > from_x {
             right.clamp(0.0, 1.0) * (full - width)
         } else {
-            left
+            from
         };
         let high = height.clamp(0.0, 1.0) * f64::from(self.size.height());
         if let Some(rect) = tiny_skia::Rect::from_xywh(
-            scalar(left),
+            scalar(from.min(to)),
             scalar(f64::from(self.size.height()) - high),
             scalar(if to_x > from_x {
-                (right - left).max(0.0)
+                (to - from).abs()
             } else {
                 width
             }),

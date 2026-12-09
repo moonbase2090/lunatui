@@ -847,9 +847,15 @@ impl PlotTarget for CellPlot<'_> {
         let y = y.clamp(bottom, top);
         let first = self.window.column(from_x, width).clamp(0, width - 1);
         let last = self.window.column(to_x, width).clamp(0, width - 1);
-        let end = if to_x > from_x { last - 1 } else { last };
+        let (low, high) = if to_x <= from_x || first == last {
+            (first, first)
+        } else if first < last {
+            (first, last - 1)
+        } else {
+            (last + 1, first)
+        };
         let ticks = self.window.ticks(y, height * 8).clamp(0, height * 8);
-        for column in first..=end.max(first) {
+        for column in low..=high {
             self.raster
                 .eighths(u16::try_from(column).unwrap_or(0), ticks, self.series);
         }
