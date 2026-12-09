@@ -65,6 +65,17 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Step charts
+
+`GraphType::Step` holds each value level until the next point and draws the
+outline; `GraphType::StepArea` fills it down to the axis. Both work in the cell
+and pixel renderers and with reversed axis bounds.
+
+<img src="docs/media/chart-step.webp" alt="A queue-depth step outline and a replica-count step area that move with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `CASE=chart-step scripts/record-showcase.sh`
+(120×36, 240 frames at 30 fps, truecolor, dark). [Still](docs/media/chart-step.png).
+
 ### TextArea
 
 A notes editor with line numbers, selection, incremental search and an undoable checklist edit. TextArea also supports Vim and Emacs keymaps and cursor-following scroll. Enable the off-by-default `text-area` feature.
