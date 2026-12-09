@@ -10,8 +10,8 @@ A table over a row source with constraint-sized columns, a header, styles at eve
 | Crate | `lunatui-widgets` |
 | Feature | always on |
 | Source | `lunatui-widgets/src/table.rs`, `lunatui-widgets/src/table_state.rs` |
-| Role | `Table` for the viewport, `ListItem` for visible rows and `Button` for headers |
-| Agent actions | `scroll` on the viewport, `select` and `activate` on rows, `activate` on headers |
+| Role | none unless `controls` is set; then `AccessibilityRole::Table` for the viewport, `AccessibilityRole::ListItem` per drawn row and `AccessibilityRole::ColumnHeader` per header |
+| Agent actions | viewport: `focus`, `scroll` and `toggle`; rows: `focus`, `select`, `activate` and `toggle`; headers: `focus`, `activate` and `set_value`. Applied with `TableState::act_viewport`, `act` and `act_header` |
 | State | `TableState` |
 | Checked at | 0.1.49 |
 
@@ -66,6 +66,7 @@ state.sort(&source, 1, SortDirection::Descending);
 | `selection_style` | `Style::new()` | The style layered over the selected rows other than the focused one. |
 | `sort_indicator` | none | Marks a column's header with `▲` or `▼` for its sort direction. |
 | `state` | | Applies a `TableState`'s offset, cursor, selection, sort marker and column widths. |
+| `controls` | none | Takes `TableControls::new(viewport_id, name, row_ids, header_ids)` and registers the viewport, each header and each drawn row as named controls when the frame has a hit map. A header is a `ColumnHeader` with its width as the value and the sort direction as its checked state. A row is a `ListItem` named by its first cell, with the cursor row marked selected and each row's range membership as its checked state. The viewport is a `Table` with its scroll position, the cursor row as its range, the selected span in its value and whether every row is selected as its checked state. It draws nothing. |
 | `sync` | | Records the row count and the data rows that fit in an area in a state. A table reading `TableState::view` borrows the state, so measure first and fit after. |
 | `data_rows` | | How many data rows fit in an area below the header, counting row gaps. |
 | `column_areas` | | The cells each column is drawn in inside an area, header row included. |
@@ -102,6 +103,8 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 | `page_down` | Moves down by one screen of rows. |
 | `page_up` | Moves up by one screen of rows. |
 | `select_all` | Selects every row, with the cursor on the last. |
+| `act_viewport` | Applies an agent's `scroll` or `toggle` to the viewport: `scroll` moves the view and stops at either end, moving a cursor the view would hide to the nearest row in view; `toggle` selects every row, or drops the range down to the cursor when every row is already selected. Anything else is ignored. |
+| `all_selected` | Whether every row is selected. |
 | `clear_selection` | Keeps the cursor and drops the rest of the selection. |
 | `sorted` | The sorted column and direction. |
 | `sort` | Orders the rows by the text in a column; the range selection is dropped. |
@@ -120,9 +123,9 @@ Columns are solved by the layout engine from the constraints, with a gutter betw
 
 ## Named control and agent
 
-Pass `TableControls::new(viewport_id, name, row_ids, header_ids)` to `controls`. Each visible row takes its name from the first column and its ID from the display index. Headers keep their column index when sorted. The viewport snapshot includes the scroll position and, when sorted, the column name and direction. Read the selected state on each row.
+Pass `TableControls::new(viewport_id, name, row_ids, header_ids)` to `controls`. Each visible row is a `ListItem` named by its first cell, with an id from its display index, so a sorted table selects the right source row; the cursor row is marked selected and each row's checked state says whether it is in the range. A header is a `ColumnHeader` named by its title, with an id from its column index; its value is the column's width in cells, its checked state is the sort direction (`true` ascending, `false` descending, none when unsorted) and it is marked selected while the table is sorted by it. The viewport is a `Table` with its scroll position, its cursor row as the range (`min` zero, `max` the last row, `now` the cursor), the sorted column and direction and the span of a range of two or more rows as its value, and whether every row is selected as its checked state.
 
-Dispatch row requests to `TableState::act`, header requests to `act_header` and viewport scrolling to `act_viewport`. Positive scroll values move down. An existing cursor stays inside the new viewport.
+Dispatch row requests to `TableState::act`, header requests to `act_header` and viewport requests to `act_viewport`. Positive scroll values move down. An existing cursor stays inside the new viewport.
 
 What a person does to a table, and what an agent can do about it:
 
@@ -131,10 +134,11 @@ What a person does to a table, and what an agent can do about it:
 | Click a row, or move the cursor with the arrow, Page Up and Page Down keys | `select` the row by name | `act` puts the cursor on that row and drops any range. | `lunatui-widgets/tests/agent_act_table.rs::an_agent_puts_the_cursor_on_a_row_by_its_name` |
 | Click a header | `activate` the header by name | `act_header` sorts by that column, or reverses it when it is already sorted. | `lunatui-widgets/tests/agent_act_table.rs::a_header_activate_sorts_the_rows_then_reverses_them` |
 | Pick a row in a sorted table | `select` the row by name | Rows are named in the order shown, so the right source row is chosen. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
-| Extend the selection with Shift, or select every row | none yet | A gap: `select` sets one row, so an agent cannot build a range or select all. | `no test yet` |
-| Drag a header divider to resize a column | none yet | A gap: no action sets a column width. | `no test yet` |
-| Scroll the table | `scroll` the viewport by a signed number of rows | `act_viewport` moves the viewport and exposes the newly visible rows. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll` |
-| See the cursor row and the sorted column | Read the row and viewport controls in an agent snapshot | The cursor row is selected. The viewport exposes the active column and sort direction in its value. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll` |
+| Extend the selection with Shift | `toggle` the row by name | The range runs from its anchor, or from the cursor, to the row, as Shift with a click does, with the same state and picture as Shift and the arrow keys. | `lunatui-widgets/tests/agent_table.rs::an_agent_builds_a_range_as_shift_does` |
+| Select every row | `toggle` the table by name | Selects every row, or drops the range to the cursor when every row is already selected, with the state `select_all` and `clear_selection` leave. | `lunatui-widgets/tests/agent_table.rs::an_agent_selects_every_row_and_clears_the_range_as_the_keys_do` |
+| Drag a header divider to resize a column | `set_value` the header by name with a width in cells | The column takes that width, as dragging its divider sets it. Text that is not a whole number of at least one cell is ignored. | `lunatui-widgets/tests/agent_table.rs::an_agent_sets_a_column_width_as_dragging_the_divider_does` |
+| Scroll the table | `scroll` the viewport by a signed number of rows | The view moves down when positive and up when negative and stops at either end; rows that come into view are controls. A cursor the move would hide goes to the nearest row in view, as the arrow keys would take it. | `examples/graphite_data_views.rs::sorted_rows_and_headers_agree_on_selection_and_scroll`; `lunatui-widgets/tests/agent_table.rs::an_agent_scrolls_to_rows_that_were_out_of_view`; `lunatui-widgets/tests/agent_table.rs::scrolling_shows_the_rows_the_keys_would_and_stops_at_both_ends`; `lunatui-widgets/tests/agent_table.rs::a_cursor_the_scroll_would_hide_moves_to_the_nearest_row_in_view_as_the_keys_do` |
+| See the cursor row, the range, the sorted column and the widths | Read the controls in a snapshot | The table's range is the cursor row and its value the selected span, each row's checked state is its range membership, a header's checked state is the sort direction and its value is its width. | `lunatui-widgets/tests/agent_table.rs::the_snapshot_reads_the_cursor_row_the_range_and_whether_every_row_is_selected`; `lunatui-widgets/tests/agent_table.rs::the_snapshot_reads_the_cursor_the_range_the_sort_and_the_widths` |
 
 ## Limits and edge cases
 
@@ -175,6 +179,8 @@ What a person does to a table, and what an agent can do about it:
 | Agent selects the cursor row | Changes nothing. | `lunatui-widgets/tests/agent_act_table.rs::selecting_the_row_that_holds_the_cursor_changes_nothing` |
 | Agent activates a header | Sorts the rows, then reverses them. | `lunatui-widgets/tests/agent_act_table.rs::a_header_activate_sorts_the_rows_then_reverses_them` |
 | Sorted table | Rows are named in the order shown, so selecting by name picks the right source row. | `lunatui-widgets/tests/agent_act_table.rs::rows_are_named_in_the_order_shown_so_a_sorted_table_selects_the_right_source_row` |
+| Wrong action for the control | A row takes no `scroll`, a header takes no `toggle` and the table takes no `select`; a table without `controls` registers nothing. | `lunatui-widgets/tests/agent_table.rs::wrong_actions_are_refused_and_an_unreported_table_registers_nothing` |
+| Reporting controls | Draws nothing. | `lunatui-widgets/tests/agent_table.rs::reporting_changes_nothing_drawn` |
 | Missing row or column, other actions | Ignored. | `lunatui-widgets/tests/agent_act_table.rs::a_missing_row_or_column_and_other_actions_are_ignored` |
 
 ## Related

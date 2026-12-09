@@ -10,8 +10,8 @@ The canonical table for applications: a bordered data table over a row source in
 | Crate | `lunatui-data-table` |
 | Feature | always on |
 | Source | `lunatui-data-table/src/lib.rs` |
-| Role | `Table` for the viewport, `ListItem` for visible rows and `Button` for headers |
-| Agent actions | `scroll` on the viewport, `select` and `activate` on rows, `activate` on headers |
+| Role | `Table` for the viewport, `ListItem` for visible rows and `ColumnHeader` for headers |
+| Agent actions | `scroll` and `toggle` on the viewport, `select`, `activate` and `toggle` on rows, `activate` and `set_value` on headers |
 | State | `TableState` (re-exported from `lunatui-widgets`) |
 | Checked at | 0.1.49 |
 

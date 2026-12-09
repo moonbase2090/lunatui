@@ -352,7 +352,12 @@ mod tests {
             );
         }
         key(&mut by_key, KeyCode::Char('s'));
-        named(&mut by_name, Role::Button, "Service", Action::Activate)?;
+        named(
+            &mut by_name,
+            Role::ColumnHeader,
+            "Service",
+            Action::Activate,
+        )?;
         let before = Agent::snapshot(&hits(&mut by_name), None);
         let viewport = before
             .find(Selector::new(Role::Table, "Services"))?
@@ -466,7 +471,7 @@ mod tests {
             let (_, map) = frame(&mut dashboard, RenderMode::Graphite, &mut drawn);
             let snap = Agent::snapshot(&map, None);
             let header = snap
-                .find(Selector::new(Role::Button, "Service"))?
+                .find(Selector::new(Role::ColumnHeader, "Service"))?
                 .ok_or("missing header")?
                 .area;
             let raster = &drawn
@@ -510,7 +515,7 @@ mod tests {
         let snap = Agent::snapshot(&graph_hits, None);
         assert_eq!(snap, Agent::snapshot(&cell_hits, None));
         for target in [
-            Selector::new(Role::Button, "Service"),
+            Selector::new(Role::ColumnHeader, "Service"),
             Selector::new(Role::Calendar, "Release date"),
             Selector::new(Role::Log, "Release log"),
         ] {

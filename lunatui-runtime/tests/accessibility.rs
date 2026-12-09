@@ -62,6 +62,7 @@ fn every_role_has_a_distinct_version_two_wire_name() -> io::Result<()> {
         (Role::List, "list"),
         (Role::Tree, "tree"),
         (Role::Menu, "menu"),
+        (Role::ColumnHeader, "column_header"),
         (Role::Pane, "pane"),
         (Role::Splitter, "splitter"),
         (Role::Chart, "chart"),
