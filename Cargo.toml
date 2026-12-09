@@ -23,6 +23,7 @@ members = [
     "lunatui-ratatui",
     "lunatui-prismattyc",
     "benches",
+    "demos/tokens",
     "xtask",
     "lunatui-web",
 ]

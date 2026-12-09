@@ -1,0 +1,407 @@
+// Copyright (c) 2026 Moonbase 2090 LLC
+// SPDX-License-Identifier: MIT
+
+use std::collections::VecDeque;
+use std::fs::{self, File};
+use std::io::{self, BufRead, BufReader};
+use std::path::{Path, PathBuf};
+
+use lunatui_widgets::{LogBuffer, LogEntry, LogLevel};
+use serde::Deserialize;
+
+const HISTORY: usize = 180;
+const EVENTS: usize = 160;
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+pub(crate) struct Usage {
+    #[serde(rename = "input_tokens")]
+    input: u32,
+    #[serde(rename = "cached_input_tokens")]
+    cached: u32,
+    #[serde(rename = "output_tokens")]
+    output: u32,
+    #[serde(rename = "reasoning_output_tokens")]
+    reasoning: u32,
+    #[serde(rename = "total_tokens")]
+    pub(crate) total: u32,
+}
+
+impl Usage {
+    pub(crate) fn categories(self) -> [u32; 4] {
+        let cached = self.cached.min(self.input);
+        let reasoning = self.reasoning.min(self.output);
+        [
+            cached,
+            self.input - cached,
+            self.output - reasoning,
+            reasoning,
+        ]
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+pub(crate) struct Sample {
+    pub(crate) last_token_usage: Usage,
+    pub(crate) model_context_window: Option<u32>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+enum EventKind {
+    #[serde(rename = "token_count")]
+    Usage,
+    #[serde(rename = "task_started", alias = "turn_started")]
+    TurnStarted,
+    #[serde(rename = "task_complete", alias = "turn_completed")]
+    TurnCompleted,
+    #[serde(rename = "context_compacted")]
+    Compacted,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+struct Event {
+    #[serde(rename = "type")]
+    kind: EventKind,
+    info: Option<Sample>,
+}
+
+#[derive(Deserialize)]
+enum RecordKind {
+    #[serde(rename = "event_msg")]
+    Event,
+    #[serde(rename = "compacted")]
+    Compacted,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Deserialize)]
+struct Record<'a> {
+    #[serde(rename = "type")]
+    kind: RecordKind,
+    timestamp: &'a str,
+    #[serde(borrow)]
+    payload: Option<&'a serde_json::value::RawValue>,
+}
+
+pub(crate) struct Session {
+    pub(crate) sample: Option<Sample>,
+    pub(crate) turn: u32,
+    pub(crate) history: VecDeque<(u32, u32)>,
+    pub(crate) events: LogBuffer,
+    compacting: bool,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Self {
+            sample: None,
+            turn: 0,
+            history: VecDeque::with_capacity(HISTORY),
+            events: LogBuffer::new(EVENTS),
+            compacting: false,
+        }
+    }
+}
+
+impl Session {
+    fn ingest(&mut self, line: &[u8]) -> bool {
+        let Ok(record) = serde_json::from_slice::<Record<'_>>(line) else {
+            return false;
+        };
+        match record.kind {
+            RecordKind::Event => record
+                .payload
+                .and_then(|payload| serde_json::from_str::<Event>(payload.get()).ok())
+                .is_some_and(|event| self.event(event, record.timestamp)),
+            RecordKind::Compacted => self.event(
+                Event {
+                    kind: EventKind::Compacted,
+                    info: None,
+                },
+                record.timestamp,
+            ),
+            RecordKind::Other => false,
+        }
+    }
+
+    fn event(&mut self, event: Event, timestamp: &str) -> bool {
+        match event.kind {
+            EventKind::Usage => event
+                .info
+                .is_some_and(|sample| self.usage(sample, timestamp)),
+            EventKind::TurnStarted => {
+                self.turn = self.turn.saturating_add(1);
+                self.log(LogLevel::Info, "Turn opened", timestamp);
+                true
+            }
+            EventKind::TurnCompleted => {
+                self.log(LogLevel::Info, "Turn completed", timestamp);
+                true
+            }
+            EventKind::Compacted if !self.compacting => {
+                self.compacting = true;
+                self.log(LogLevel::Warn, "Context compacted", timestamp);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn usage(&mut self, mut sample: Sample, timestamp: &str) -> bool {
+        let previous = self.sample;
+        sample.model_context_window = sample
+            .model_context_window
+            .filter(|limit| *limit != 0)
+            .or(previous.and_then(|previous| previous.model_context_window));
+        self.sample = Some(sample);
+        let used = sample.last_token_usage.total;
+        let point = (self.turn.max(1), used);
+        let new_turn = self.history.back().is_none_or(|last| last.0 != point.0);
+        if new_turn {
+            if self.history.len() == HISTORY {
+                self.history.pop_front();
+            }
+            self.history.push_back(point);
+        } else if let Some(last) = self.history.back_mut() {
+            *last = point;
+        }
+        let compacted = std::mem::take(&mut self.compacting);
+        if previous == Some(sample) && !new_turn && !compacted {
+            return false;
+        }
+        let delta = previous.map_or(0, |previous| {
+            i64::from(used) - i64::from(previous.last_token_usage.total)
+        });
+        let message = if previous.is_some() {
+            format!("{} in window ({delta:+})", Count(used))
+        } else {
+            format!("{} in window", Count(used))
+        };
+        self.log(LogLevel::Info, message, timestamp);
+        true
+    }
+
+    fn log(&mut self, level: LogLevel, message: impl Into<String>, timestamp: &str) {
+        let time = timestamp
+            .get(11..19)
+            .filter(|value| value.bytes().all(|b| b.is_ascii_digit() || b == b':'))
+            .unwrap_or("");
+        self.events
+            .push(LogEntry::new(level, "", message).stamp(time));
+    }
+}
+
+pub(crate) struct Count(pub(crate) u32);
+
+impl std::fmt::Display for Count {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut remaining = self.0;
+        let mut groups = [0; 4];
+        let mut length = 0;
+        while remaining >= 1000 {
+            groups[length] = remaining % 1000;
+            length += 1;
+            remaining /= 1000;
+        }
+        write!(formatter, "{remaining}")?;
+        for group in groups[..length].iter().rev() {
+            write!(formatter, ",{group:03}")?;
+        }
+        Ok(())
+    }
+}
+
+pub(crate) struct Follow {
+    path: PathBuf,
+    reader: BufReader<File>,
+    line: Vec<u8>,
+    offset: u64,
+}
+
+impl Follow {
+    pub(crate) fn open(path: PathBuf) -> io::Result<Self> {
+        if !fs::metadata(&path)?.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected a log file",
+            ));
+        }
+        Ok(Self {
+            reader: BufReader::new(File::open(&path)?),
+            path,
+            line: Vec::new(),
+            offset: 0,
+        })
+    }
+
+    pub(crate) fn read(&mut self, session: &mut Session) -> io::Result<bool> {
+        let meta = fs::metadata(&self.path)?;
+        if !meta.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected a log file",
+            ));
+        }
+        let replaced = !same_file(&meta, &self.reader.get_ref().metadata()?);
+        let mut changed = replaced || meta.len() < self.offset;
+        if changed {
+            self.reader = BufReader::new(File::open(&self.path)?);
+            self.line.clear();
+            self.offset = 0;
+            *session = Session::default();
+        }
+        while self.offset < meta.len() {
+            let count = self.reader.read_until(b'\n', &mut self.line)?;
+            if count == 0 {
+                break;
+            }
+            self.offset += count as u64;
+            if self.line.last() == Some(&b'\n') {
+                changed |= session.ingest(&self.line);
+                self.line.clear();
+            }
+        }
+        Ok(changed)
+    }
+}
+
+#[cfg(unix)]
+fn same_file(one: &fs::Metadata, other: &fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+
+    (one.dev(), one.ino()) == (other.dev(), other.ino())
+}
+
+#[cfg(not(unix))]
+fn same_file(one: &fs::Metadata, other: &fs::Metadata) -> bool {
+    one.created().ok() == other.created().ok()
+}
+
+pub(crate) fn newest_log(directory: &Path) -> io::Result<PathBuf> {
+    let mut pending = vec![directory.to_path_buf()];
+    let mut newest = None;
+    while let Some(path) = pending.pop() {
+        for entry in fs::read_dir(path)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let path = entry.path();
+            if kind.is_dir() {
+                pending.push(path);
+            } else if kind.is_file() && path.extension().is_some_and(|ext| ext == "jsonl") {
+                let modified = entry.metadata()?.modified()?;
+                if newest.as_ref().is_none_or(|(old, _)| modified > *old) {
+                    newest = Some((modified, path));
+                }
+            }
+        }
+    }
+    newest
+        .map(|(_, path)| path)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no session logs found"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::OpenOptions;
+    use std::io::Write;
+
+    use super::*;
+
+    const TURN: &str = r#"{"type":"event_msg","timestamp":"2026-01-01T20:00:00Z","payload":{"type":"task_started"}}"#;
+    const USAGE: &str = r#"{"type":"event_msg","timestamp":"2026-01-01T20:00:01Z","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":640,"cached_input_tokens":510,"output_tokens":32,"reasoning_output_tokens":4,"total_tokens":672},"model_context_window":1000}}}"#;
+    const COMPACTED: &str = r#"{"type":"compacted","timestamp":"2026-01-01T20:00:02Z","payload":{"message":"private text"}}"#;
+    const AFTER_COMPACTION: &str = r#"{"type":"event_msg","timestamp":"2026-01-01T20:00:03Z","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":300,"cached_input_tokens":292,"output_tokens":1,"reasoning_output_tokens":0,"total_tokens":301}}}}"#;
+
+    #[test]
+    fn usage_shows_non_overlapping_categories_and_keeps_the_limit() {
+        let mut model = Session::default();
+        assert!(model.ingest(TURN.as_bytes()));
+        assert!(model.ingest(USAGE.as_bytes()));
+        assert_eq!(
+            model
+                .sample
+                .map(|sample| sample.last_token_usage.categories()),
+            Some([510, 130, 28, 4])
+        );
+        assert!(!model.ingest(USAGE.as_bytes()));
+        assert!(model.ingest(COMPACTED.as_bytes()));
+        assert!(model.ingest(TURN.as_bytes()));
+        assert!(model.ingest(AFTER_COMPACTION.as_bytes()));
+        assert_eq!(model.history, [(1, 672), (2, 301)]);
+        assert_eq!(
+            model.sample.and_then(|sample| sample.model_context_window),
+            Some(1000)
+        );
+        let events: Vec<_> = model
+            .events
+            .iter()
+            .map(|entry| entry.message.as_str())
+            .collect();
+        assert_eq!(
+            events,
+            [
+                "Turn opened",
+                "672 in window",
+                "Context compacted",
+                "Turn opened",
+                "301 in window (-371)"
+            ],
+        );
+    }
+
+    #[test]
+    fn follows_partial_records_and_replaces_state_after_log_rotation() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("session.jsonl");
+        fs::write(&path, format!("{TURN}\n"))?;
+        let mut follow = Follow::open(path.clone())?;
+        let mut model = Session::default();
+        assert!(follow.read(&mut model)?);
+        assert!(!follow.read(&mut model)?);
+
+        let (head, tail) = USAGE.split_at(USAGE.len() / 2);
+        let mut log = OpenOptions::new().append(true).open(&path)?;
+        log.write_all(head.as_bytes())?;
+        assert!(!follow.read(&mut model)?);
+        writeln!(log, "{tail}")?;
+        assert!(follow.read(&mut model)?);
+        assert_eq!(model.history, [(1, 672)]);
+        drop(log);
+
+        let replacement = directory.path().join("next.jsonl");
+        fs::write(&replacement, format!("{TURN}\n{AFTER_COMPACTION}\n"))?;
+        fs::rename(replacement, path)?;
+        assert!(follow.read(&mut model)?);
+        assert_eq!(model.history, [(1, 301)]);
+        assert_eq!(model.events.len(), 2);
+        assert!(!follow.read(&mut model)?);
+
+        let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+        for (width, height) in [(128, 36), (72, 24)] {
+            let mut grid = lunatui_core::Grid::new(width, height);
+            let mut clusters = lunatui_core::ClusterTable::new();
+            crate::screen::draw(
+                &mut lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme),
+                lunatui_core::Rect::new(0, 0, width, height),
+                &model,
+                false,
+            );
+            let text = grid.display_text(&clusters);
+            for expected in [
+                "301",
+                "292",
+                "Where tokens go",
+                "Context per turn",
+                "Session events",
+            ] {
+                assert!(
+                    text.contains(expected),
+                    "missing {expected:?} at {width}×{height}"
+                );
+            }
+        }
+        Ok(())
+    }
+}

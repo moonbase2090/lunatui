@@ -31,6 +31,25 @@ See the [review policy](REVIEW_POLICY.md) for PR classification, proof and merge
 
 Migration guide: [docs/porting-from-ratatui.md](docs/porting-from-ratatui.md). CI and manual sign-off: [docs/ci.md](docs/ci.md). Examples: [examples/README.md](examples/README.md).
 
+## Tokens dashboard
+
+`tokens` follows a session log on disk. The dashboard shows the context limit,
+cached and fresh input, response and reasoning tokens, usage by turn, and
+recent session events.
+
+```sh
+cargo install --path demos/tokens --locked
+tokens
+```
+
+To follow a particular JSONL file, pass its path to `tokens` or set
+`TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](demos/tokens/README.md).
+
+<img src="docs/media/tokens-dashboard.webp" alt="Live context-window dashboard with a stacked capacity bar, token breakdown table, step chart and session events" width="1028">
+
+The recording shows the terminal output as the dashboard reads real session
+events. Use `tokens --timing` to print median and p95 widget draw times on exit.
+
 ## Widget gallery
 
 Still frames and short recordings of real widget output, in the dark theme. Native pixel demos use the real terminal recorder; cell demos use `scripts/record-showcase.sh`.
