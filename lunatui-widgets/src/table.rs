@@ -72,6 +72,7 @@ fn table_item(
     name: &str,
     role: crate::AccessibilityRole,
     selected: bool,
+    checked: Option<bool>,
 ) -> crate::named_control::Item<'_> {
     crate::named_control::Item {
         index,
@@ -81,7 +82,7 @@ fn table_item(
         disabled: false,
         shortcut: None,
         mnemonic: None,
-        checked: None,
+        checked,
     }
 }
 
@@ -388,15 +389,28 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
     fn register_viewport(&self, area: Rect, cx: &mut RenderCx<'_>) {
         if let Some(controls) = &self.controls {
             cx.register_control(Some(controls.viewport), area, 0, || {
-                let metadata = lunatui_runtime::ControlMetadata::new(
+                let len = self.source.len();
+                let to_i64 = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
+                let mut metadata = lunatui_runtime::ControlMetadata::new(
                     &controls.name,
                     crate::AccessibilityRole::Table,
                 )
                 .scroll(lunatui_runtime::ScrollPosition::new(
                     self.offset,
                     self.data_rows(area),
-                    self.source.len(),
+                    len,
+                ))
+                .checked(Some(
+                    len > 0 && self.selection == Some((0, len.saturating_sub(1))),
                 ));
+                if len > 0 {
+                    metadata = metadata.range(lunatui_runtime::ControlRange::new(
+                        0,
+                        to_i64(len - 1),
+                        to_i64(self.selected.unwrap_or(0)),
+                    ));
+                }
+                let mut value = String::new();
                 if let Some((index, direction)) = self.sort
                     && let Some((name, _)) = self.header.as_ref().and_then(|h| h.get(index))
                 {
@@ -405,9 +419,22 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
                     } else {
                         "descending"
                     };
-                    return metadata.value(format!("{name} {order}"));
+                    value = format!("{name} {order}");
                 }
-                metadata
+                if let Some((first, last)) = self.selection
+                    && last > first
+                {
+                    use std::fmt::Write as _;
+                    if !value.is_empty() {
+                        value.push_str("; ");
+                    }
+                    let _ = write!(value, "rows {} to {} selected", first + 1, last + 1);
+                }
+                if value.is_empty() {
+                    metadata
+                } else {
+                    metadata.value(value)
+                }
             });
         }
     }
@@ -423,15 +450,20 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
                 if let Some((text, style)) = header.get(column) {
                     let segment = Rect::new(segment.x, y, segment.width, 1);
                     if let Some(controls) = &self.controls {
-                        controls.headers.register(
+                        let sorted = self.sort.filter(|(i, _)| *i == column);
+                        controls.headers.register_metadata(
                             cx,
-                            &table_item(
-                                column,
-                                text,
-                                crate::AccessibilityRole::Button,
-                                self.sort.is_some_and(|(i, _)| i == column),
-                            ),
+                            column,
                             segment,
+                            lunatui_runtime::ControlMetadata::new(
+                                text,
+                                crate::AccessibilityRole::ColumnHeader,
+                            )
+                            .value(segment.width.to_string())
+                            .selected(sorted.is_some())
+                            .checked(
+                                sorted.map(|(_, direction)| direction == SortDirection::Ascending),
+                            ),
                         );
                     }
                     self.put_header(cx, segment, column, y, text, *style);
@@ -611,6 +643,10 @@ impl<S: RowSource, C: CellStyle> Widget for Table<S, C> {
                                 text,
                                 crate::AccessibilityRole::ListItem,
                                 selected || in_range,
+                                Some(
+                                    self.selection
+                                        .is_some_and(|(a, b)| (a..=b).contains(&index)),
+                                ),
                             ),
                             Rect::new(area.x, y, area.width, 1),
                         );

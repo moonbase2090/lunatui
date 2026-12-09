@@ -252,8 +252,22 @@ impl TableState {
 
     /// Scrolls the viewport by rows, keeping an existing cursor inside the visible rows.
     pub fn act_viewport(&mut self, action: &Action) -> Outcome {
-        let Action::Scroll(by) = action else {
-            return Outcome::Ignored;
+        let by = match action {
+            Action::Scroll(by) => by,
+            Action::Toggle => {
+                let before = (self.cursor, self.selection());
+                if self.all_selected() {
+                    self.clear_selection();
+                } else {
+                    self.select_all();
+                }
+                return if (self.cursor, self.selection()) == before {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                };
+            }
+            _ => return Outcome::Ignored,
         };
         if self.rows == 0 {
             return Outcome::Handled;
@@ -273,24 +287,49 @@ impl TableState {
     /// Applies an agent's `action` to the row shown at `row`.
     ///
     /// [`Action::Select`] and [`Action::Activate`] put the cursor on the row and drop any range.
-    /// A row that does not exist and any other action give [`Outcome::Ignored`]; a row that
-    /// already holds the cursor alone gives [`Outcome::Handled`].
+    /// [`Action::Toggle`] extends the range to the row, as Shift with a click does: the range
+    /// runs from the anchor, or from the cursor when there is none, to the row, and the cursor
+    /// moves there. A row that does not exist and any other action give [`Outcome::Ignored`]; a
+    /// row that already holds the cursor alone, or a range that already ends there, gives
+    /// [`Outcome::Handled`].
     pub fn act(&mut self, row: usize, action: &Action) -> Outcome {
-        if !matches!(action, Action::Select | Action::Activate) || row >= self.len {
+        if row >= self.len {
             return Outcome::Ignored;
         }
-        if self.cursor == Some(row) && self.anchor.is_none() {
-            return Outcome::Handled;
+        match action {
+            Action::Select | Action::Activate => {
+                if self.cursor == Some(row) && self.anchor.is_none() {
+                    return Outcome::Handled;
+                }
+                self.set_cursor(Some(row));
+                Outcome::Changed
+            }
+            Action::Toggle => {
+                let before = (self.cursor, self.selection());
+                self.move_to(row, true);
+                if (self.cursor, self.selection()) == before {
+                    Outcome::Handled
+                } else {
+                    Outcome::Changed
+                }
+            }
+            _ => Outcome::Ignored,
         }
-        self.set_cursor(Some(row));
-        Outcome::Changed
+    }
+
+    /// Whether every row is selected.
+    #[must_use]
+    pub fn all_selected(&self) -> bool {
+        self.len > 0 && self.selection() == Some(0..=self.len - 1)
     }
 
     /// Applies an agent's `action` to the header of `column`, one of `columns`.
     ///
     /// [`Action::Activate`] sorts by the column, or reverses it when it is already sorted, as
-    /// [`toggle_sort`](Self::toggle_sort) does. A column past `columns` and any other action
-    /// give [`Outcome::Ignored`].
+    /// [`toggle_sort`](Self::toggle_sort) does. [`Action::SetValue`] with a whole number of cells,
+    /// at least one, sets the column's width as dragging its divider does, answering
+    /// [`Outcome::Handled`] when the column already has that width. A column past `columns`, any
+    /// other action and text that is not such a number give [`Outcome::Ignored`].
     pub fn act_header<S: RowSource>(
         &mut self,
         source: &S,
@@ -298,11 +337,26 @@ impl TableState {
         columns: usize,
         action: &Action,
     ) -> Outcome {
-        if !matches!(action, Action::Activate) || column >= columns {
+        if column >= columns {
             return Outcome::Ignored;
         }
-        self.toggle_sort(source, column);
-        Outcome::Changed
+        match action {
+            Action::Activate => {
+                self.toggle_sort(source, column);
+                Outcome::Changed
+            }
+            Action::SetValue(text) => {
+                let Some(width) = text.trim().parse::<u16>().ok().filter(|width| *width > 0) else {
+                    return Outcome::Ignored;
+                };
+                if self.column_width(column) == Some(width) {
+                    return Outcome::Handled;
+                }
+                self.set_column_width(column, Some(width));
+                Outcome::Changed
+            }
+            _ => Outcome::Ignored,
+        }
     }
 
     /// Returns to source order, keeping the cursor on the same source row.
