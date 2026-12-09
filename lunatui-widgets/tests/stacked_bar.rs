@@ -24,7 +24,9 @@ fn render(bar: &StackedBar, width: u16, height: u16) -> (Grid, ClusterTable) {
 }
 
 fn style(grid: &Grid, x: u16, y: u16) -> Style {
-    grid.get(x, y).map(lunatui_core::Cell::style).unwrap_or_default()
+    grid.get(x, y)
+        .map(lunatui_core::Cell::style)
+        .unwrap_or_default()
 }
 
 #[test]

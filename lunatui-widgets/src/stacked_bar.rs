@@ -96,24 +96,18 @@ impl StackedBar {
         u8::try_from(nearest_step(100, used / self.total)).unwrap_or(100)
     }
 
-    fn edges(&self, width: u16) -> Vec<(u32, Color)> {
-        let cells = f64::from(width) * 8.0;
+    fn edges(&self, width: u16) -> Vec<(u16, Color)> {
+        let steps = width.saturating_mul(8);
         let mut edges = Vec::with_capacity(self.parts.len());
         let mut used = 0.0;
-        let mut at = 0_u32;
+        let mut at = 0_u16;
         for part in &self.parts {
             used += part.amount;
             let end = if self.total > 0.0 {
-                (used / self.total).min(1.0) * cells
+                nearest_step(steps, (used / self.total).min(1.0))
             } else {
-                0.0
+                0
             };
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "the edge is rounded and held between zero and eight times the width"
-            )]
-            let end = end.round() as u32;
             if end > at {
                 edges.push((end, part.color));
                 at = end;
@@ -132,7 +126,7 @@ impl Widget for StackedBar {
         let empty_bg = self.empty.bg;
         let dot = self.empty;
         for x in 0..area.width {
-            let start = u32::from(x) * 8;
+            let start = x.saturating_mul(8);
             let end = start + 8;
             let before = edges.iter().position(|edge| edge.0 > start);
             let style_and_glyph = match before {
