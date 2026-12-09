@@ -47,6 +47,35 @@ Recorded from real widgets with an injected virtual clock. Reproduce with
 `python3 scripts/record-named-controls.py`, which also checks every frame's
 names, roles, disabled state and value-free export. [Still](docs/media/named-controls.png).
 
+### Charts an agent reads and drives
+
+Inside a `NamedControl`, a chart reports its data as text and its render-mode
+state, and a heatmap reports its selected cell. An agent reads them from a
+snapshot, picks a heatmap cell with `set_value` and switches a chart's drawing
+mode with `set_chart_render_mode`. The application applies each request through
+the same calls its keys use. [Named controls](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-agent.gif" alt="An agent reads a CPU chart, a request sparkline and an error heatmap, selects two heatmap cells, then switches the CPU chart from dots to Braille; the sparkline keeps its eighths" width="1028">
+
+Recorded from real widgets driven through the agent API, with a virtual clock:
+the agent panel prints what the snapshot returned after each request. The
+sparkline cannot draw Braille, so it keeps its eighths and reports no effective
+mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
+300 frames against the agent snapshot (names, roles, actions, render modes,
+selected cell, the glyphs each chart draws and the panel text) and the decoded
+GIF's pixels. [Still](docs/media/chart-agent.png).
+
+### Step charts
+
+`GraphType::Step` holds each value level until the next point and draws the
+outline; `GraphType::StepArea` fills it down to the axis. Both work in the cell
+and pixel renderers and with reversed axis bounds.
+
+<img src="docs/media/chart-step.webp" alt="A queue-depth step outline and a replica-count step area that move with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `CASE=chart-step scripts/record-showcase.sh`
+(120×36, 240 frames at 30 fps, truecolor, dark). [Still](docs/media/chart-step.png).
+
 ### TextArea
 
 A notes editor with line numbers, selection, incremental search and an undoable checklist edit. TextArea also supports Vim and Emacs keymaps and cursor-following scroll. Enable the off-by-default `text-area` feature.
@@ -80,6 +109,16 @@ Grouped requests, regional latency, build runs, and queue states keep equal-size
 <img src="docs/media/barchart.webp" alt="Matching cell and antialiased pixel BarChart scenes in a real Kitty terminal, including grouped requests, regional latency, build runs, queue states, and restoring pixels after a cell toggle" width="1028">
 
 Screenshots: [Requests](docs/media/barchart.png), [Regional latency](docs/media/barchart-latency.png). Recorded from a clean source tree at `1843c3a090394c864cb36252bb2c478278f1bbab` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_bar_chart FEATURES=image-presenter WIDTH=168 HEIGHT=36 FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:Right,18:b,21:b scripts/record-pixels.sh`: 168×36 cells, 2185×901 pixels, 30 fps, 24 seconds, lossless WebP 43,442 bytes. Eight steps hold for about 3 seconds each; restoring Pixels repeats the earlier Queue state exactly. All 720 source frames and all eight WebP frames match the seven inspected states. The stills are unmodified video frames at 1 and 7 seconds. No compositing or dropped frames.
+
+### StackedBar
+
+`StackedBar` splits one whole into colored parts, each as wide as its share, with
+edges that land to an eighth of a cell and a dotted tail for what is left.
+
+<img src="docs/media/stacked-bar.webp" alt="Five memory bars, each split into app, cache, buffers and shared parts that grow and shrink with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `WIDTH=70 HEIGHT=14 CASE=stacked-bar scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/stacked-bar.png).
 
 ### Gauge
 

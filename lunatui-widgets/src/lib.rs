@@ -77,7 +77,7 @@ mod markdown_view;
 #[cfg(feature = "mermaid")]
 mod mermaid;
 mod named_control;
-#[cfg(any(feature = "line-gauge", feature = "progress"))]
+#[cfg(any(feature = "line-gauge", feature = "progress", feature = "stacked-bar"))]
 mod nearest_step;
 #[cfg(feature = "nested-menu")]
 mod nested_menu;

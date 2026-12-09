@@ -109,3 +109,4 @@ scope examples/text_area_showcase.rs # the notes editor composes TextArea, Block
 scope examples/command_palette_showcase.rs # the editor composes Block, Paragraph and CommandPalette widgets
 helper palette_workspace # renders the editor file tree and split panes through Block and Paragraph
 scope examples/change_guard.rs # Guarded editor recording renders real widgets only.
+scope examples/chart_agent.rs # the README chart agent recording composes Chart, Sparkline, Heatmap, Block and Paragraph widgets

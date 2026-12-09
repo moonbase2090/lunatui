@@ -71,6 +71,9 @@ impl ActionKind {
             AccessibilityRole::Chart if control.chart_render_mode.is_some() => {
                 &[Self::SetChartRenderMode]
             }
+            AccessibilityRole::Heatmap if control.chart_render_mode.is_some() => {
+                &[Self::Focus, Self::SetValue, Self::SetChartRenderMode]
+            }
             AccessibilityRole::ListItem if control.checked.is_some() => {
                 &[Self::Focus, Self::Select, Self::Activate, Self::Toggle]
             }
