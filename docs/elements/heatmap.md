@@ -10,9 +10,9 @@ A matrix of readings drawn as colored blocks in five theme bands, with row and c
 | Crate | `lunatui-widgets` |
 | Feature | `heatmap` (off by default; part of `all-widgets`) |
 | Source | `lunatui-widgets/src/heatmap.rs` |
-| Role | `Chart` when registered by the application |
-| Agent actions | `SetChartRenderMode` when registered by the application |
-| State | none; the application owns the readings, the scale and the selected cell |
+| Role | `Heatmap` inside a `NamedControl` for its cells; `Chart` when the application registers its render-mode state |
+| Agent actions | `focus`, `set_value` on the `Heatmap` control; `set_chart_render_mode` on the `Chart` one |
+| State | none; the application owns the readings, the scale and the selected cell, and moves it with `step`, `select` and `act` |
 | Checked at | 0.1.49 |
 
 ## When to use
@@ -65,11 +65,15 @@ The row labels take a gutter as wide as the longest label plus one column, and t
 
 ## Input and state
 
-`Heatmap` takes no events. The application keeps the readings and the selected `HeatmapCell`, moves the selection on its own keys, and uses `cell_at` to turn a click into a cell. It passes the current selection each frame.
+`Heatmap` keeps no state. The application keeps the readings and the selected `HeatmapCell` and passes the selection each frame. It moves the selection through the map: `step(&mut selected, &key)` for a key, `select(&mut selected, cell)` with `cell_at` for a click, and `act` for an agent. The arrows move one cell and stop at the edges, Home and End go to the first and last column, Page Up and Page Down to the first and last row, and with nothing selected any of them selects the first cell. A key with a modifier is ignored. `step` needs the `input` feature.
 
 ## Named control and agent
 
-`Heatmap::chart_render_mode` overrides the session mode. `Heatmap::render_chart` draws the widget and returns the requested, effective, and supported modes. The current heatmap draws its cell grid when any mode is requested. An application can expose cell selection separately with named controls. To expose the setting to agents, [register a chart control](../named-controls.md#query-and-change-chart-render-modes).
+Wrap the map in `NamedControl::new(id, AccessibilityRole::Heatmap, &map).name(...)` and an agent reads and picks cells. The control's value is one line per fact: `selected:` names the selected cell as `row,column`, zero-based, or `none`; `reading:` gives its reading, `-` when missing; `scale:` the readings the bands span; `columns:` the column labels; and one `row 0 Mon:` line per row lists its readings, `-` for a missing one. A disabled map, or a selection outside the matrix, reads `selected: none`, as it draws none. With a selected reading, the control's `range` is the scale with `now` that reading.
+
+Send `set_value` with `row,column` and apply the request with `map.act(&mut selected, &action)`. It goes through `select`, as `step` for a key and `cell_at` for a click do, so the same cell is selected and the same frame drawn. A cell outside the matrix, or text that is not two whole numbers, is `Outcome::Ignored`; the cell already selected is `Outcome::Handled`; a disabled map refuses the request. See [named controls](../named-controls.md).
+
+`Heatmap::chart_render_mode` overrides the session mode. `Heatmap::render_chart` draws the widget and returns the requested, effective, and supported modes. The current heatmap draws its cell grid when any mode is requested. To let an agent read and switch the mode, [register a chart control](../named-controls.md#query-and-change-chart-render-modes) under its own ID, beside the `Heatmap` control.
 
 ## Limits and edge cases
 
@@ -88,7 +92,12 @@ The row labels take a gutter as wide as the longest label plus one column, and t
 | Disabled | Foreground swatches; selection suppressed. | `lunatui-widgets/tests/heatmap.rs::disabled_maps_use_foreground_swatches_and_suppress_selection` |
 | Empty or zero-size areas | Neighbouring cells are not touched. | `lunatui-widgets/tests/heatmap.rs::empty_zero_sized_and_hidden_cells_do_not_touch_neighbors` |
 | Prepared ANSI 16 palettes | Light and dark palettes reach the cells. | `lunatui-widgets/tests/heatmap.rs::light_and_dark_prepared_ansi16_palettes_reach_the_cells` |
-| Agent picks a cell | No role or action exists for it. | `no test yet` |
+| Agent picks a cell | Keys, a click and `set_value` select the same cell and draw the same frame. | `lunatui-widgets/tests/agent_heatmap.rs::keys_a_click_and_an_agent_select_the_same_cell_and_draw_the_same_frame` |
+| Agent reads the map | The value gives the selected cell, its reading, the scale and every row. | `lunatui-widgets/tests/agent_heatmap.rs::an_agent_reads_the_selected_cell_its_reading_the_scale_and_every_row` |
+| A missing cell of a short row | Selected the same way by all three and read as missing. | `lunatui-widgets/tests/agent_heatmap.rs::a_missing_cell_of_a_short_row_is_selected_the_same_way_and_reads_as_missing` |
+| Cells keys cannot reach | An agent cannot select them either; the frame does not change. | `lunatui-widgets/tests/agent_heatmap.rs::what_keys_cannot_reach_an_agent_cannot_select_either` |
+| Home, End, Page Up, Page Down | Land on the cells an agent names. | `lunatui-widgets/tests/agent_heatmap.rs::home_end_page_up_and_page_down_match_the_cells_an_agent_names` |
+| Disabled map and the agent | The agent is refused, keys and clicks are ignored, and it reads `selected: none`. | `lunatui-widgets/tests/agent_heatmap.rs::a_disabled_map_refuses_the_agent_and_the_keys_and_reads_as_unselected` |
 
 ## Related
 

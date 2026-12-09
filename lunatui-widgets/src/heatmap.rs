@@ -4,9 +4,14 @@
 use std::ops::RangeInclusive;
 
 use lunatui_core::{Rect, Size, Style, clip_display_prefix, width};
-use lunatui_runtime::{ChartRenderMode, ChartRenderState};
+use lunatui_runtime::{
+    AccessibilityRole, Action, ChartRenderMode, ChartRenderState, ControlRange, Outcome,
+};
+#[cfg(feature = "input")]
+use lunatui_term::{KeyCode, KeyEvent, KeyKind, Modifiers};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::render_cx::clip_to_coordinates;
 use crate::{RenderCx, Widget, WidgetState};
 
@@ -53,6 +58,12 @@ pub struct HeatmapCell {
 /// a `◆`, using the focus ring when focused. Disabled maps use dimmed foreground swatches
 /// instead of colored backgrounds and suppress selection. Cells clip rather than shrink.
 ///
+/// The application moves the selection with [`select`](Self::select): a click through
+/// [`cell_at`](Self::cell_at), a key through [`step`](Self::step), and an agent's `SetValue`
+/// through [`act`](Self::act) all end there. Wrapped in a
+/// [`NamedControl`](crate::NamedControl) with [`AccessibilityRole::Heatmap`], the map reports
+/// the selected cell, its reading, the scale and every row to an agent.
+///
 /// ```
 /// use lunatui_core::Rect;
 /// use lunatui_widgets::{Heatmap, HeatmapCell, HeatmapRow};
@@ -71,6 +82,7 @@ pub struct Heatmap<'a> {
     range: Option<(u64, u64)>,
     selected: Option<HeatmapCell>,
     state: WidgetState,
+    text: ValueText,
     requested_mode: Option<ChartRenderMode>,
 }
 
@@ -85,6 +97,7 @@ impl<'a> Heatmap<'a> {
             range: None,
             selected: None,
             state: WidgetState::Normal,
+            text: ValueText::new(),
             requested_mode: None,
         }
     }
@@ -166,6 +179,149 @@ impl<'a> Heatmap<'a> {
     #[must_use]
     pub fn cell_area(&self, area: Rect, cell: HeatmapCell) -> Option<Rect> {
         self.layout(area).cell_area(cell)
+    }
+
+    /// Moves `selected` to `cell`, the step a click, a key and an agent share.
+    ///
+    /// Returns [`Outcome::Changed`] when the selection moved, [`Outcome::Handled`] when `cell`
+    /// was already selected, and [`Outcome::Ignored`] for a cell outside the matrix or a
+    /// disabled map. A cell of a short row, drawn as missing, can be selected.
+    pub fn select(&self, selected: &mut Option<HeatmapCell>, cell: HeatmapCell) -> Outcome {
+        let (rows, columns) = self.shape();
+        if self.state == WidgetState::Disabled || cell.row >= rows || cell.column >= columns {
+            return Outcome::Ignored;
+        }
+        if *selected == Some(cell) {
+            return Outcome::Handled;
+        }
+        *selected = Some(cell);
+        Outcome::Changed
+    }
+
+    /// Moves `selected` for a key press, through [`select`](Self::select).
+    ///
+    /// The arrows move one cell and stop at the edges, Home and End go to the first and last
+    /// column of the row, and Page Up and Page Down to the first and last row of the column.
+    /// With nothing selected, any of them selects the first cell. Other keys, and keys with
+    /// modifiers, are [`Outcome::Ignored`].
+    #[cfg(feature = "input")]
+    pub fn step(&self, selected: &mut Option<HeatmapCell>, key: &KeyEvent) -> Outcome {
+        if !matches!(key.kind, KeyKind::Press | KeyKind::Repeat)
+            || key.modifiers != Modifiers::new()
+        {
+            return Outcome::Ignored;
+        }
+        let (rows, columns) = self.shape();
+        if rows == 0 || columns == 0 {
+            return Outcome::Ignored;
+        }
+        let current = (*selected).filter(|cell| cell.row < rows && cell.column < columns);
+        let next = match (current, key.code) {
+            (
+                None,
+                KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Home
+                | KeyCode::End
+                | KeyCode::PageUp
+                | KeyCode::PageDown,
+            ) => HeatmapCell { row: 0, column: 0 },
+            (Some(cell), KeyCode::Up) => HeatmapCell {
+                row: cell.row.saturating_sub(1),
+                ..cell
+            },
+            (Some(cell), KeyCode::Down) => HeatmapCell {
+                row: (cell.row + 1).min(rows - 1),
+                ..cell
+            },
+            (Some(cell), KeyCode::Left) => HeatmapCell {
+                column: cell.column.saturating_sub(1),
+                ..cell
+            },
+            (Some(cell), KeyCode::Right) => HeatmapCell {
+                column: (cell.column + 1).min(columns - 1),
+                ..cell
+            },
+            (Some(cell), KeyCode::Home) => HeatmapCell { column: 0, ..cell },
+            (Some(cell), KeyCode::End) => HeatmapCell {
+                column: columns - 1,
+                ..cell
+            },
+            (Some(cell), KeyCode::PageUp) => HeatmapCell { row: 0, ..cell },
+            (Some(cell), KeyCode::PageDown) => HeatmapCell {
+                row: rows - 1,
+                ..cell
+            },
+            _ => return Outcome::Ignored,
+        };
+        self.select(selected, next)
+    }
+
+    /// Applies an agent's action to `selected`, through [`select`](Self::select).
+    ///
+    /// `SetValue` takes `row,column`, zero-based, as the map reports its selected cell.
+    /// Text that is not two whole numbers, and every other action, is [`Outcome::Ignored`].
+    pub fn act(&self, selected: &mut Option<HeatmapCell>, action: &Action) -> Outcome {
+        let Action::SetValue(text) = action else {
+            return Outcome::Ignored;
+        };
+        let Some((row, column)) = text.split_once(',') else {
+            return Outcome::Ignored;
+        };
+        let (Ok(row), Ok(column)) = (row.trim().parse(), column.trim().parse()) else {
+            return Outcome::Ignored;
+        };
+        self.select(selected, HeatmapCell { row, column })
+    }
+
+    fn shown_selection(&self) -> Option<HeatmapCell> {
+        let (rows, columns) = self.shape();
+        self.selected.filter(|cell| {
+            self.state != WidgetState::Disabled && cell.row < rows && cell.column < columns
+        })
+    }
+
+    fn reading(&self, cell: HeatmapCell) -> Option<u64> {
+        self.rows
+            .get(cell.row)?
+            .values
+            .get(cell.column)
+            .copied()
+            .flatten()
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "selected");
+        match self.shown_selection() {
+            Some(cell) => {
+                chart_text::push(text, format_args!("{},{}", cell.row, cell.column));
+                chart_text::line(text, "reading");
+                chart_text::readings(text, [self.reading(cell)]);
+            }
+            None => text.push_str("none"),
+        }
+        let (low, high) = self.scale();
+        chart_text::line(text, "scale");
+        chart_text::push(text, format_args!("{low}..{high}"));
+        if !self.labels.is_empty() {
+            chart_text::line(text, "columns");
+            text.push_str(&self.labels.join(", "));
+        }
+        let (_, columns) = self.shape();
+        for (index, row) in self.rows.iter().enumerate() {
+            let key = if row.label.is_empty() {
+                format!("row {index}")
+            } else {
+                format!("row {index} {}", row.label)
+            };
+            chart_text::line(text, &key);
+            chart_text::readings(
+                text,
+                (0..columns).map(|column| row.values.get(column).copied().flatten()),
+            );
+        }
     }
 
     fn label_width(&self) -> u16 {
@@ -330,6 +486,28 @@ impl Widget for Heatmap<'_> {
             u16::try_from(height).unwrap_or(u16::MAX),
         )
         .clamp(avail)
+    }
+
+    fn control_role(&self) -> Option<AccessibilityRole> {
+        Some(AccessibilityRole::Heatmap)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_range(&self) -> Option<ControlRange> {
+        let reading = self.reading(self.shown_selection()?)?;
+        let (low, high) = self.scale();
+        Some(ControlRange::new(
+            chart_text::whole(low),
+            chart_text::whole(high),
+            chart_text::whole(reading.clamp(low, high)),
+        ))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
     }
 }
 

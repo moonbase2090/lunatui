@@ -80,14 +80,14 @@ impl ActionKind {
             AccessibilityRole::ListItem | AccessibilityRole::MenuItem => {
                 &[Self::Focus, Self::Select, Self::Activate]
             }
-            AccessibilityRole::TextInput | AccessibilityRole::Slider => {
-                &[Self::Focus, Self::SetValue]
-            }
+            AccessibilityRole::TextInput
+            | AccessibilityRole::Slider
+            | AccessibilityRole::Calendar
+            | AccessibilityRole::Heatmap => &[Self::Focus, Self::SetValue],
             AccessibilityRole::Checkbox | AccessibilityRole::Disclosure => {
                 &[Self::Focus, Self::Toggle]
             }
             AccessibilityRole::TagInput => &[Self::Focus, Self::SetValue, Self::Activate],
-            AccessibilityRole::Calendar => &[Self::Focus, Self::SetValue],
             AccessibilityRole::ComboBox => &[Self::Focus, Self::Activate, Self::SetValue],
             AccessibilityRole::Tree => &[Self::Focus, Self::Scroll, Self::Toggle],
             AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],

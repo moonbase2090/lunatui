@@ -63,8 +63,14 @@ pub enum AccessibilityRole {
     /// The divider between two panes. Its range is the first pane's share in thousandths, and
     /// `Resize` moves it by cells.
     Splitter,
-    /// A chart that can report and optionally change its drawing mode.
+    /// A drawing of data, such as a sparkline, a line or bar chart or a pie chart. Inside a
+    /// named control its value is the data as text, and its [`ControlRange`], when it has one,
+    /// is the scale drawn. Registered with its render-mode state, it reports its requested,
+    /// effective and supported drawing modes and takes `SetChartRenderMode`.
     Chart,
+    /// A matrix of readings with one selected cell. Its value names the selected cell as
+    /// `row,column`, and `SetValue` with the same text selects a cell.
+    Heatmap,
 }
 
 impl AccessibilityRole {
@@ -93,6 +99,7 @@ impl AccessibilityRole {
             Self::Pane => "pane",
             Self::Splitter => "splitter",
             Self::Chart => "chart",
+            Self::Heatmap => "heatmap",
         }
     }
 }

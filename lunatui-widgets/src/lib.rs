@@ -25,6 +25,14 @@ pub mod canvas;
 mod change;
 #[cfg(feature = "chart")]
 mod chart;
+#[cfg(any(
+    feature = "barchart",
+    feature = "chart",
+    feature = "heatmap",
+    feature = "pie-chart",
+    feature = "sparkline"
+))]
+mod chart_text;
 #[cfg(feature = "code-view")]
 mod code_view;
 #[cfg(feature = "color-picker")]

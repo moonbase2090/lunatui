@@ -10,6 +10,7 @@ use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
+use crate::chart_text::{self, ValueText};
 use crate::raster::{BRAILLE_BITS, QUADRANT, round_to_tick, sextant};
 use crate::render_cx::clip_to_coordinates;
 use crate::{Marker, RenderCx, Widget, WidgetState, blend_rgb};
@@ -135,6 +136,7 @@ pub struct PieChart {
     center: Option<String>,
     caption: Option<String>,
     state: WidgetState,
+    text: ValueText,
     requested_mode: Option<ChartRenderMode>,
 }
 
@@ -169,6 +171,7 @@ impl PieChart {
             center: None,
             caption: None,
             state: WidgetState::Normal,
+            text: ValueText::new(),
             requested_mode: None,
         }
     }
@@ -300,6 +303,20 @@ impl PieChart {
             whole[index] += 1;
         }
         whole
+    }
+
+    fn write_text(&self, text: &mut String) {
+        chart_text::line(text, "total");
+        chart_text::number(text, self.total());
+        if let Some(slice) = self.highlight.and_then(|index| self.slices.get(index)) {
+            chart_text::line(text, "highlight");
+            text.push_str(&slice.label);
+        }
+        for ((index, slice), percent) in self.slices.iter().enumerate().zip(self.percents()) {
+            chart_text::line(text, &format!("slice {index} {}", slice.label));
+            chart_text::number(text, slice.value);
+            chart_text::push(text, format_args!(" ({percent}%)"));
+        }
     }
 
     /// Where the disc and legend go in `area`.
@@ -646,6 +663,18 @@ impl Widget for PieChart {
         let right = (layout.pie.x + layout.pie.width).max(layout.legend.x + layout.legend.width);
         let bottom = (layout.pie.y + layout.pie.height).max(layout.legend.y + layout.legend.height);
         Size::new(right, bottom)
+    }
+
+    fn control_role(&self) -> Option<lunatui_runtime::AccessibilityRole> {
+        Some(lunatui_runtime::AccessibilityRole::Chart)
+    }
+
+    fn control_value(&self) -> Option<&str> {
+        Some(self.text.get(|text| self.write_text(text)))
+    }
+
+    fn control_disabled(&self) -> bool {
+        self.state == WidgetState::Disabled
     }
 }
 
