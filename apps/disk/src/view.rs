@@ -33,14 +33,13 @@ pub(super) fn theme() -> Theme {
 
 impl DiskApp {
     pub(super) fn paint(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        Block::default()
-            .style(Style::new().bg(cx.token(Token::Surface0)))
-            .render(area, cx);
+        let background = Style::new().bg(cx.token(Token::Surface0));
+        Block::default().style(background).render(area, cx);
         let body = Rect::new(1, 0, area.width.saturating_sub(2), area.height);
-        let head = Style::new()
+        let head = background
             .fg(cx.token(Token::Accent))
             .with_attrs(Attrs::default().set_bold(true));
-        let muted = Style::new().fg(cx.token(Token::TextMuted));
+        let muted = background.fg(cx.token(Token::TextMuted));
         text("Disk inventory", row(body, 0), head, cx);
         let (path, counts) = match &self.state {
             State::Scanning(scanning) => (Path::new(""), scanning.progress.counts),
@@ -108,7 +107,7 @@ impl DiskApp {
                     .render(bar, cx);
             }
             State::Ready(browser) => {
-                let ok = Style::new().fg(cx.token(Token::Ok));
+                let ok = background.fg(cx.token(Token::Ok));
                 text(
                     format!(
                         "Scan finished in {}{}",
@@ -125,7 +124,7 @@ impl DiskApp {
                 text(
                     format!("Scan failed. {}", safe_label(message)),
                     status,
-                    Style::new().fg(cx.token(Token::Fail)),
+                    background.fg(cx.token(Token::Fail)),
                     cx,
                 );
             }
@@ -143,7 +142,7 @@ fn rankings(browser: &Browser, folder_area: Rect, file_area: Rect, cx: &mut Rend
     let body = Style::new()
         .fg(cx.token(Token::TextPrimary))
         .bg(cx.token(Token::Surface0));
-    let header = Style::new().fg(cx.token(Token::TextMuted));
+    let header = body.fg(cx.token(Token::TextMuted));
     let selected = Style::new()
         .fg(cx.token(Token::Ok))
         .bg(cx.token(Token::Surface1));
@@ -152,12 +151,23 @@ fn rankings(browser: &Browser, folder_area: Rect, file_area: Rect, cx: &mut Rend
         vec![
             Constraint::Fill(1),
             Constraint::Length(11),
+            Constraint::Length(7),
             Constraint::Length(8),
         ],
     )
     .style(body)
-    .header([("Folder", header), ("Allocated", header), ("Files", header)])
-    .alignments(vec![Alignment::Left, Alignment::Right, Alignment::Right])
+    .header([
+        ("Folder", header),
+        ("Allocated", header),
+        ("Share", header),
+        ("Files", header),
+    ])
+    .alignments(vec![
+        Alignment::Left,
+        Alignment::Right,
+        Alignment::Right,
+        Alignment::Right,
+    ])
     .highlight_style(selected)
     .selected((!browser.folders.is_empty()).then_some(browser.selection));
     let rows = folders.data_rows(folder_area);
@@ -169,11 +179,15 @@ fn rankings(browser: &Browser, folder_area: Rect, file_area: Rect, cx: &mut Rend
 
     let files = Table::new(
         &browser.files,
-        vec![Constraint::Fill(1), Constraint::Length(11)],
+        vec![
+            Constraint::Fill(3),
+            Constraint::Fill(2),
+            Constraint::Length(11),
+        ],
     )
     .style(body)
-    .header([("Path", header), ("Allocated", header)])
-    .alignments(vec![Alignment::Left, Alignment::Right]);
+    .header([("File", header), ("Folder", header), ("Allocated", header)])
+    .alignments(vec![Alignment::Left, Alignment::Left, Alignment::Right]);
     files.render(file_area, cx);
     empty(&browser.folders, "No subfolders", folder_area, header, cx);
     empty(&browser.files, "No files", file_area, header, cx);
@@ -186,11 +200,13 @@ fn empty(source: &VecSource, label: &str, area: Rect, style: Style, cx: &mut Ren
 }
 
 fn panel(title: &str, area: Rect, cx: &mut RenderCx<'_>) -> Rect {
+    let background = Style::new().bg(cx.token(Token::Surface0));
     let border = Block::default()
+        .style(background)
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(cx.token(Token::Border)))
-        .title_style(Style::new().fg(cx.token(Token::BorderTitle)))
+        .border_style(background.fg(cx.token(Token::Border)))
+        .title_style(background.fg(cx.token(Token::BorderTitle)))
         .title(title);
     border.render(area, cx);
     border.inner(area)

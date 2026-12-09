@@ -132,6 +132,8 @@ impl Browser {
                 .iter()
                 .map(|&child| {
                     let child = &self.inventory.folders[child];
+                    let share = u128::from(child.counts.bytes) * 100
+                        / u128::from(folder.counts.bytes.max(1));
                     vec![
                         view::safe_label(
                             &child
@@ -141,6 +143,7 @@ impl Browser {
                                 .to_string_lossy(),
                         ),
                         view::format_bytes(child.counts.bytes),
+                        format!("{share}%"),
                         child.counts.files.to_string(),
                     ]
                 })
@@ -152,8 +155,11 @@ impl Browser {
                 .iter()
                 .map(|file| {
                     let path = file.path.strip_prefix(&folder.path).unwrap_or(&file.path);
+                    let name = path.file_name().unwrap_or(path.as_os_str());
+                    let location = path.parent().unwrap_or_else(|| std::path::Path::new(""));
                     vec![
-                        view::safe_label(&path.to_string_lossy()),
+                        view::safe_label(&name.to_string_lossy()),
+                        view::safe_label(&location.to_string_lossy()),
                         view::format_bytes(file.bytes),
                     ]
                 })

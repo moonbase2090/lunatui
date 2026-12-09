@@ -64,27 +64,16 @@ fn enter_opens_the_selected_folder_and_backspace_returns_to_the_cached_parent() 
     app.update(&Event::Key(KeyEvent::press(KeyCode::Enter)));
     let (grid, clusters) = render_once(&mut app, 110, 28);
     assert!(grid.row_display(1, &clusters).contains("~/archive"));
-    assert!(
-        grid.row_display(6, &clusters).contains(
-            Path::new("old")
-                .join("large.bin")
-                .to_string_lossy()
-                .as_ref()
-        )
-    );
+    let top_file = grid.row_display(6, &clusters);
+    assert!(top_file.contains("large.bin"));
+    assert!(top_file.contains("old"));
 
     app.update(&Event::Key(KeyEvent::press(KeyCode::Backspace)));
     let (grid, clusters) = render_once(&mut app, 110, 28);
     assert_eq!(grid.row_display(1, &clusters).trim(), "~");
-    assert!(
-        grid.row_display(6, &clusters).contains(
-            Path::new("archive")
-                .join("old")
-                .join("large.bin")
-                .to_string_lossy()
-                .as_ref()
-        )
-    );
+    let top_file = grid.row_display(6, &clusters);
+    assert!(top_file.contains("large.bin"));
+    assert!(top_file.contains(Path::new("archive").join("old").to_string_lossy().as_ref()));
     assert_eq!(view::safe_label("this\nfile"), "this�file");
     Ok(())
 }
