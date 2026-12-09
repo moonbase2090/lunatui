@@ -472,6 +472,14 @@ impl<F> Widget for Canvas<F>
 where
     F: Fn(&mut Context<'_>),
 {
+    fn render_chart_state(
+        &self,
+        area: Rect,
+        cx: &mut RenderCx<'_>,
+    ) -> Option<lunatui_runtime::ChartRenderState> {
+        Some(self.render_chart(area, cx))
+    }
+
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         self.render_chart(area, cx);
     }
