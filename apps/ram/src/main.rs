@@ -6,26 +6,28 @@
 use std::cell::RefCell;
 use std::io::{self, Write};
 use std::rc::Rc;
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lunatui_core::{ClusterTable, Grid, Rect};
-use lunatui_runtime::{App, ControlFlow, RenderFrame, RunOptions, is_quit, render_once, run};
+use lunatui_runtime::{
+    App, ControlFlow, MotionPolicy, RenderFrame, RunOptions, is_quit, render_once, run,
+};
 use lunatui_term::{Event, KeyCode, Modifiers, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::RenderCx;
 
 mod model;
+mod reveal;
 mod sample;
 #[cfg(test)]
 mod tests;
 mod view;
 
-use model::Model;
+use model::{Model, SAMPLE_EVERY};
 
 const DEFAULT_SIZE: (u16, u16) = (120, 36);
 const POLL: Duration = Duration::from_millis(16);
-const SAMPLE_EVERY: Duration = Duration::from_millis(500);
-const TWEEN: Duration = Duration::from_millis(400);
 const TIMING_LIMIT: usize = 4096;
 
 fn clock(offset: i64) -> String {
@@ -42,23 +44,27 @@ struct Dashboard {
     theme: Theme,
     offset: i64,
     shown: String,
-    last: Instant,
+    started: Instant,
+    fresh: bool,
+    readings: Option<Receiver<Option<sample::Reading>>>,
     timings: Option<Rc<RefCell<Vec<Duration>>>>,
 }
 
 impl Dashboard {
-    fn sample(&mut self) -> bool {
+    fn apply(&mut self, reading: Option<sample::Reading>) {
         let now = clock(self.offset);
-        match sample::read() {
-            Ok(reading) => {
+        match reading {
+            Some(reading) => {
                 self.model.unavailable = false;
                 self.model.push(reading, &now);
             }
-            Err(_) => self.model.unavailable = true,
+            None => self.model.unavailable = true,
         }
         self.shown = now;
-        self.last = Instant::now();
-        true
+    }
+
+    fn sample(&mut self) {
+        self.apply(sample::read().ok());
     }
 
     fn draw(&self, mut cx: RenderCx<'_>, area: Rect) {
@@ -91,20 +97,22 @@ impl App for Dashboard {
     }
 
     fn poll(&mut self) -> bool {
-        if self.last.elapsed() >= SAMPLE_EVERY {
-            self.sample()
-        } else if self.model.moving() {
-            let elapsed = self.last.elapsed().as_millis();
-            self.model
-                .tween_to(u64::try_from(elapsed * 1000 / TWEEN.as_millis()).unwrap_or(1000));
-            true
-        } else {
-            false
+        if self.fresh {
+            self.fresh = false;
+            self.started = Instant::now();
         }
+        self.model.set_time(self.started.elapsed());
+        let mut changed = false;
+        while let Some(reading) = self.readings.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.apply(reading);
+            changed = true;
+        }
+        changed || !self.model.reduced
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
         self.draw(RenderCx::new(grid, clusters, &self.theme), area);
+        reveal::finish(grid, area, &self.model);
     }
 
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
@@ -116,6 +124,7 @@ impl App for Dashboard {
             .render_mode(mode)
             .chart_render_config(chart);
         self.draw(cx, area);
+        reveal::finish(grid, area, &self.model);
     }
 }
 
@@ -173,16 +182,30 @@ fn main() -> io::Result<()> {
         ),
         offset,
         shown: clock(offset),
-        last: Instant::now(),
+        started: Instant::now(),
+        fresh: true,
+        readings: None,
         timings: timings.clone(),
     };
+    app.model.reduced = snapshot || MotionPolicy::from_env().is_reduced();
     app.sample();
     let (width, height) = terminal_size().unwrap_or(DEFAULT_SIZE);
     if snapshot {
+        app.model.set_time(Duration::from_secs(10));
         app.sample();
         let (grid, clusters) = render_once(&mut app, width, height);
         writeln!(io::stdout().lock(), "{}", grid.display_text(&clusters))?;
     } else {
+        let (sender, receiver) = channel();
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(SAMPLE_EVERY);
+                if sender.send(sample::read().ok()).is_err() {
+                    break;
+                }
+            }
+        });
+        app.readings = Some(receiver);
         run(
             app,
             RunOptions::new(width, height)

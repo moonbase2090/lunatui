@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 use std::collections::{HashMap, VecDeque};
+use std::time::Duration;
+
+use lunatui_runtime::{Ease, Transition};
 
 use crate::sample::{AppUse, Reading};
 
@@ -83,7 +86,10 @@ impl Row {
     }
 }
 
-const TWEEN_DONE: u64 = 1000;
+pub(crate) const GLIDE: Duration = Duration::from_millis(480);
+const OPENING: Duration = Duration::from_millis(1100);
+pub(crate) const SAMPLE_EVERY: Duration = Duration::from_millis(500);
+const USED: &str = "\u{0}used";
 
 pub(crate) const TOP_APPS: usize = 10;
 
@@ -100,8 +106,11 @@ pub(crate) struct Model {
     pub(crate) load: Option<Load>,
     pub(crate) unavailable: bool,
     pub(crate) ticks: u32,
-    before: HashMap<String, u64>,
-    progress: u64,
+    pub(crate) now: Duration,
+    pub(crate) reduced: bool,
+    sampled: Duration,
+    glide: HashMap<String, Transition>,
+    warn: Option<Transition>,
     known: HashMap<String, u64>,
     last_event: HashMap<String, u32>,
 }
@@ -110,7 +119,6 @@ impl Model {
     pub(crate) fn new(machine: String) -> Self {
         Self {
             machine,
-            progress: TWEEN_DONE,
             ..Self::default()
         }
     }
@@ -164,38 +172,91 @@ impl Model {
             self.total.pop_front();
         }
         self.selected = self.selected.min(rows.len().saturating_sub(1));
-        self.before = self
-            .rows
-            .iter()
-            .map(|row| (row.name().to_owned(), row.bytes()))
-            .collect();
-        self.progress = if self.before.is_empty() {
-            TWEEN_DONE
-        } else {
-            0
+        self.retarget(&rows, reading.used);
+        let warn = match load {
+            Load::Nominal => 0.0,
+            Load::High => 1.0,
+            Load::Crit => 2.0,
         };
+        let now = self.now;
+        let duration = if self.reduced { Duration::ZERO } else { GLIDE };
+        let moving = self.warn.get_or_insert(Transition::at_rest(warn));
+        if (moving.target() - warn).abs() > f32::EPSILON {
+            moving.retarget(now, warn, duration, Ease::OutCubic);
+        }
+        self.sampled = self.now;
         self.rows = rows;
         self.latest = Some(reading);
     }
 
-    pub(crate) fn moving(&self) -> bool {
-        self.progress < TWEEN_DONE
+    pub(crate) fn warning(&self) -> f32 {
+        self.warn.map_or(0.0, |warn| warn.value(self.now))
     }
 
-    pub(crate) fn tween_to(&mut self, thousandths: u64) {
-        self.progress = thousandths.min(TWEEN_DONE);
+    pub(crate) fn set_time(&mut self, now: Duration) {
+        self.now = now;
+    }
+
+    fn retarget(&mut self, rows: &[Row], used: u64) {
+        let first = self.rows.is_empty();
+        let duration = if self.reduced {
+            Duration::ZERO
+        } else if first {
+            OPENING
+        } else {
+            GLIDE
+        };
+        let aim = |model: &mut Self, key: &str, bytes: u64| {
+            let target = glide_units(bytes);
+            let at = model.now;
+            let glide = model
+                .glide
+                .entry(key.to_owned())
+                .or_insert_with(|| Transition::at_rest(0.0));
+            glide.retarget(at, target, duration, Ease::OutCubic);
+        };
+        for row in rows {
+            aim(self, row.name(), row.bytes());
+        }
+        aim(self, USED, used);
+        let kept: Vec<&str> = rows.iter().map(Row::name).collect();
+        self.glide
+            .retain(|name, _| name == USED || kept.contains(&name.as_str()));
     }
 
     pub(crate) fn shown(&self, row: &Row) -> u64 {
-        let to = row.bytes();
-        let Some(from) = self.before.get(row.name()).copied() else {
-            return to;
-        };
-        let p = self.progress.min(TWEEN_DONE);
-        let eased = p * p * (3 * TWEEN_DONE - 2 * p) / (TWEEN_DONE * TWEEN_DONE);
-        let (from, to, eased) = (i128::from(from), i128::from(to), i128::from(eased));
-        let at = from + (to - from) * eased / i128::from(TWEEN_DONE);
-        u64::try_from(at).unwrap_or(0)
+        self.glided(row.name()).unwrap_or_else(|| row.bytes())
+    }
+
+    pub(crate) fn shown_used(&self) -> u64 {
+        self.glided(USED)
+            .unwrap_or_else(|| self.latest.as_ref().map_or(0, |reading| reading.used))
+    }
+
+    fn glided(&self, key: &str) -> Option<u64> {
+        let value = self.glide.get(key)?.value(self.now).max(0.0);
+        Some(bytes_of(value))
+    }
+
+    pub(crate) fn sample_fraction(&self) -> f64 {
+        let since = self.now.saturating_sub(self.sampled).as_secs_f64();
+        (since / SAMPLE_EVERY.as_secs_f64()).clamp(0.0, 1.0)
+    }
+
+    pub(crate) fn order(&self) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..self.rows.len()).collect();
+        order.sort_by(|a, b| {
+            let (left, right) = (&self.rows[*a], &self.rows[*b]);
+            let rank = |row: &Row| match row {
+                Row::App(_) => 0,
+                Row::Other(_) => 1,
+                Row::System(_) => 2,
+            };
+            rank(left)
+                .cmp(&rank(right))
+                .then_with(|| self.shown(right).cmp(&self.shown(left)))
+        });
+        order
     }
 
     fn app_events(&mut self, reading: &Reading, clock: &str) {
@@ -280,8 +341,15 @@ impl Model {
     }
 
     pub(crate) fn select(&mut self, step: isize) {
-        let last = self.rows.len().saturating_sub(1);
-        self.selected = self.selected.saturating_add_signed(step).min(last);
+        let order = self.order();
+        let at = order
+            .iter()
+            .position(|row| *row == self.selected)
+            .unwrap_or(0);
+        let next = at
+            .saturating_add_signed(step)
+            .min(order.len().saturating_sub(1));
+        self.selected = order.get(next).copied().unwrap_or(0);
     }
 
     pub(crate) fn seconds_covered(&self, name: &str) -> f64 {
@@ -302,4 +370,21 @@ pub(crate) fn gigabytes(bytes: u64) -> f64 {
 
 fn gb_text(bytes: u64) -> String {
     format!("{:.1} GB", gigabytes(bytes))
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a glide value is a mebibyte count that fits an f32 mantissa closely enough to draw"
+)]
+fn glide_units(bytes: u64) -> f32 {
+    mib(bytes) as f32
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the value is clamped to zero or more and is a mebibyte count well inside u64"
+)]
+fn bytes_of(value: f32) -> u64 {
+    (f64::from(value.max(0.0)) * 1_048_576.0) as u64
 }

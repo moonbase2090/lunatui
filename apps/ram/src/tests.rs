@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use crate::model::{EventKind, Load, Model, Row};
+use std::time::Duration;
+
+use crate::model::{EventKind, GLIDE, Load, Model, Row};
 use crate::sample::{AppUse, Pages, Reading, app_name, parse_meminfo, parse_ps, parse_vm_stat};
 
 const VM_STAT: &str = "Mach Virtual Memory Statistics: (page size of 16384 bytes)
@@ -181,31 +183,52 @@ fn an_app_that_disappears_loses_its_history_and_selection_stays_in_range() {
 }
 
 #[test]
-fn a_new_sample_moves_the_bars_from_the_old_value_to_the_new_one() {
+fn a_new_sample_glides_the_bars_from_the_old_value_to_the_new_one() {
     let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
     model.push(
         reading(4 * GIB, vec![app("Safari", 1000 * MIB)]),
         "00:00:00",
     );
-    assert!(!model.moving(), "the first sample has nothing to move from");
+    assert_eq!(model.shown(&model.rows[0]), 1000 * MIB);
+    model.reduced = false;
+    model.set_time(Duration::from_secs(1));
     model.push(
         reading(4 * GIB, vec![app("Safari", 2000 * MIB)]),
         "00:00:01",
     );
-    assert!(model.moving());
-    let row = &model.rows[0];
-    assert_eq!(model.shown(row), 1000 * MIB);
-    model.tween_to(500);
-    assert_eq!(model.shown(&model.rows[0]), 1500 * MIB);
-    model.tween_to(100);
-    let early = model.shown(&model.rows[0]);
+    assert_eq!(model.shown(&model.rows[0]), 1000 * MIB);
+    model.set_time(Duration::from_millis(1000) + GLIDE / 2);
+    let middle = model.shown(&model.rows[0]);
     assert!(
-        early > 1000 * MIB && early < 1100 * MIB,
-        "eases in: {early}"
+        middle > 1500 * MIB && middle < 2000 * MIB,
+        "eases out: {middle}"
     );
-    model.tween_to(1000);
+    model.set_time(Duration::from_millis(1000) + GLIDE);
     assert_eq!(model.shown(&model.rows[0]), 2000 * MIB);
-    assert!(!model.moving());
+}
+
+#[test]
+fn rows_reorder_where_their_glides_cross_and_selection_follows_the_screen_order() {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    model.push(
+        reading(4 * GIB, vec![app("A", 2000 * MIB), app("B", 1000 * MIB)]),
+        "00:00:00",
+    );
+    let name = |model: &Model, at: usize| model.rows[model.order()[at]].name().to_owned();
+    assert_eq!((name(&model, 0), name(&model, 1)), ("A".into(), "B".into()));
+    model.reduced = false;
+    model.set_time(Duration::from_secs(1));
+    model.push(
+        reading(4 * GIB, vec![app("A", 1000 * MIB), app("B", 3000 * MIB)]),
+        "00:00:01",
+    );
+    assert_eq!(name(&model, 0), "A", "still ahead until the values cross");
+    model.set_time(Duration::from_secs(1) + GLIDE);
+    assert_eq!((name(&model, 0), name(&model, 1)), ("B".into(), "A".into()));
+    model.select(1);
+    assert_eq!(model.rows[model.selected].name(), "A");
 }
 
 #[test]

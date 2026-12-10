@@ -1255,6 +1255,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunatui-look"
+version = "0.1.49"
+dependencies = [
+ "lunatui-core",
+ "lunatui-theme",
+ "lunatui-widgets",
+]
+
+[[package]]
 name = "lunatui-prismattyc"
 version = "0.1.49"
 dependencies = [
@@ -1272,6 +1281,7 @@ version = "0.1.49"
 dependencies = [
  "lunatui-core",
  "lunatui-layout",
+ "lunatui-look",
  "lunatui-runtime",
  "lunatui-term",
  "lunatui-theme",
