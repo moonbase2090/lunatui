@@ -11,7 +11,7 @@ use rustix::io::Errno;
 use rustix::termios::OptionalActions;
 use rustix::termios::{Termios, isatty, tcgetattr, tcsetattr};
 
-use super::parse::{from_replies, has_device_attributes};
+use super::parse::{cursor_position_reply, from_replies, has_device_attributes};
 use super::{GraphicsProtocol, PROBE_BUDGET, ProbeEnv, ProbeReply, QUERIES};
 
 /// Writes [`QUERIES`] to `fd`, reads until it can select a pixel layer or reaches [`PROBE_BUDGET`], and enables mode 2027 when it is reset.
@@ -37,13 +37,12 @@ pub(crate) fn probe_vector(
     find_reply: impl Fn(&[u8]) -> Option<Range<usize>>,
 ) -> io::Result<(bool, Vec<u8>)> {
     nonblocking(fd, || {
-        write_all(fd, b"\x1b[c")?;
-        let barrier = collect(fd, has_device_attributes)?;
-        let ready = from_replies(&ProbeEnv::default(), &barrier);
-        let mut pending = ready.pending_input;
-        if !ready.saw_device_attributes {
+        write_all(fd, b"\x1b[6n")?;
+        let mut pending = collect(fd, |bytes| cursor_position_reply(bytes).is_some())?;
+        let Some(barrier) = cursor_position_reply(&pending) else {
             return Ok((false, pending));
-        }
+        };
+        pending.drain(barrier);
         write_all(fd, query)?;
         let mut bytes = collect(fd, |buf| find_reply(buf).is_some())?;
         let reply =
@@ -243,10 +242,10 @@ mod tests {
         terminal.set_read_timeout(Some(Duration::from_secs(1)))?;
         std::thread::scope(|scope| {
             let peer = scope.spawn(|| -> io::Result<()> {
-                let mut barrier = [0; 3];
+                let mut barrier = [0; 4];
                 terminal.read_exact(&mut barrier)?;
-                assert_eq!(&barrier, b"\x1b[c");
-                terminal.write_all(b"p\x1b[?62c")?;
+                assert_eq!(&barrier, b"\x1b[6n");
+                terminal.write_all(b"p\x1b[1;1R")?;
                 let mut query = [0; 2];
                 terminal.read_exact(&mut query)?;
                 assert_eq!(&query, b"Q!");
