@@ -31,6 +31,13 @@ See the [review policy](REVIEW_POLICY.md) for PR classification, proof and merge
 
 Migration guide: [docs/porting-from-ratatui.md](docs/porting-from-ratatui.md). CI and manual sign-off: [docs/ci.md](docs/ci.md). Examples: [examples/README.md](examples/README.md).
 
+## Disk inventory
+
+`disk` scans your home directory and ranks folders and files by allocated space.
+Press Enter to open a folder from the completed scan. [Install and controls](apps/disk/README.md)
+
+![Terminal recording of a disk scan and folder navigation](docs/media/disk-dashboard.webp)
+
 ## Widget gallery
 
 Still frames and short recordings of real widget output, in the dark theme. Native pixel demos use the real terminal recorder; cell demos use `scripts/record-showcase.sh`.

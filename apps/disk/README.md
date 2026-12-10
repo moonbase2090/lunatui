@@ -1,0 +1,19 @@
+# Disk inventory
+
+`disk` is an interactive inventory of allocated file space. It scans your home directory in the
+background and ranks its immediate folders and the largest files anywhere below it.
+
+```sh
+cargo install --path apps/disk --locked
+disk
+```
+
+Pass a directory to scan a different root. Use ↑ and ↓ to select a folder, Enter to open it,
+Esc or Backspace to return to its parent, and q to quit. Navigation uses the completed scan in memory.
+
+The scan counts allocated file blocks on macOS and Linux. It skips symlinks and counts a hard-linked
+file once. The scan status shows the number of unreadable entries when there are any.
+
+Use `disk --metrics` to print the scan duration and app render timing after quitting. The frame
+sample includes app-side preparation and widget drawing while scanning. Terminal encoding,
+transport, and presentation happen outside that measurement.

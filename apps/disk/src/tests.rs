@@ -1,0 +1,107 @@
+// Copyright (c) 2026 Moonbase 2090 LLC
+// SPDX-License-Identifier: MIT
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use lunatui::render_once;
+use lunatui_term::{Event, KeyCode, KeyEvent};
+
+use super::{App, Browser, DiskApp, Scanning, State, scan, view};
+
+fn write_fixture(root: &Path) -> io::Result<()> {
+    fs::create_dir_all(root.join("archive/old"))?;
+    fs::create_dir(root.join("notes"))?;
+    fs::write(root.join("archive/old/large.bin"), vec![0x49; 64 * 1024])?;
+    fs::write(root.join("notes/readme.txt"), b"notes")?;
+    fs::write(root.join("top.txt"), b"small file")
+}
+
+#[test]
+fn ranks_allocated_space_and_regular_files_across_subfolders() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    write_fixture(fixture.path())?;
+    #[cfg(unix)]
+    {
+        fs::hard_link(
+            fixture.path().join("archive/old/large.bin"),
+            fixture.path().join("archive/old/large-alias.bin"),
+        )?;
+        std::os::unix::fs::symlink(fixture.path(), fixture.path().join("self"))?;
+    }
+
+    let inventory = scan::scan(fixture.path(), |_| true)?;
+    let root = &inventory.folders[0];
+    assert_eq!(root.counts.files, 3);
+    assert_eq!(root.counts.folders, 3);
+    assert_eq!(root.children.len(), 2);
+    assert_eq!(
+        inventory.folders[root.children[0]].path,
+        Path::new("archive")
+    );
+    assert_eq!(root.files.len(), 3);
+    assert!(root.files[0].path.starts_with("archive/old"));
+    assert!(root.files[0].bytes > root.files[1].bytes);
+    assert_eq!(
+        root.counts.bytes,
+        root.files.iter().map(|file| file.bytes).sum::<u64>()
+    );
+    Ok(())
+}
+
+#[test]
+fn enter_opens_the_selected_folder_and_backspace_returns_to_the_cached_parent() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    write_fixture(fixture.path())?;
+    let mut app = DiskApp {
+        root_label: "~".to_owned(),
+        theme: view::theme(),
+        state: State::Ready(Browser::new(scan::scan(fixture.path(), |_| true)?)),
+        measurements: None,
+    };
+    fs::remove_dir_all(fixture.path().join("archive"))?;
+    app.update(&Event::Key(KeyEvent::press(KeyCode::Enter)));
+    let (grid, clusters) = render_once(&mut app, 110, 28);
+    assert!(grid.row_display(1, &clusters).contains("~/archive"));
+    let top_file = grid.row_display(6, &clusters);
+    assert!(top_file.contains("large.bin"));
+    assert!(top_file.contains("old"));
+
+    app.update(&Event::Key(KeyEvent::press(KeyCode::Backspace)));
+    let (grid, clusters) = render_once(&mut app, 110, 28);
+    assert_eq!(grid.row_display(1, &clusters).trim(), "~");
+    let top_file = grid.row_display(6, &clusters);
+    assert!(top_file.contains("large.bin"));
+    assert!(top_file.contains(Path::new("archive").join("old").to_string_lossy().as_ref()));
+    assert_eq!(view::safe_label("this\nfile"), "this�file");
+    Ok(())
+}
+
+#[test]
+fn an_unreadable_root_reports_an_error() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    let missing = fixture.path().join("missing");
+    assert_eq!(
+        scan::scan(&missing, |_| true)
+            .err()
+            .map(|error| error.kind()),
+        Some(io::ErrorKind::NotFound)
+    );
+    Ok(())
+}
+
+#[test]
+fn the_first_frame_shows_the_scan_even_for_an_empty_folder() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    let mut app = DiskApp {
+        root_label: "~".to_owned(),
+        theme: view::theme(),
+        state: State::Scanning(Scanning::new(fixture.path().to_owned())),
+        measurements: None,
+    };
+    let (grid, clusters) = render_once(&mut app, 110, 28);
+    assert!(grid.row_display(24, &clusters).contains("Scanning ~"));
+    assert!(app.needs_animation_frames());
+    Ok(())
+}
