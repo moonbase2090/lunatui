@@ -3,6 +3,8 @@
 
 #[cfg(feature = "image")]
 use core::fmt;
+#[cfg(feature = "image")]
+use core::num::NonZeroU32;
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 
 use lunatui_core::UnderlineStyle;
@@ -12,7 +14,7 @@ use crate::overlay::blend_rgb;
 use lunatui_theme::{Theme, Token};
 
 #[cfg(feature = "image")]
-use lunatui_image::{ImageRequest, ImageSink};
+use lunatui_image::{ImageRequest, ImageSink, PixelSize, VectorPackets};
 
 #[cfg(feature = "color-profiles")]
 use lunatui_theme::{PreparedPalette, Profile};
@@ -202,6 +204,35 @@ impl<'a> RenderCx<'a> {
     pub fn image_sink(mut self, sink: &'a mut dyn ImageSink) -> Self {
         self.image_sink = Some(sink);
         self
+    }
+
+    /// Submits a vector chart through the current frame at the measured pixel size.
+    ///
+    /// The encoder runs only when the presenter needs a replacement. A false result leaves
+    /// drawing to the widget's existing renderer.
+    #[cfg(feature = "image")]
+    pub fn draw_vector(
+        &mut self,
+        area: Rect,
+        requested: Option<ChartRenderMode>,
+        mut encode: impl FnMut(PixelSize, NonZeroU32) -> Option<VectorPackets>,
+    ) -> bool {
+        if self
+            .charts
+            .resolve(requested, [ChartRenderMode::LumenVector])
+            .effective()
+            != Some(ChartRenderMode::LumenVector)
+            || !self.pixel_area_in_grid(area)
+        {
+            return false;
+        }
+        let Some(sink) = self.image_sink.as_deref_mut() else {
+            return false;
+        };
+        let Some(size) = sink.vector_target(area) else {
+            return false;
+        };
+        sink.submit_vector(area, &mut |id| encode(size, id))
     }
 
     /// Measures text for [`PixelCx::measure`](crate::PixelCx::measure) and
@@ -442,14 +473,7 @@ impl<'a> RenderCx<'a> {
         None
     }
 
-    #[cfg(any(
-        feature = "pixel-cx",
-        feature = "pixel-pie-chart",
-        feature = "pixel-barchart",
-        feature = "pixel-sparkline",
-        feature = "pixel-gauge",
-        feature = "pixel-progress"
-    ))]
+    #[cfg(feature = "image")]
     pub(crate) fn pixel_area_in_grid(&self, area: Rect) -> bool {
         u32::from(area.x) + u32::from(area.width) <= u32::from(self.grid.width())
             && u32::from(area.y) + u32::from(area.height) <= u32::from(self.grid.height())

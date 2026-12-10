@@ -20,6 +20,7 @@ struct Drawing {
     id: NonZeroU32,
     last_put: Instant,
     seen: bool,
+    put: Vec<u8>,
     delete: Vec<u8>,
 }
 
@@ -92,18 +93,22 @@ impl VectorLayer {
         if put.is_empty() || delete.is_empty() {
             return false;
         }
+        if existing.as_ref().is_some_and(|drawing| drawing.put == put) {
+            return keep(existing);
+        }
         let bytes = self.recent_bytes.saturating_add(put.len());
         if bytes > MAX_BYTES_PER_SECOND {
             return keep(existing);
         }
         self.recent_bytes = bytes;
         self.puts.push_back((self.now, put.len()));
-        self.pending.extend(put);
+        self.pending.extend_from_slice(&put);
         let drawing = Drawing {
             area,
             id,
             last_put: self.now,
             seen: true,
+            put,
             delete,
         };
         if let Some(existing) = existing {
@@ -179,6 +184,11 @@ mod tests {
         assert_eq!(out, [b'+', 1, 20]);
 
         out.clear();
+        layer.begin(time + Duration::from_millis(30));
+        assert!(layer.submit(area, &mut |id| encode(id, 20)));
+        layer.finish(&mut out);
+        assert!(out.is_empty());
+
         layer.begin(time + Duration::from_millis(34));
         layer.finish(&mut out);
         assert_eq!(out, [b'-', 1]);
