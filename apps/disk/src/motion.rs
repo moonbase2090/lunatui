@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use lunatui_motion::{Ease, FrameClock, Keyed, MotionPolicy, Stagger, Timing, Value};
 
-use crate::scan::{Counts, FolderRow};
+use crate::scan::{Counts, FolderRow, mib};
 
 pub(super) struct Motion {
     policy: MotionPolicy,
@@ -16,7 +16,7 @@ pub(super) struct Motion {
     was_animating: bool,
     reveal: Stagger,
     timing: Timing,
-    navigation: Value,
+    navigation: Option<Duration>,
     counters: [Value; 3],
     target: Counts,
     ranks: Keyed<usize>,
@@ -39,7 +39,7 @@ impl Motion {
             )
             .with_policy(policy),
             timing,
-            navigation: Value::new(1.0),
+            navigation: None,
             counters: [Value::new(0.0); 3],
             target: Counts::default(),
             ranks: Keyed::new(timing),
@@ -60,13 +60,12 @@ impl Motion {
     }
 
     pub(super) fn navigate(&mut self) {
-        self.navigation.snap(0.0);
-        self.navigation.set(1.0, self.elapsed, self.timing);
+        self.navigation = Some(self.elapsed);
     }
 
     pub(super) fn active(&self) -> bool {
         !self.reveal.is_done(4, self.elapsed)
-            || self.navigation.is_moving(self.elapsed)
+            || self.folder() < 1.0
             || self
                 .counters
                 .iter()
@@ -75,44 +74,36 @@ impl Motion {
             || self.shares.is_moving(self.elapsed)
     }
 
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "animated display values are approximate until the exact count settles"
-    )]
     pub(super) fn retarget_counts(&mut self, counts: Counts) {
         self.target = counts;
+        let number = |value| mib(value) * 1_048_576.0;
         for (value, target) in self.counters.iter_mut().zip([
-            counts.bytes as f64,
-            counts.files as f64,
-            counts.folders as f64,
+            number(counts.bytes),
+            number(u64::try_from(counts.files).unwrap_or(u64::MAX)),
+            number(u64::try_from(counts.folders).unwrap_or(u64::MAX)),
         ]) {
             value.set(target, self.elapsed, self.timing);
         }
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "values are clamped and the exact integer wins at rest"
-    )]
     pub(super) fn counts(&self) -> Counts {
         let [bytes, files, folders] = &self.counters;
+        let integer = |value: &Value, target| {
+            if value.is_moving(self.elapsed) {
+                Duration::try_from_secs_f64(value.get(self.elapsed).max(0.0))
+                    .map_or(u64::MAX, |value| value.as_secs())
+            } else {
+                target
+            }
+        };
+        let size = |value, target| {
+            usize::try_from(integer(value, u64::try_from(target).unwrap_or(u64::MAX)))
+                .unwrap_or(usize::MAX)
+        };
         Counts {
-            bytes: if bytes.is_moving(self.elapsed) {
-                bytes.get(self.elapsed).max(0.0) as u64
-            } else {
-                self.target.bytes
-            },
-            files: if files.is_moving(self.elapsed) {
-                files.get(self.elapsed).max(0.0) as usize
-            } else {
-                self.target.files
-            },
-            folders: if folders.is_moving(self.elapsed) {
-                folders.get(self.elapsed).max(0.0) as usize
-            } else {
-                self.target.folders
-            },
+            bytes: integer(bytes, self.target.bytes),
+            files: size(files, self.target.files),
+            folders: size(folders, self.target.folders),
         }
     }
 
@@ -145,12 +136,10 @@ impl Motion {
         self.reveal.progress(index, self.elapsed)
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "opacity is clamped to the unit interval"
-    )]
     pub(super) fn folder(&self) -> f32 {
-        self.navigation.get(self.elapsed).clamp(0.0, 1.0) as f32
+        self.navigation.map_or(1.0, |start| {
+            self.timing.progress(self.elapsed.saturating_sub(start))
+        })
     }
 
     pub(super) fn is_reduced(&self) -> bool {
