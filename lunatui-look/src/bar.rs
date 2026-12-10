@@ -4,7 +4,7 @@
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, unit};
+use crate::{Ramp, cast, unit};
 
 const EIGHTHS: [&str; 8] = ["▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"];
 
@@ -141,11 +141,6 @@ impl<'a> GradientBar<'a> {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "share is clamped to 0..1 and steps fits a u32"
-)]
 fn eighths(share: f64, steps: u32) -> u32 {
-    (share.clamp(0.0, 1.0) * f64::from(steps)).round() as u32
+    cast::count((share.clamp(0.0, 1.0) * f64::from(steps)).round())
 }

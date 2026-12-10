@@ -4,7 +4,7 @@
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, interpolate};
+use crate::{Ramp, cast, interpolate};
 
 const LEVELS: [&str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 
@@ -90,11 +90,6 @@ impl<'a> Spark<'a> {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "level is clamped to 0..1 before scaling to 0..7"
-)]
 fn level_index(level: f64) -> usize {
-    (level.clamp(0.0, 1.0) * 7.0).round() as usize
+    cast::index((level.clamp(0.0, 1.0) * 7.0).round())
 }

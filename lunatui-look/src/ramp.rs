@@ -3,6 +3,8 @@
 
 use lunatui_core::{Color, oklab};
 
+use crate::cast;
+
 /// A multi-stop colour ramp blended in `OKLab`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ramp {
@@ -57,11 +59,6 @@ impl Ramp {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "scaled is at least zero and below the stop count"
-)]
 fn whole_stop(scaled: f32) -> usize {
-    scaled.floor() as usize
+    cast::index(f64::from(scaled.floor()))
 }

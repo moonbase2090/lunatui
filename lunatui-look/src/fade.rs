@@ -3,7 +3,7 @@
 
 use lunatui_core::{Color, Grid, Rect, Style, oklab};
 
-use crate::rgb_of;
+use crate::{cast, rgb_of};
 
 /// `color` moved toward `to` by `t` (0 keeps `color`, 1 gives `to`), blended in `OKLab`. Colours
 /// that are not truecolour are returned unchanged.
@@ -66,11 +66,6 @@ pub fn wipe(grid: &mut Grid, area: Rect, to: Color, progress: f32) {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "the width is at most u16::MAX and shown is not negative"
-)]
 fn whole_cells(shown: f32, width: u16) -> u16 {
-    (shown.floor() as u32).min(u32::from(width)) as u16
+    u16::try_from(cast::index(f64::from(shown.floor())).min(usize::from(width))).unwrap_or(width)
 }
