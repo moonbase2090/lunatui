@@ -38,6 +38,25 @@ Press Enter to open a folder from the completed scan. [Install and controls](app
 
 ![Terminal recording of a disk scan and folder navigation](docs/media/disk-dashboard.webp)
 
+## Tokens dashboard
+
+`tokens` follows a session log on disk. The dashboard shows the context limit,
+cached and fresh input, response and reasoning tokens, usage by turn, and
+recent session events.
+
+```sh
+cargo install --path apps/tokens --locked
+tokens
+```
+
+To follow a particular JSONL file, pass its path to `tokens` or set
+`TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](apps/tokens/README.md).
+
+<img src="docs/media/tokens-dashboard.webp" alt="Live context-window dashboard with a stacked capacity bar, token breakdown table, step chart and session events" width="1028">
+
+The recording shows the terminal output as the dashboard reads real session
+events. Use `tokens --timing` to print median and p95 widget draw times on exit.
+
 ## Memory dashboard
 
 `ram` shows how much memory is in use and which apps hold it: a capacity bar split by app with high and critical markers, a table with share bars and braille trends, and a 20 second step chart of the total. [Install and controls](apps/ram/README.md)
