@@ -16,7 +16,12 @@ libm = { version = "=0.2.16" }
 lunatui-core = { version = "0.1.49", path = "../lunatui-core", default-features = false, features = ["blit", "render-color"] }
 
 [dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 proptest = "=1.9.0"
+
+[[bench]]
+name = "frame_budget"
+harness = false
 
 [lints]
 workspace = true
