@@ -5,7 +5,6 @@
 
 #[cfg(feature = "app")]
 mod agent;
-mod anim;
 #[cfg(feature = "app")]
 mod app;
 #[cfg(feature = "app")]
@@ -55,11 +54,6 @@ pub use agent::{
     ControlValue, Permission, PlanId, PlanStatus, Request, Selector, Snapshot, Source, Step,
     Subscription, Ticket,
 };
-pub use anim::{Clock, Ease, Spring, Tween};
-#[cfg(feature = "motion")]
-pub use anim::{
-    DampedSpring, EMPHASIS, FramePacer, MAX_DURATION, MICRO, MotionPolicy, STANDARD, Transition,
-};
 #[cfg(feature = "app")]
 pub use app::{App, ControlFlow, is_quit};
 #[cfg(feature = "app")]
@@ -82,6 +76,12 @@ pub use interact::{
 };
 #[cfg(feature = "app")]
 pub use layer::{Layer, LayerEvent, LayerId, LayerSlot, LayerStack, PressRoute};
+/// Frame clock, easing, retargetable values, staggers, gradients and wipes.
+pub use lunatui_motion as motion;
+pub use lunatui_motion::{
+    Clock, DampedSpring, EMPHASIS, Ease, FramePacer, MAX_DURATION, MICRO, MotionPolicy, STANDARD,
+    Spring, Transition, Tween,
+};
 pub use mode::{Capabilities, GraphiteCaps, ModePolicy, RenderMode};
 #[cfg(all(feature = "app", any(unix, windows)))]
 pub use options::RunOptions;

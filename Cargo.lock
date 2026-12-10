@@ -1255,6 +1255,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunatui-motion"
+version = "0.1.49"
+dependencies = [
+ "libm",
+ "lunatui-core",
+ "proptest",
+]
+
+[[package]]
 name = "lunatui-prismattyc"
 version = "0.1.49"
 dependencies = [
@@ -1297,6 +1306,7 @@ version = "0.1.49"
 dependencies = [
  "lunatui-core",
  "lunatui-image",
+ "lunatui-motion",
  "lunatui-prismattyc",
  "lunatui-term",
  "lunatui-test",

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use lunatui_core::{Attrs, Color, Grid, Rect, Style, oklab};
 
-use crate::anim::{Ease, MotionPolicy};
+use lunatui_motion::{Ease, MotionPolicy};
 
 /// Resolves the colors an effect needs into RGB.
 ///

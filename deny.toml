@@ -42,6 +42,7 @@ allow = [
     "lunatui-fonts",
     "lunatui-image",
     "lunatui-layout",
+    "lunatui-motion",
     "lunatui-prismattyc",
     "lunatui-ram",
     "lunatui-ratatui",

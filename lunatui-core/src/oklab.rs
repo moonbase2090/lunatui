@@ -107,6 +107,12 @@ fn round_unit_to_u8(unit: f64) -> u8 {
 }
 
 impl Oklab {
+    /// An `OKLab` color from lightness, green-red and blue-yellow coordinates.
+    #[must_use]
+    pub const fn new(lightness: f64, a: f64, b: f64) -> Self {
+        Self { lightness, a, b }
+    }
+
     /// Lightness, green-red and blue-yellow coordinates, in that order.
     #[must_use]
     pub const fn components(self) -> [f64; 3] {

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use std::time::Duration;
+use core::time::Duration;
 
 const SETTLED_EPSILON: f32 = 1e-4;
 
@@ -59,7 +59,7 @@ impl Spring {
         let y = self.value - self.target;
         let c1 = y;
         let c2 = self.velocity + w * y;
-        let exp = (-w * dt_s).exp();
+        let exp = libm::expf(-w * dt_s);
         let y_new = (c1 + c2 * dt_s) * exp;
         let v_new = (c2 - w * (c1 + c2 * dt_s)) * exp;
         self.value = self.target + y_new;
