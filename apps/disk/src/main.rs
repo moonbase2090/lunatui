@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use lunatui::{App, ControlFlow, RunOptions, is_quit, run};
 use lunatui_core::{ClusterTable, Grid, Rect};
 use lunatui_motion::MotionPolicy;
-use lunatui_runtime::RenderFrame;
+use lunatui_runtime::{RenderFrame, VectorProbe};
 use lunatui_term::{Event, KeyCode, terminal_size};
 use lunatui_theme::Theme;
 use lunatui_widgets::RenderCx;
@@ -252,6 +252,10 @@ impl DiskApp {
 }
 
 impl App for DiskApp {
+    fn vector_probe(&self) -> Option<VectorProbe> {
+        lunatui_look::vector_probe()
+    }
+
     fn update(&mut self, event: &Event) -> ControlFlow {
         if is_quit(event) {
             return ControlFlow::Break;
@@ -280,9 +284,11 @@ impl App for DiskApp {
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
         let started = self.prepare();
         let mode = frame.mode();
+        let charts = frame.chart_render_config();
         let (grid, clusters, images) = frame.parts();
         let mut context = RenderCx::new(grid, clusters, &self.theme)
             .render_mode(mode)
+            .chart_render_config(charts)
             .image_sink(images);
         let edges = self.paint(area, &mut context);
         view::reveal_edges(grid, edges);
