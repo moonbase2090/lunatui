@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 const HISTORY: usize = 180;
 const EVENTS: usize = 160;
+const TREND_SAMPLES: usize = 20;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub(crate) struct Usage {
@@ -85,10 +86,20 @@ struct Record<'a> {
     payload: Option<&'a serde_json::value::RawValue>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TurnUsage {
+    pub(crate) number: u32,
+    pub(crate) latest: u32,
+    pub(crate) start: u32,
+    pub(crate) samples: u32,
+}
+
 pub(crate) struct Session {
     pub(crate) sample: Option<Sample>,
     pub(crate) turn: u32,
-    pub(crate) history: VecDeque<(u32, u32)>,
+    pub(crate) history: VecDeque<TurnUsage>,
+    pub(crate) trend: VecDeque<[u32; 4]>,
+    pub(crate) compactions: u32,
     pub(crate) events: LogBuffer,
     compacting: bool,
 }
@@ -99,6 +110,8 @@ impl Default for Session {
             sample: None,
             turn: 0,
             history: VecDeque::with_capacity(HISTORY),
+            trend: VecDeque::with_capacity(TREND_SAMPLES),
+            compactions: 0,
             events: LogBuffer::new(EVENTS),
             compacting: false,
         }
@@ -142,6 +155,7 @@ impl Session {
             }
             EventKind::Compacted if !self.compacting => {
                 self.compacting = true;
+                self.compactions = self.compactions.saturating_add(1);
                 self.log(LogLevel::Warn, "Context compacted", timestamp);
                 true
             }
@@ -157,23 +171,32 @@ impl Session {
             .or(previous.and_then(|previous| previous.model_context_window));
         self.sample = Some(sample);
         let used = sample.last_token_usage.total;
-        let point = (self.turn.max(1), used);
-        let new_turn = self.history.back().is_none_or(|last| last.0 != point.0);
-        if new_turn {
-            if self.history.len() == HISTORY {
-                self.history.pop_front();
-            }
-            self.history.push_back(point);
-        } else if let Some(last) = self.history.back_mut() {
-            *last = point;
-        }
+        let number = self.turn.max(1);
+        let new_turn = self.history.back().is_none_or(|last| last.number != number);
         let compacted = std::mem::take(&mut self.compacting);
         if previous == Some(sample) && !new_turn && !compacted {
             return false;
         }
-        let delta = previous.map_or(0, |previous| {
-            i64::from(used) - i64::from(previous.last_token_usage.total)
-        });
+        let previous_used = previous.map_or(used, |previous| previous.last_token_usage.total);
+        if new_turn {
+            if self.history.len() == HISTORY {
+                self.history.pop_front();
+            }
+            self.history.push_back(TurnUsage {
+                number,
+                latest: used,
+                start: previous_used,
+                samples: 1,
+            });
+        } else if let Some(last) = self.history.back_mut() {
+            last.latest = used;
+            last.samples = last.samples.saturating_add(1);
+        }
+        if self.trend.len() == TREND_SAMPLES {
+            self.trend.pop_front();
+        }
+        self.trend.push_back(sample.last_token_usage.categories());
+        let delta = i64::from(used) - i64::from(previous_used);
         let message = if previous.is_some() {
             format!("{} in window ({delta:+})", Count(used))
         } else {
@@ -329,7 +352,25 @@ mod tests {
         assert!(model.ingest(COMPACTED.as_bytes()));
         assert!(model.ingest(TURN.as_bytes()));
         assert!(model.ingest(AFTER_COMPACTION.as_bytes()));
-        assert_eq!(model.history, [(1, 672), (2, 301)]);
+        assert_eq!(
+            model.history,
+            [
+                TurnUsage {
+                    number: 1,
+                    latest: 672,
+                    start: 672,
+                    samples: 1
+                },
+                TurnUsage {
+                    number: 2,
+                    latest: 301,
+                    start: 672,
+                    samples: 1
+                },
+            ]
+        );
+        assert_eq!(model.trend, [[510, 130, 28, 4], [292, 8, 1, 0]]);
+        assert_eq!(model.compactions, 1);
         assert_eq!(
             model.sample.and_then(|sample| sample.model_context_window),
             Some(1000)
@@ -367,19 +408,21 @@ mod tests {
         assert!(!follow.read(&mut model)?);
         writeln!(log, "{tail}")?;
         assert!(follow.read(&mut model)?);
-        assert_eq!(model.history, [(1, 672)]);
+        assert_eq!(model.history.front().map(|turn| turn.latest), Some(672));
         drop(log);
 
         let replacement = directory.path().join("next.jsonl");
         fs::write(&replacement, format!("{TURN}\n{AFTER_COMPACTION}\n"))?;
         fs::rename(replacement, path)?;
         assert!(follow.read(&mut model)?);
-        assert_eq!(model.history, [(1, 301)]);
+        assert_eq!(model.history.front().map(|turn| turn.latest), Some(301));
+        assert_eq!(model.history.len(), 1);
+        assert_eq!(model.trend, [[292, 8, 1, 0]]);
         assert_eq!(model.events.len(), 2);
         assert!(!follow.read(&mut model)?);
 
         let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
-        for (width, height) in [(128, 36), (72, 24)] {
+        for (width, height) in [(130, 38), (100, 22), (72, 24)] {
             let mut grid = lunatui_core::Grid::new(width, height);
             let mut clusters = lunatui_core::ClusterTable::new();
             crate::screen::draw(
@@ -392,14 +435,26 @@ mod tests {
             for expected in [
                 "301",
                 "292",
-                "Where tokens go",
-                "Context per turn",
-                "Session events",
+                "WHERE TOKENS GO",
+                "CONTEXT PER TURN",
+                "SESSION EVENTS",
             ] {
                 assert!(
                     text.contains(expected),
                     "missing {expected:?} at {width}×{height}"
                 );
+            }
+            assert!(
+                text.lines().any(|line| {
+                    line.contains("Cached input")
+                        && line
+                            .chars()
+                            .any(|ch| ('\u{2801}'..='\u{28ff}').contains(&ch))
+                }),
+                "cached input trend missing at {width}×{height}"
+            );
+            if width >= 94 {
+                assert!(text.contains("RECENT TURNS"));
             }
         }
         Ok(())

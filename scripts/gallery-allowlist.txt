@@ -12,6 +12,7 @@ scope apps/tokens/src/screen.rs # the tokens recording shows live output from pu
 helper draw_capacity # renders context capacity with Table and StackedBar
 helper draw_breakdown # renders token categories with Table and LineGauge
 helper draw_growth # renders measured context usage with Chart
+helper draw_turns # renders measured turns with Table
 scope examples/menu_showcase.rs # the editor scene is composed entirely from public widgets
 helper new # resolves semantic colors for the editor scene without writing cells
 helper panel # lays out and renders a Block

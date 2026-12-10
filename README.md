@@ -41,9 +41,9 @@ after the scan. [Install and controls](apps/disk/README.md)
 
 ## Tokens dashboard
 
-`tokens` follows a session log on disk. The dashboard shows the context limit,
-cached and fresh input, response and reasoning tokens, usage by turn, and
-recent session events.
+`tokens` follows a session log on disk. It shows window capacity, live trends
+for cached and fresh input, response and reasoning tokens, and recent turns
+and session events.
 
 ```sh
 cargo install --path apps/tokens --locked
@@ -53,10 +53,11 @@ tokens
 To follow a particular JSONL file, pass its path to `tokens` or set
 `TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](apps/tokens/README.md).
 
-<img src="docs/media/tokens-dashboard.webp" alt="Live context-window dashboard with a stacked capacity bar, token breakdown table, step chart and session events" width="1028">
+<img src="docs/media/tokens-dashboard.gif" alt="Live context usage rises and drops at compaction alongside token category trends, a recent-turn table and session events" width="1028">
 
-The recording shows the terminal output as the dashboard reads real session
-events. Use `tokens --timing` to print median and p95 widget draw times on exit.
+The recording shows 130×38 terminal output as the dashboard follows real
+session events through compaction. Use `tokens --timing` to print median and
+p95 widget draw times on exit.
 
 ## Memory dashboard
 
