@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, fade_color, interpolate, unit};
+use crate::{Ramp, cast, fade_color, interpolate, unit};
 
 const EIGHTHS: [&str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 
@@ -112,20 +112,10 @@ impl<'a> Area<'a> {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "height is within 0..rows, which fits a u16"
-)]
 fn whole_rows(height: f64) -> u16 {
-    height.ceil() as u16
+    u16::try_from(cast::index(height.ceil())).unwrap_or(u16::MAX)
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "covered is within 0..1 before scaling to 0..7"
-)]
 fn eighth(covered: f64) -> usize {
-    ((covered * 8.0).ceil() as usize).clamp(1, 8) - 1
+    cast::index((covered * 8.0).ceil()).clamp(1, 8) - 1
 }
