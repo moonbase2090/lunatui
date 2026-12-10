@@ -168,6 +168,14 @@ impl Tour {
         grid.slot_time(grid.slot_at(start.elapsed()))
     }
 
+    fn flow(&self, now: Duration, rate: f32) -> f32 {
+        if self.policy.is_reduced() {
+            0.0
+        } else {
+            now.as_secs_f32() * rate
+        }
+    }
+
     fn update(&mut self, now: Duration) {
         loop {
             let at =
@@ -285,7 +293,7 @@ impl Tour {
         elapsed: Duration,
     ) {
         let palette = Palette::new(INK, NIGHT);
-        let phase = now.as_secs_f32() * 0.18;
+        let phase = self.flow(now, 0.18);
         let header = Rect::new(area.x + 1, area.y, area.width.saturating_sub(2), 3);
         frame(grid, header, RIM, NIGHT, clusters);
         let title = Timing::new(ms(500), Ease::OutCubic)
@@ -546,8 +554,14 @@ impl Tour {
         let track_x = area.x + 16;
         let track = area.width.saturating_sub(20);
         let lap = 1.6_f32;
-        let t = (elapsed.as_secs_f32() / lap).fract();
-        let forward = whole(f64::from(elapsed.as_secs_f32() / lap) - 0.5).is_multiple_of(2);
+        let reduced = self.policy.is_reduced();
+        let t = if reduced {
+            1.0
+        } else {
+            (elapsed.as_secs_f32() / lap).fract()
+        };
+        let forward =
+            reduced || whole(f64::from(elapsed.as_secs_f32() / lap) - 0.5).is_multiple_of(2);
         for (index, (ease, name)) in RACE.iter().enumerate() {
             let y = area.y + 4 + small(index) * 2;
             if y + 1 >= area.height {
@@ -622,7 +636,7 @@ impl Tour {
             (&self.tide, "oklch"),
             (&self.ember, "oklab"),
         ];
-        let phase = now.as_secs_f32() * 0.25;
+        let phase = self.flow(now, 0.25);
         for (offset, (ramp, name)) in bands.iter().enumerate() {
             let y = band_y + small(offset);
             if y >= area.height {
@@ -815,8 +829,15 @@ impl App for Tour {
         self.draw(grid, area, clusters);
     }
 
+    fn poll(&mut self) -> bool {
+        let before = (self.samples, self.stat_ticks, self.bar_ticks, self.scene_at);
+        let now = self.now();
+        self.update(now);
+        before != (self.samples, self.stat_ticks, self.bar_ticks, self.scene_at)
+    }
+
     fn needs_animation_frames(&self) -> bool {
-        true
+        !self.policy.is_reduced()
     }
 }
 
@@ -838,6 +859,8 @@ fn main() -> io::Result<()> {
     }
     run(
         Tour::new(policy, None),
-        RunOptions::new(width, height).pixels(false),
+        RunOptions::new(width, height)
+            .pixels(false)
+            .poll_interval(SAMPLE_EVERY),
     )
 }
