@@ -59,6 +59,7 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `MarkdownView` | [markdown-view.md](markdown-view.md) | `lunatui-widgets` | none | none |
 | `Gauge` | [gauge.md](gauge.md) | `lunatui-widgets` | none | none |
 | `LineGauge` | [line-gauge.md](line-gauge.md) | `lunatui-widgets` | none | none |
+| `StackedBar` | [stacked-bar.md](stacked-bar.md) | `lunatui-widgets` | none | none |
 | `Sparkline` | [sparkline.md](sparkline.md) | `lunatui-widgets` | none | none |
 | `Heatmap` | [heatmap.md](heatmap.md) | `lunatui-widgets` | none | none |
 | `Timeline` | [timeline.md](timeline.md) | `lunatui-widgets` | none | none |
