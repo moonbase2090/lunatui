@@ -94,6 +94,23 @@ impl Series {
         self.prune(self.start.get(now));
     }
 
+    /// Replaces the newest sample without scrolling, for a point that keeps changing until
+    /// the next one starts (the current turn, the current minute). Pass a [`Value`]'s eased
+    /// reading to make that point glide. With no samples yet, this adds the first one.
+    pub fn set_latest(&mut self, value: f64) {
+        if let Some(last) = self.samples.back_mut() {
+            *last = value;
+        } else {
+            self.extend([value]);
+        }
+    }
+
+    /// The newest sample.
+    #[must_use]
+    pub fn latest(&self) -> Option<f64> {
+        self.samples.back().copied()
+    }
+
     /// The samples held, oldest first.
     pub fn samples(&self) -> impl Iterator<Item = f64> + '_ {
         self.samples.iter().copied()

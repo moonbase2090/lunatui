@@ -94,3 +94,34 @@ fn slow_present_drops_intermediate_animation_frames() {
     sched.after_present(Duration::ZERO, FRAME.saturating_mul(3));
     assert!(sched.dropped_frames() >= 2);
 }
+
+#[test]
+fn run_loop_frames_stay_on_the_60_fps_grid() {
+    // The run loop's scheduler starts idle; once animating, every deadline is a 60 fps grid
+    // slot, so frames rendered a little late do not push later frames back.
+    let mut sched = Scheduler::idle();
+    sched.resume_animation(Duration::ZERO);
+    let mut now = Duration::ZERO;
+    let mut renders = 0_u64;
+    while now < Duration::from_secs(10) {
+        match sched.poll(now, false) {
+            SchedulePoll::Render => {
+                renders += 1;
+                // Each frame wakes 2 ms late and takes 3 ms to present.
+                sched.after_present(now, Duration::from_millis(3));
+                now += Duration::from_millis(2);
+            }
+            SchedulePoll::SleepUntil(deadline) => {
+                let grid = lunatui_runtime::motion::FrameClock::fps60();
+                let on_grid = grid.slot_time(grid.slot_at(deadline));
+                assert_eq!(on_grid, deadline, "deadline {deadline:?} is off the grid");
+                now = deadline + Duration::from_millis(2);
+            }
+            SchedulePoll::WaitInput => unreachable!("animating"),
+        }
+    }
+    assert!(
+        (595..=601).contains(&renders),
+        "ten seconds at 60 fps is 600 frames, got {renders}"
+    );
+}

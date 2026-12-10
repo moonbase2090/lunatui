@@ -132,10 +132,11 @@ impl FrameClock {
         u64::try_from(slot).unwrap_or(u64::MAX)
     }
 
-    /// The start time of grid slot `index`.
+    /// The start time of grid slot `index`, rounded up to the next nanosecond so that
+    /// [`slot_at`](Self::slot_at) of a slot's start is that slot.
     #[must_use]
     pub fn slot_time(&self, index: u64) -> Duration {
-        let nanos = u128::from(index) * NANOS_PER_SECOND / u128::from(self.fps);
+        let nanos = (u128::from(index) * NANOS_PER_SECOND).div_ceil(u128::from(self.fps));
         let secs = u64::try_from(nanos / NANOS_PER_SECOND).unwrap_or(u64::MAX);
         let sub = u32::try_from(nanos % NANOS_PER_SECOND).unwrap_or(0);
         Duration::new(secs, sub)

@@ -17,7 +17,8 @@ fn ms(value: u64) -> Duration {
 #[test]
 fn frame_clock_slots_follow_real_time_without_drift() {
     let mut clock = FrameClock::fps60();
-    // Ten thousand on-time frames at 60 fps: frame 10_000 starts at exactly 166.666... s.
+    // Ten thousand on-time frames at 60 fps: frame 10_000 starts at 166.666... s, rounded up
+    // to the nanosecond, with no error accumulated along the way.
     let mut last = clock.tick(Duration::ZERO);
     for index in 1..=10_000_u64 {
         let real = Duration::from_nanos(index * 1_000_000_000 / 60 + 1_000);
@@ -25,7 +26,21 @@ fn frame_clock_slots_follow_real_time_without_drift() {
         assert_eq!(last.index, index);
         assert_eq!(last.skipped, 0);
     }
-    assert_eq!(last.time, Duration::from_nanos(166_666_666_666));
+    assert_eq!(last.time, Duration::from_nanos(166_666_666_667));
+}
+
+#[test]
+fn slot_start_times_map_back_to_their_slot() {
+    for fps in [24, 30, 50, 60, 120, 144] {
+        let clock = FrameClock::new(fps);
+        for index in 0..10_000 {
+            assert_eq!(
+                clock.slot_at(clock.slot_time(index)),
+                index,
+                "{fps} fps slot {index}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -353,4 +368,23 @@ fn blend_series_stretches_and_mixes() {
     assert_eq!(out, [5.0, 12.5, 20.0]);
     blend_series(&[1.0, 2.0], &[3.0, 4.0], 1.0, &mut out);
     assert_eq!(out, [3.0, 4.0]);
+}
+
+#[test]
+fn set_latest_updates_the_newest_point_without_scrolling() {
+    use lunatui_motion::{Series, Smooth};
+    let mut series = Series::new(3, Timing::new(ms(300), Ease::Linear)).smooth(Smooth::Linear);
+    series.extend([1.0, 2.0, 3.0]);
+    series.set_latest(7.0);
+    assert!(!series.is_moving(ms(0)));
+    let mut points = Vec::new();
+    series.resample(ms(0), 3, &mut points);
+    assert_eq!(points, [1.0, 2.0, 7.0]);
+    assert_eq!(series.latest(), Some(7.0));
+    series.push(4.0, ms(0));
+    series.resample(ms(300), 3, &mut points);
+    assert_eq!(points, [2.0, 7.0, 4.0]);
+    let mut empty = Series::new(3, Timing::INSTANT);
+    empty.set_latest(5.0);
+    assert_eq!(empty.latest(), Some(5.0));
 }
