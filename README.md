@@ -38,6 +38,12 @@ Press Enter to open a folder from the completed scan. [Install and controls](app
 
 ![Terminal recording of a disk scan and folder navigation](docs/media/disk-dashboard.webp)
 
+## Memory dashboard
+
+`ram` shows how much memory is in use and which apps hold it: a capacity bar split by app with high and critical markers, a table with share bars and braille trends, and a 20 second step chart of the total. [Install and controls](apps/ram/README.md)
+
+![Terminal recording of the memory dashboard as a large allocation takes it from nominal to high and back](docs/media/ram-dashboard.webp)
+
 ## Widget gallery
 
 Still frames and short recordings of real widget output, in the dark theme. Native pixel demos use the real terminal recorder; cell demos use `scripts/record-showcase.sh`.
