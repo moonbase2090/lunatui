@@ -39,8 +39,13 @@ impl Scene {
             clock: FrameClock::fps60(),
             frame: 0,
             bars,
-            ramp: Ramp::new(&[[52, 211, 196], [86, 156, 255], [168, 110, 255], [255, 96, 178]])
-                .space(Space::Oklch),
+            ramp: Ramp::new(&[
+                [52, 211, 196],
+                [86, 156, 255],
+                [168, 110, 255],
+                [255, 96, 178],
+            ])
+            .space(Space::Oklch),
             grid: Grid::new(WIDTH, HEIGHT),
             clusters: ClusterTable::new(),
         }
@@ -75,14 +80,21 @@ impl Scene {
                     8 => '█',
                     partial => EIGHTHS[usize::try_from(partial).unwrap_or(0)],
                 };
-                let style = Style::new().fg(Color::Rgb(r, g, b)).bg(Color::Rgb(12, 14, 30));
-                self.grid.put_char(column, row, style, glyph, &mut self.clusters);
+                let style = Style::new()
+                    .fg(Color::Rgb(r, g, b))
+                    .bg(Color::Rgb(12, 14, 30));
+                self.grid
+                    .put_char(column, row, style, glyph, &mut self.clusters);
             }
         }
         let palette = Palette::new([214, 219, 240], [12, 14, 30]);
-        Effect::outline(BorderDraw::FromTop, Duration::from_millis(700), Ease::OutCubic)
-            .reversed()
-            .render(now, &mut self.grid, Rect::new(0, 0, WIDTH, 3), &palette);
+        Effect::outline(
+            BorderDraw::FromTop,
+            Duration::from_millis(700),
+            Ease::OutCubic,
+        )
+        .reversed()
+        .render(now, &mut self.grid, Rect::new(0, 0, WIDTH, 3), &palette);
     }
 }
 
