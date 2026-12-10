@@ -147,7 +147,7 @@ impl Motion {
     }
 
     pub(super) fn gradient_phase(&self) -> f32 {
-        self.color_elapsed.as_secs_f32() * 0.08
+        (self.color_elapsed.as_secs_f32() * 2.5).sin() * 0.07
     }
 }
 
