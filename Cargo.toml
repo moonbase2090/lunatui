@@ -25,6 +25,7 @@ members = [
     "benches",
     "xtask",
     "lunatui-web",
+    "apps/*",
 ]
 
 [workspace.package]

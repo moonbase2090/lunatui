@@ -148,18 +148,18 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `Accordion` | `Disclosure` (`Toggle`), one per header | `accordion.act(index, &action)`: opens or closes the section; a disabled section is refused |
 | `Tree` | `ListItem` (`Select`, `Activate`, and `Toggle` on a branch) per drawn row with `Tree::controls`; `Tree` (`Focus`, `Scroll`, `Toggle`) for the tree with `Tree::scroll_control` | `tree_state.act(&path, &action)`: `Activate` opens or closes a branch and selects a leaf, `Toggle` opens or closes a branch; `tree_state.act_tree(&action, height)`: `Scroll` moves the view, `Toggle` opens or closes every branch |
 | `SplitTree` | `Pane` (`Focus`, `Toggle`, `Close`) per pane shown and, with `split-keys`, `Splitter` (`Focus`, `Resize`) per divider, with `SplitTree::controls` | `tree.act_pane(pane, &action)`: `Toggle` zooms a pane or leaves zoom, `Close` removes it; `tree.act_divider(divider, &action, area)`: `Resize(cells)` moves the divider as the resize keys do |
-| `Table` | `ListItem` (`Select`, `Activate`) per visible row; `Button` (`Activate`) per header | `state.act(row, &action)` puts the cursor on a row; `state.act_header(&source, column, columns, &action)` sorts by the column or reverses it |
+| `Table` | `ListItem` (`Select`, `Activate`, `Toggle`) per drawn row and `ColumnHeader` (`Focus`, `Activate`, `SetValue`) per header, with `Table::controls(TableControls)`; `Table` (`Focus`, `Scroll`, `Toggle`) for the viewport | `state.act(row, &action)`: `Select` puts the cursor on a row and drops any range, `Toggle` extends the range to it; `state.act_header(&source, column, columns, &action)`: `Activate` sorts by the column or reverses it, `SetValue` sets its width in cells; `state.act_viewport(&action)`: `Scroll` moves the view, `Toggle` selects every row or drops the range |
 | `DatePicker` | `Calendar` (`SetValue`) | `picker.act(&mut cursor, &mut selected, &action)`: text as `YYYY-MM-DD`; a date outside the bounds, or a disabled picker, is refused |
 | `RadioGroup` | `RadioButton` (`Select`), one per option | `group.act(&mut selected, index, &action)`: the option's index from `option_areas`; a disabled option is refused |
 | `Select` | `ComboBox` (`SetValue`) | `select.act(&mut chosen, &action)`: the exact option label; `Activate` is the app's layer, so it is ignored |
 | `TagInput` | `TagInput` (`SetValue`, `Activate`) | `TagState`: `SetValue` replaces the typed text, `Activate` commits it as a tag |
 | `Monthly` | `Calendar` (`SetValue`) | `Date`: text as `YYYY-MM-DD`; a day that does not exist is ignored |
 | Read-only text, such as `BigText` or a `Block` title | `Text` (none) | the control's `value` is the text an agent reads |
-| A gauge, such as `LineGauge` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
+| A gauge, such as `LineGauge` or `StackedBar` | `Meter` (none) | `ControlMetadata::range(ControlRange::new(min, max, now))` |
 | `Sparkline`, `Chart`, `BarChart`, `PieChart`, `PixelPieChart` | `Chart` (`SetChartRenderMode`) | the control's `value` is the data as `key: value` lines, and a sparkline's `range` is its scale with `now` the latest sample |
 | `Heatmap` | `Heatmap` (`SetValue`, `SetChartRenderMode`) | `map.act(&mut selected, &action)`: text as `row,column`, through `select` as `step` and `cell_at` are; a cell outside the matrix is ignored |
 | `LogView` | `Log` (`Scroll`) | `ScrollPosition` implements `Act`: `Action::Scroll(rows)` moves the view |
-| A scrollable `Table` | `Table` (`Scroll`) | the same `ScrollPosition` |
+| A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
 | A scrollable `Tree` | `Tree` (`Focus`, `Scroll`, `Toggle`) | the same `ScrollPosition`; the checked state says whether every branch is open |
 

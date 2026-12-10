@@ -184,6 +184,18 @@ impl ItemControls {
         cx.register_control(Some(id), area, self.z, || metadata.layer(self.layer));
     }
 
+    pub(crate) fn register_metadata(
+        &self,
+        cx: &mut RenderCx<'_>,
+        index: usize,
+        area: Rect,
+        metadata: ControlMetadata,
+    ) {
+        if let Some(id) = self.id(index) {
+            cx.register_control(Some(id), area, self.z, || metadata.layer(self.layer));
+        }
+    }
+
     pub(crate) fn register(&self, cx: &mut RenderCx<'_>, item: &Item<'_>, area: Rect) {
         self.register_at(cx, item.index, item, area);
     }

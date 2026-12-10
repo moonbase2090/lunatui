@@ -53,7 +53,10 @@ mod mermaid_showcase;
 mod pie_scene;
 mod progress_scene;
 mod spark_scene;
+mod stacked_scene;
+mod step_scene;
 mod timeline_showcase;
+mod trend_scene;
 use chart_scene::ChartBoard;
 #[path = "code_view_showcase.rs"]
 mod code_view_showcase;
@@ -327,6 +330,21 @@ const PREVIEWS: &[Preview] = &[
         name: "chart",
         native: chart_native,
         baseline: chart_baseline,
+    },
+    Preview {
+        name: "chart-step",
+        native: chart_step_native,
+        baseline: chart_step_baseline,
+    },
+    Preview {
+        name: "stacked-bar",
+        native: stacked_bar_native,
+        baseline: stacked_bar_baseline,
+    },
+    Preview {
+        name: "table-trend",
+        native: table_trend_native,
+        baseline: table_trend_baseline,
     },
     Preview {
         name: "barchart",
@@ -6664,6 +6682,54 @@ fn chart_baseline(buffer: &mut Buffer, area: RatRect, _theme: &Theme, tick: u32)
         (case.ratatui)(buffer, area, tick);
     }
 }
+
+fn chart_step_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    step_scene::draw(&mut cx, area, tick);
+}
+
+fn chart_step_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn stacked_bar_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    stacked_scene::draw(&mut cx, area, tick);
+}
+
+fn stacked_bar_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn table_trend_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    trend_scene::draw(&mut cx, area, tick);
+}
+
+fn table_trend_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
 
 fn canvas_native(
     grid: &mut Grid,
