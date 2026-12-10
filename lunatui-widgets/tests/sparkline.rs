@@ -7,7 +7,7 @@ use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
     BarSet, Baseline, Block, NINE_LEVELS, RenderCx, RenderDirection, Sparkline, SparklineBar,
-    THREE_LEVELS, Widget, WidgetState,
+    THREE_LEVELS, Widget, WidgetState, braille_trend,
 };
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect as RatRect;
@@ -378,4 +378,35 @@ fn zero_area_leaves_the_grid_blank() {
     let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme);
     spark.render(Rect::new(1, 1, 0, 1), &mut cx);
     assert_eq!(grid.row_display(1, &clusters), "    ");
+}
+
+#[test]
+fn a_trend_is_one_dot_per_sample_two_to_a_cell_at_four_heights() {
+    assert_eq!(braille_trend(&[0.0, 3.0, 0.0, 3.0], 2, None), "⡈⡈");
+    assert_eq!(braille_trend(&[0.0, 1.0, 2.0, 3.0], 2, None), "⡠⠊");
+    assert_eq!(braille_trend(&[3.0, 2.0, 1.0, 0.0], 2, None), "⠑⢄");
+}
+
+#[test]
+fn a_trend_keeps_the_newest_samples_and_pads_a_short_series_at_the_left() {
+    assert_eq!(
+        braille_trend(&[0.0, 3.0, 0.0, 3.0, 0.0, 3.0], 2, None),
+        "⡈⡈"
+    );
+    assert_eq!(braille_trend(&[0.0, 3.0], 3, None), "  ⡈");
+    assert_eq!(braille_trend(&[3.0, 0.0, 3.0], 2, None), "⠈⡈");
+    assert_eq!(braille_trend(&[1.0], 0, None), "");
+}
+
+#[test]
+fn a_flat_series_sits_one_step_up_and_bounds_fix_the_scale() {
+    assert_eq!(braille_trend(&[5.0, 5.0], 1, None), "⠤");
+    assert_eq!(braille_trend(&[1.0, 1.0], 1, Some((0.0, 3.0))), "⠤");
+    assert_eq!(braille_trend(&[9.0, -9.0], 1, Some((0.0, 3.0))), "⢁");
+}
+
+#[test]
+fn samples_that_are_not_finite_leave_their_dot_out() {
+    assert_eq!(braille_trend(&[f64::NAN, 3.0], 1, None), "⠠");
+    assert_eq!(braille_trend(&[f64::NAN, f64::INFINITY], 1, None), "⠀");
 }

@@ -183,6 +183,16 @@ A release pipelines screen with a boxed tab strip reordered by the pointer. Pres
 
 Screenshot: [docs/media/tabs-drag.png](docs/media/tabs-drag.png). Recorded with `scripts/record-showcase.sh` (`CASE=tabs-drag`, 120×36 at 2x scale, `FRAMES=240`, dark, lossless animated WebP, about 12 seconds).
 
+### Trend text for table cells
+
+`braille_trend(values, cells, bounds)` returns a one-line history as Braille text,
+two samples per cell, to put in a table cell beside the current value.
+
+<img src="docs/media/braille-trend.webp" alt="A service latency table whose last column draws each service's recent history as a one-line Braille trend that moves with the data in the dark theme" width="1028">
+
+Recorded from the real function with `WIDTH=60 HEIGHT=12 CASE=table-trend scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/braille-trend.png).
+
 ### Table sorting, selection and resizing
 
 A live service inventory whose latencies and error rates update while you work. The cursor walks the services, and slow or failing values are colored by a per-cell style closure. A click on the p95 header sorts slowest first and marks the column `▼`, keeping the cursor on its service. Shift+Down selects a range of four services, listed in the details pane. Dragging the Service divider widens that column while the others keep their widths.

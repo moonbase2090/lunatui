@@ -77,7 +77,12 @@ mod markdown_view;
 #[cfg(feature = "mermaid")]
 mod mermaid;
 mod named_control;
-#[cfg(any(feature = "line-gauge", feature = "progress", feature = "stacked-bar"))]
+#[cfg(any(
+    feature = "line-gauge",
+    feature = "progress",
+    feature = "sparkline",
+    feature = "stacked-bar"
+))]
 mod nearest_step;
 #[cfg(feature = "nested-menu")]
 mod nested_menu;
@@ -269,7 +274,7 @@ pub use slider::Slider;
 #[cfg(feature = "sparkline")]
 pub use sparkline::{
     BarSet, Baseline, NINE_LEVELS, RenderDirection, Sparkline, SparklineBar, SparklineValue,
-    THREE_LEVELS,
+    THREE_LEVELS, braille_trend,
 };
 pub use spinner::{Spinner, SpinnerPattern};
 pub use spinner_preset::SpinnerPreset;

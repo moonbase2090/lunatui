@@ -56,6 +56,7 @@ mod spark_scene;
 mod stacked_scene;
 mod step_scene;
 mod timeline_showcase;
+mod trend_scene;
 use chart_scene::ChartBoard;
 #[path = "code_view_showcase.rs"]
 mod code_view_showcase;
@@ -339,6 +340,11 @@ const PREVIEWS: &[Preview] = &[
         name: "stacked-bar",
         native: stacked_bar_native,
         baseline: stacked_bar_baseline,
+    },
+    Preview {
+        name: "table-trend",
+        native: table_trend_native,
+        baseline: table_trend_baseline,
     },
     Preview {
         name: "barchart",
@@ -6708,6 +6714,22 @@ fn stacked_bar_native(
 }
 
 fn stacked_bar_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn table_trend_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    trend_scene::draw(&mut cx, area, tick);
+}
+
+fn table_trend_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
 
 fn canvas_native(
     grid: &mut Grid,
