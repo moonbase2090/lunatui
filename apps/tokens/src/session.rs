@@ -500,6 +500,36 @@ mod tests {
     }
 
     #[test]
+    fn live_values_retarget_from_the_visible_frame_and_settle() {
+        use lunatui_runtime::MotionPolicy;
+        use std::time::Duration;
+
+        let mut session = Session::default();
+        session.ingest(USAGE.as_bytes());
+        let mut motion = crate::presentation::Presentation::new(&session, MotionPolicy::new(false));
+        assert_eq!(motion.frame(Duration::ZERO).values.used, 0.0);
+        assert_eq!(motion.frame(Duration::from_secs(1)).values.used, 672.0);
+        assert!(!motion.wants_frame());
+
+        session.ingest(AFTER_COMPACTION.as_bytes());
+        motion.retarget(&session, Duration::from_secs(1));
+        let during = Duration::from_millis(1_040);
+        let visible = motion.frame(during).values.used;
+        assert!((301.0..672.0).contains(&visible));
+        assert!(motion.wants_frame());
+
+        session.ingest(USAGE.as_bytes());
+        motion.retarget(&session, during);
+        assert_eq!(motion.frame(during).values.used, visible);
+        assert_eq!(motion.frame(Duration::from_secs(2)).values.used, 672.0);
+        assert!(!motion.wants_frame());
+
+        let mut reduced = crate::presentation::Presentation::new(&session, MotionPolicy::new(true));
+        assert_eq!(reduced.frame(Duration::ZERO).values.used, 672.0);
+        assert!(!reduced.wants_frame());
+    }
+
+    #[test]
     fn usage_shows_non_overlapping_categories_and_keeps_the_limit() {
         let mut model = Session::default();
         assert!(model.ingest(TURN.as_bytes()));
@@ -584,6 +614,11 @@ mod tests {
         assert!(!follow.read(&mut model)?);
 
         let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+        let frame = crate::presentation::Presentation::new(
+            &model,
+            lunatui_runtime::MotionPolicy::new(true),
+        )
+        .frame(std::time::Duration::ZERO);
         for (width, height) in [(130, 38), (100, 22), (72, 24)] {
             let mut grid = lunatui_core::Grid::new(width, height);
             let mut clusters = lunatui_core::ClusterTable::new();
@@ -591,6 +626,7 @@ mod tests {
                 &mut lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme),
                 lunatui_core::Rect::new(0, 0, width, height),
                 &model,
+                &frame,
                 false,
             );
             let text = grid.display_text(&clusters);

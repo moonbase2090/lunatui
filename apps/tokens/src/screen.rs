@@ -3,12 +3,16 @@
 
 use lunatui_core::{Attrs, Color, Rect, Style};
 use lunatui_layout::{Constraint, Layout};
+use lunatui_runtime::{EMPHASIS, Ease, Tween};
 use lunatui_widgets::{
     Alignment, Axis, Block, BorderType, Chart, Dataset, GraphType, LineGauge, LogView, Marker,
     Padding, Paragraph, RenderCx, StackedBar, Table, VecSource, Widget, braille_trend,
 };
 
-use crate::session::{Count, Session};
+use crate::{
+    presentation::Frame,
+    session::{Count, Session},
+};
 
 pub(crate) const BACKGROUND: Color = Color::Rgb(5, 15, 14);
 pub(crate) const INK: Color = Color::Rgb(213, 232, 226);
@@ -49,12 +53,14 @@ fn ramp(step: u16) -> Color {
     Color::Rgb(r, g, b)
 }
 
-fn pressure(used: u32, limit: u32) -> Color {
-    let percent = u64::from(used) * 100 / u64::from(limit);
-    match percent {
-        95.. => RED,
-        85..=94 => YELLOW,
-        _ => GREEN,
+fn pressure(used: f64, limit: u32) -> Color {
+    let percent = used * 100.0 / f64::from(limit);
+    if percent >= 95.0 {
+        RED
+    } else if percent >= 85.0 {
+        YELLOW
+    } else {
+        GREEN
     }
 }
 
@@ -68,12 +74,28 @@ fn signed(delta: i64) -> String {
     format!("{sign}{}", Count(amount))
 }
 
-fn panel(cx: &mut RenderCx<'_>, area: Rect, title: &str) -> Rect {
+fn panel(cx: &mut RenderCx<'_>, mut area: Rect, title: &str, progress: f32) -> Rect {
+    if progress <= 0.0 {
+        return Rect::new(area.x, area.y, 0, 0);
+    }
+    let phase = EMPHASIS.mul_f32(progress);
+    let slide = Tween::<Rect>::new(
+        Rect::new(0, 2, 0, 0),
+        Rect::new(0, 0, 0, 0),
+        EMPHASIS,
+        Ease::Linear,
+    )
+    .sample(phase)
+    .y
+    .min(area.height);
+    area.y += slide;
+    area.height -= slide;
+    let fade = |color| Tween::<Color>::new(BACKGROUND, color, EMPHASIS, Ease::Linear).sample(phase);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .title(format!(" {title} "))
-        .title_style(style(INK, BACKGROUND))
-        .border_style(style(EDGE, BACKGROUND))
+        .title_style(style(fade(INK), BACKGROUND))
+        .border_style(style(fade(EDGE), BACKGROUND))
         .style(style(INK, BACKGROUND))
         .padding(Padding {
             left: 1,
@@ -84,32 +106,33 @@ fn panel(cx: &mut RenderCx<'_>, area: Rect, title: &str) -> Rect {
     block.inner(area)
 }
 
-fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
-    let inside = panel(cx, area, "WINDOW CAPACITY");
+fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
+    let inside = panel(cx, area, "WINDOW CAPACITY", frame.reveal(0));
     let Some(sample) = session.sample else {
         Paragraph::new("Waiting for usage records")
             .style(style(MUTED, BACKGROUND))
             .render(inside, cx);
         return;
     };
-    let used = sample.last_token_usage.total;
+    let used = frame.values.used;
     let limit = sample.model_context_window;
     let remaining = limit.map_or_else(
         || "—".to_owned(),
-        |limit| Count(limit.saturating_sub(used)).to_string(),
+        |limit| rounded_count((f64::from(limit) - used).max(0.0)).to_string(),
     );
     let percent = limit.map_or_else(
         || "—".to_owned(),
-        |limit| format!("{:.1}%", 100.0 * f64::from(used) / f64::from(limit)),
+        |limit| format!("{:.1}%", 100.0 * used / f64::from(limit)),
     );
     let values = VecSource::from_rows(vec![vec![
-        Count(used).to_string(),
+        rounded_count(used).to_string(),
         limit.map_or_else(|| "—".to_owned(), |limit| Count(limit).to_string()),
         remaining,
         percent,
         Count(session.compactions).to_string(),
-        session
-            .burn_per_minute()
+        frame
+            .values
+            .burn
             .map_or_else(|| "—".to_owned(), |rate| rounded_count(rate).to_string()),
     ]]);
     let load = limit.map_or(INK, |limit| pressure(used, limit));
@@ -139,16 +162,26 @@ fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         );
 
     if let Some(limit) = limit.filter(|_| inside.height > 2) {
-        let segment = f64::from(used.min(limit)) / 41.0;
+        let segment = used.min(f64::from(limit)) / 41.0;
         let bar = (0..=40).fold(
             StackedBar::new(f64::from(limit)).empty_style(style(EDGE, TRACK)),
-            |bar, step| bar.part(segment, ramp(step)),
+            |bar, step| bar.part(segment, moving_ramp(step, frame.phase)),
         );
         bar.render(
             Rect::new(inside.x, inside.y + 2, inside.width, inside.height - 2),
             cx,
         );
     }
+}
+
+#[expect(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    reason = "the ramp is a bounded forty-step cell gradient"
+)]
+fn moving_ramp(step: u16, phase: f32) -> Color {
+    let position = (f32::from(step) + phase * 40.0).rem_euclid(80.0);
+    ramp(position.min(80.0 - position).round() as u16)
 }
 
 #[expect(
@@ -164,8 +197,8 @@ fn rounded_count(value: f64) -> Count<u64> {
     clippy::cast_precision_loss,
     reason = "bar segments use proportional screen widths"
 )]
-fn draw_models(cx: &mut RenderCx<'_>, area: Rect, models: &[(String, u64)]) {
-    let inside = panel(cx, area, "SESSION MIX BY MODEL");
+fn draw_models(cx: &mut RenderCx<'_>, area: Rect, models: &[(String, u64)], frame: &Frame) {
+    let inside = panel(cx, area, "SESSION MIX BY MODEL", frame.reveal(5));
     let total = models.iter().map(|(_, count)| *count as f64).sum();
     let bar = models.iter().zip([0, 10, 20, 30, 5, 15, 25, 35]).fold(
         StackedBar::new(total).empty_style(style(EDGE, TRACK)),
@@ -199,8 +232,8 @@ fn category_trend(session: &Session, index: usize) -> String {
     braille_trend(&values, TREND_CELLS, Some((low, high.max(low + 16.0))))
 }
 
-fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
-    let inside = panel(cx, area, "WHERE TOKENS GO");
+fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
+    let inside = panel(cx, area, "WHERE TOKENS GO", frame.reveal(1));
     let Some(sample) = session.sample else {
         return;
     };
@@ -212,7 +245,7 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         inside.width - gauge_width,
         inside.height,
     );
-    let categories = sample.last_token_usage.categories();
+    let categories = frame.values.categories;
     let colors = [ramp(0), ramp(10), ramp(20), ramp(30)];
     let previous = session
         .trend
@@ -220,7 +253,7 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         .rev()
         .nth(1)
         .copied()
-        .unwrap_or(categories);
+        .unwrap_or_else(|| sample.last_token_usage.categories());
     let mut columns = vec![
         Constraint::Length(2),
         Constraint::Fill(1),
@@ -239,15 +272,17 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
 
     let mut rows = VecSource::new();
     for (index, (label, used)) in LABELS.into_iter().zip(categories).enumerate() {
-        let mut row = vec!["▪".to_owned(), label.to_owned(), Count(used).to_string()];
+        let count = rounded_count(used);
+        let mut row = vec!["▪".to_owned(), label.to_owned(), count.to_string()];
         if show_share {
             row.push(sample.model_context_window.map_or_else(
                 || "—".to_owned(),
-                |limit| format!("{:.1}%", 100.0 * f64::from(used) / f64::from(limit)),
+                |limit| format!("{:.1}%", 100.0 * used / f64::from(limit)),
             ));
         }
         row.push(category_trend(session, index));
-        row.push(signed(i64::from(used) - i64::from(previous[index])));
+        let current = i64::try_from(count.0).unwrap_or(i64::MAX);
+        row.push(signed(current - i64::from(previous[index])));
         rows.push_row(row);
     }
     let trend_column = columns.len() - 2;
@@ -272,8 +307,7 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
 
     if let Some(limit) = sample.model_context_window.filter(|_| gauge_width != 0) {
         for (index, (used, color)) in (1..inside.height).zip(categories.into_iter().zip(colors)) {
-            let permille = u64::from(used) * 1000 / u64::from(limit);
-            let ratio = f32::from(u16::try_from(permille.min(1000)).unwrap_or(1000)) / 1000.0;
+            let ratio = gauge_ratio(used / f64::from(limit));
             LineGauge::new(ratio)
                 .pixels(false)
                 .filled_style(style(color, BACKGROUND))
@@ -291,8 +325,16 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
     }
 }
 
-fn draw_turns(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
-    let inside = panel(cx, area, "RECENT TURNS");
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the gauge takes a unit interval"
+)]
+fn gauge_ratio(ratio: f64) -> f32 {
+    ratio.clamp(0.0, 1.0) as f32
+}
+
+fn draw_turns(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
+    let inside = panel(cx, area, "RECENT TURNS", frame.reveal(3));
     let rows = session
         .history
         .iter()
@@ -346,8 +388,8 @@ fn scale_ceiling(peak: u32, limit: Option<u32>) -> u32 {
         .max(1)
 }
 
-fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
-    let inside = panel(cx, area, "CONTEXT PER TURN");
+fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
+    let inside = panel(cx, area, "CONTEXT PER TURN", frame.reveal(2));
     let shown = usize::from(inside.width.saturating_sub(8) / 2).max(2);
     let turns = session
         .history
@@ -357,6 +399,9 @@ fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
     let mut points: Vec<_> = turns
         .map(|turn| (f64::from(turn.number), f64::from(turn.latest)))
         .collect();
+    if let Some(last) = points.last_mut() {
+        last.1 = frame.values.used;
+    }
     let Some(&(first, _)) = points.first() else {
         return;
     };
@@ -365,7 +410,8 @@ fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
     let limit = session
         .sample
         .and_then(|sample| sample.model_context_window);
-    let ceiling = scale_ceiling(peak, limit);
+    let animated = u32::try_from(rounded_count(frame.values.used).0).unwrap_or(u32::MAX);
+    let ceiling = scale_ceiling(peak.max(animated), limit);
     let end = last + 1.0;
     if !single {
         points.push((end, latest));
@@ -389,7 +435,7 @@ fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
             .graph_type(if single {
                 GraphType::Scatter
             } else {
-                GraphType::Step
+                GraphType::Line
             }),
     );
     if let Some(cap) = cap.as_ref() {
@@ -426,7 +472,13 @@ fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         .render(inside, cx);
 }
 
-pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, session: &Session, unavailable: bool) {
+pub(crate) fn draw(
+    cx: &mut RenderCx<'_>,
+    area: Rect,
+    session: &Session,
+    frame: &Frame,
+    unavailable: bool,
+) {
     Block::new().style(style(INK, BACKGROUND)).render(area, cx);
     let capacity_height = if area.height >= 30 { 6 } else { 5 };
     let outer = Layout::vertical([
@@ -442,30 +494,31 @@ pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, session: &Session, unavail
     Paragraph::new(" TOKENS   /   SESSION CONTEXT")
         .style(bold(GREEN, BACKGROUND))
         .render(*header, cx);
-    draw_capacity(cx, *capacity_area, session);
+    draw_capacity(cx, *capacity_area, session, frame);
 
     if area.width >= 94 {
         let columns = Layout::horizontal([Constraint::Fill(5), Constraint::Fill(4)]).split(*body);
         if let [left, right] = columns.segments.as_slice() {
             let rows = Layout::vertical([Constraint::Length(7), Constraint::Fill(1)]).split(*left);
             if let [categories, turns] = rows.segments.as_slice() {
-                draw_breakdown(cx, *categories, session);
+                draw_breakdown(cx, *categories, session, frame);
                 let models: Vec<_> = session.model_totals().collect();
                 if models.len() > 1 && turns.height >= 12 {
                     let rows = Layout::vertical([Constraint::Fill(1), Constraint::Length(5)])
                         .split(*turns);
                     if let [turns, mix] = rows.segments.as_slice() {
-                        draw_turns(cx, *turns, session);
-                        draw_models(cx, *mix, &models);
+                        draw_turns(cx, *turns, session, frame);
+                        draw_models(cx, *mix, &models, frame);
                     }
                 } else {
-                    draw_turns(cx, *turns, session);
+                    draw_turns(cx, *turns, session, frame);
                 }
             }
             let rows = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
             if let [chart, events] = rows.segments.as_slice() {
-                draw_growth(cx, *chart, session);
-                LogView::new(&session.events).render(panel(cx, *events, "SESSION EVENTS"), cx);
+                draw_growth(cx, *chart, session, frame);
+                LogView::new(&session.events)
+                    .render(panel(cx, *events, "SESSION EVENTS", frame.reveal(4)), cx);
             }
         }
     } else {
@@ -476,9 +529,10 @@ pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, session: &Session, unavail
         ])
         .split(*body);
         if let [categories, chart, events] = rows.segments.as_slice() {
-            draw_breakdown(cx, *categories, session);
-            draw_growth(cx, *chart, session);
-            LogView::new(&session.events).render(panel(cx, *events, "SESSION EVENTS"), cx);
+            draw_breakdown(cx, *categories, session, frame);
+            draw_growth(cx, *chart, session, frame);
+            LogView::new(&session.events)
+                .render(panel(cx, *events, "SESSION EVENTS", frame.reveal(4)), cx);
         }
     }
     let status = if unavailable {

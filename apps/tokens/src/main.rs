@@ -16,9 +16,11 @@ use lunatui_term::{Event, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::RenderCx;
 
+mod presentation;
 mod screen;
 mod session;
 
+use presentation::{Frame, Presentation};
 use session::{Follow, Session};
 
 const DEFAULT_SIZE: (u16, u16) = (120, 36);
@@ -28,15 +30,17 @@ const TIMING_LIMIT: usize = 4096;
 struct Dashboard {
     source: Follow,
     session: Session,
+    presentation: Presentation,
+    epoch: Instant,
     theme: Theme,
     unavailable: bool,
     timings: Option<Rc<RefCell<Vec<Duration>>>>,
 }
 
 impl Dashboard {
-    fn draw(&self, mut cx: RenderCx<'_>, area: Rect) {
+    fn draw(&self, mut cx: RenderCx<'_>, area: Rect, frame: &Frame) {
         let start = self.timings.as_ref().map(|_| Instant::now());
-        screen::draw(&mut cx, area, &self.session, self.unavailable);
+        screen::draw(&mut cx, area, &self.session, frame, self.unavailable);
         if let Some((start, timings)) = start.zip(self.timings.as_ref()) {
             let mut timings = timings.borrow_mut();
             if timings.len() < TIMING_LIMIT {
@@ -59,14 +63,25 @@ impl App for Dashboard {
         let result = self.source.read(&mut self.session);
         let recovered_or_failed = self.unavailable != result.is_err();
         self.unavailable = result.is_err();
-        recovered_or_failed || result.unwrap_or(false)
+        let changed = result.unwrap_or(false);
+        if changed || recovered_or_failed {
+            self.presentation
+                .retarget(&self.session, self.epoch.elapsed());
+        }
+        recovered_or_failed || changed
+    }
+
+    fn needs_animation_frames(&self) -> bool {
+        self.presentation.wants_frame()
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.draw(RenderCx::new(grid, clusters, &self.theme), area);
+        let frame = self.presentation.frame(self.epoch.elapsed());
+        self.draw(RenderCx::new(grid, clusters, &self.theme), area, &frame);
     }
 
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
+        let presentation = self.presentation.frame(self.epoch.elapsed());
         let mode = frame.mode();
         let chart = frame.chart_render_config();
         let (grid, clusters, images) = frame.parts();
@@ -74,7 +89,7 @@ impl App for Dashboard {
             .image_sink(images)
             .render_mode(mode)
             .chart_render_config(chart);
-        self.draw(cx, area);
+        self.draw(cx, area, &presentation);
     }
 }
 
@@ -139,8 +154,15 @@ fn main() -> io::Result<()> {
     let mut session = Session::default();
     source.read(&mut session)?;
     let timings = timing.then(|| Rc::new(RefCell::new(Vec::new())));
+    let motion = if snapshot {
+        lunatui_runtime::MotionPolicy::new(true)
+    } else {
+        lunatui_runtime::MotionPolicy::from_env()
+    };
     let mut app = Dashboard {
         source,
+        presentation: Presentation::new(&session, motion),
+        epoch: Instant::now(),
         session,
         theme: Theme::with_overrides(
             Variant::Dark,
