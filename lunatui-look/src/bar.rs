@@ -114,7 +114,7 @@ impl<'a> GradientBar<'a> {
         let here = f64::from(u32::from(x) * 8 + 4) - f64::from(start);
         let t = from + (to - from) * unit(here / span);
         let _ = width;
-        self.ramp.cycle(t, self.phase)
+        crate::cycle(self.ramp, t, self.phase)
     }
 
     /// Draws the bar across every row of `area`.
