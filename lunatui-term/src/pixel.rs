@@ -1,13 +1,20 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
+use std::num::NonZeroU32;
+use std::time::Instant;
+
 use lunatui_core::Rect;
-use lunatui_image::{ImageGeometry, ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget};
+use lunatui_image::{
+    ImageGeometry, ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget, VectorPackets,
+};
 
 mod immediate;
+mod vector;
 
 use crate::caps::{Caps, CellPixels, GraphicsProtocol, Multiplexer};
 use crate::encode::write_cup;
+use vector::VectorLayer;
 
 const MAX_CHUNK_BYTES: usize = 3072;
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -16,7 +23,7 @@ const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PixelMode {
-    /// Draw with cells only; the pixel layer emits nothing.
+    /// Use the cell fallback for raster images.
     #[default]
     Cells,
     /// Send true pixels with the kitty graphics protocol.
@@ -149,10 +156,9 @@ struct ImmediateImage {
 /// payloads every frame and rely on cell repaints to erase old placements.
 ///
 /// Use [`finish_frame_parts`](Self::finish_frame_parts) to upload images before changing
-/// cells, then present cells and image placements together. In [`PixelMode::Cells`] every
-/// call is a no-op and the caller draws a cell fallback. After the first frames, nothing
-/// here allocates for a stable frame whose encoded images fit the 32 MiB cache.
-/// iTerm2 and Sixel retransmit their cached payloads every frame.
+/// cells, then present cells and graphics placements together. In [`PixelMode::Cells`] the
+/// caller draws the raster fallback. Vector drawings use the same synchronized frame when the
+/// terminal reports vector support.
 #[derive(Clone, Debug)]
 pub struct PixelLayer {
     mode: PixelMode,
@@ -166,6 +172,7 @@ pub struct PixelLayer {
     frame_pixels: u64,
     raster_slots: Vec<CachedRaster>,
     raster_cursor: usize,
+    vectors: Option<VectorLayer>,
     out: Vec<u8>,
     scratch: Vec<u8>,
 }
@@ -186,6 +193,7 @@ impl PixelLayer {
             frame_pixels: 0,
             raster_slots: Vec::new(),
             raster_cursor: 0,
+            vectors: None,
             out: Vec::new(),
             scratch: Vec::new(),
         }
@@ -197,6 +205,7 @@ impl PixelLayer {
         let mut layer = Self::new(PixelMode::from_caps(caps));
         layer.cell_pixels = caps.cell_pixels;
         layer.background = caps.background_rgb;
+        layer.vectors = caps.supports_lumen_vector().then(VectorLayer::new);
         layer
     }
 
@@ -231,6 +240,9 @@ impl PixelLayer {
         self.frame.clear();
         self.frame_pixels = 0;
         self.raster_cursor = 0;
+        if let Some(vectors) = &mut self.vectors {
+            vectors.begin(Instant::now());
+        }
     }
 
     /// Lists `image` for this frame at the cell rectangle `at` and depth `z` (negative draws
@@ -263,6 +275,9 @@ impl PixelLayer {
     /// Ends the frame and returns the bytes that bring the terminal up to date.
     pub fn finish_frame(&mut self) -> &[u8] {
         self.raster_slots.truncate(self.raster_cursor);
+        if let Some(vectors) = &mut self.vectors {
+            vectors.finish(&mut self.out);
+        }
         if self.mode != PixelMode::Kitty {
             self.immediate
                 .retain(|cached| self.frame.iter().any(|placed| placed.id == cached.image.id));
@@ -313,6 +328,9 @@ impl PixelLayer {
     /// Deletes every image, for exit or a size change, and returns the bytes to send.
     pub fn clear(&mut self) -> &[u8] {
         self.out.clear();
+        if let Some(vectors) = &mut self.vectors {
+            vectors.clear(&mut self.out);
+        }
         for old in &self.placed {
             if self.mode == PixelMode::Kitty {
                 write_delete(&mut self.out, old.wire_id);
@@ -510,6 +528,27 @@ impl PixelLayer {
 impl ImageSink for PixelLayer {
     fn supports_pixels(&self) -> bool {
         self.mode.is_pixels()
+    }
+
+    fn vector_target(&self, area: Rect) -> Option<PixelSize> {
+        self.vectors.as_ref()?;
+        let cell = self.cell_pixels?;
+        PixelSize::new(
+            u32::from(area.width) * u32::from(cell.width()),
+            u32::from(area.height) * u32::from(cell.height()),
+        )
+    }
+
+    fn submit_vector(
+        &mut self,
+        area: Rect,
+        encode: &mut dyn FnMut(NonZeroU32) -> Option<VectorPackets>,
+    ) -> bool {
+        self.vector_target(area).is_some()
+            && self
+                .vectors
+                .as_mut()
+                .is_some_and(|vectors| vectors.submit(area, encode))
     }
 
     fn pixel_target(&self, area: Rect) -> Option<PixelTarget> {

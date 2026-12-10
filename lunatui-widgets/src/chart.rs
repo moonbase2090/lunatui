@@ -12,6 +12,8 @@ use crate::{Block, BorderType, RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "pixel-chart")]
 mod pixel;
+#[cfg(feature = "pixel-chart")]
+mod pixel_geometry;
 
 fn clip_area_to_coordinates(area: Rect) -> Rect {
     Rect::new(

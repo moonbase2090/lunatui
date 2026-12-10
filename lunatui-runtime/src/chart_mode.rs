@@ -118,8 +118,8 @@ impl ChartCapabilities {
             graphics,
             kitty_placeholders,
             terminal_blocks,
+            lumen_vector: caps.supports_lumen_vector(),
             color: caps.color,
-            ..Self::default()
         }
     }
 

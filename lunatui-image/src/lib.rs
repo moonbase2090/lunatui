@@ -8,5 +8,5 @@ mod presentation;
 mod source;
 
 pub use geometry::{Fit, ImageGeometry, PixelPoint, PixelRect, PixelSize};
-pub use presentation::{ImageId, ImageRequest, ImageSink, PixelTarget};
+pub use presentation::{ImageId, ImageRequest, ImageSink, PixelTarget, VectorPackets};
 pub use source::{ImageError, ImageSource, MAX_RGBA8_BYTES};

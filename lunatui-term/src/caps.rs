@@ -178,6 +178,8 @@ pub struct Protocols {
     pub graphics: GraphicsProtocol,
     /// OSC 8 hyperlinks, from the terminal name.
     pub hyperlinks: Hyperlinks,
+    /// The terminal reported support for Lumen vector drawings on the full-screen grid.
+    pub lumen_vector: bool,
 }
 
 /// Columns for East Asian Width Ambiguous scalars when mode 2027 is off.
@@ -432,6 +434,14 @@ pub struct Caps {
 }
 
 impl Caps {
+    /// Whether the foreground app can send Lumen grid drawings directly.
+    #[must_use]
+    pub const fn supports_lumen_vector(&self) -> bool {
+        self.protocols.lumen_vector
+            && matches!(self.identity.multiplexer, Multiplexer::None)
+            && !self.identity.pmux
+    }
+
     /// Builds caps from the environment, with every queried mode still unreported.
     pub fn from_env(env: &ProbeEnv) -> Self {
         let mut caps = Self {
