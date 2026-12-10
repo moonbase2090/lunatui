@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::path::Path;
 use std::time::Duration;
 
-use lunatui_core::{Attrs, Color, Rect, Style};
+use lunatui_core::{Attrs, Color, Rect, Style, oklab::lerp_rgb};
 use lunatui_text::VecSource;
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
@@ -14,7 +14,7 @@ use lunatui_widgets::{
 };
 
 use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
-use crate::{DiskApp, State};
+use crate::{DiskApp, Motion, State};
 
 const COLOR_STEPS: u16 = 8;
 const METER_COLUMN: usize = 3;
@@ -50,6 +50,50 @@ fn look(cx: &RenderCx<'_>, token: Token) -> Style {
         .bg(cx.token(Token::Surface0))
 }
 
+#[derive(Clone, Copy)]
+struct Reveal {
+    phase: f32,
+    background: Color,
+}
+
+impl Reveal {
+    fn new(phase: f32, cx: &RenderCx<'_>) -> Self {
+        Self {
+            phase,
+            background: cx.token(Token::Surface0),
+        }
+    }
+
+    fn color(self, color: Color, phase: f32) -> Color {
+        match (self.background, color) {
+            (Color::Rgb(r0, g0, b0), Color::Rgb(r1, g1, b1)) => {
+                let [r, g, b] = lerp_rgb([r0, g0, b0], [r1, g1, b1], phase);
+                Color::Rgb(r, g, b)
+            }
+            _ => color,
+        }
+    }
+
+    fn ink(self, color: Color) -> Color {
+        self.color(color, 0.35 + 0.65 * self.phase)
+    }
+
+    fn style(self, style: Style) -> Style {
+        style.fg(self.ink(style.fg)).bg(self.ink(style.bg))
+    }
+
+    fn arrive(self, area: Rect) -> Rect {
+        let shift = u16::from(self.phase < 0.45) + u16::from(self.phase < 0.12);
+        let shift = shift.min(area.height.saturating_sub(4));
+        Rect::new(
+            area.x,
+            area.y.saturating_add(shift),
+            area.width,
+            area.height - shift,
+        )
+    }
+}
+
 impl DiskApp {
     pub(super) fn paint(&self, area: Rect, cx: &mut RenderCx<'_>) {
         Block::default()
@@ -61,27 +105,35 @@ impl DiskApp {
             area.width.saturating_sub(2),
             area.height,
         );
-        let (path, counts) = match &self.state {
-            State::Scanning(scanning) => (Path::new(""), scanning.progress.counts),
-            State::Ready(browser) => {
-                let current = &browser.inventory.folders[browser.folder];
-                (current.path.as_path(), current.counts)
-            }
-            State::Failed(_) => (Path::new(""), Counts::default()),
+        let path = match &self.state {
+            State::Ready(browser) => browser.inventory.folders[browser.folder].path.as_path(),
+            _ => Path::new(""),
         };
+        let counts = self.counts();
+        let shown = self.motion.counts();
         let heading = look(cx, Token::TextPrimary).with_attrs(Attrs::new().set_bold(true));
         let muted = look(cx, Token::TextMuted);
         let path = display_path(&self.root_label, path);
         text("DISK", column(row(body, 0), 0, 7), heading, cx);
-        text(&path, column(row(body, 0), 7, body.width), muted, cx);
+        let breadcrumb = Reveal::new(self.motion.folder(), cx);
+        text(
+            &path,
+            column(
+                row(body, 0),
+                7 + u16::from(breadcrumb.phase < 0.55),
+                body.width,
+            ),
+            breadcrumb.style(muted),
+            cx,
+        );
 
         if body.height < 12 {
             text(
                 format!(
                     "{} allocated · {} files · {} folders",
-                    format_bytes(counts.bytes),
-                    counts.files,
-                    counts.folders
+                    format_bytes(shown.bytes),
+                    shown.files,
+                    shown.folders
                 ),
                 row(body, 1),
                 heading,
@@ -92,18 +144,40 @@ impl DiskApp {
             return;
         }
 
-        stats(counts, self.largest_folder(), body, cx);
+        stats(
+            shown,
+            self.largest_folder(),
+            body,
+            Reveal::new(self.motion.band(0), cx),
+            cx,
+        );
 
         self.scan_status(row(body, 5), cx);
         let mut bar_area = row(body, 6);
         if body.height >= 24 {
             bar_area.height = 2;
         }
-        self.usage(counts, bar_area, cx);
+        self.usage(counts, shown, bar_area, cx);
 
-        let panes = Rect::new(body.x, body.y + 9, body.width, body.height - 10);
+        self.panels(
+            counts,
+            Rect::new(body.x, body.y + 9, body.width, body.height - 10),
+            cx,
+        );
+        text(
+            match &self.state {
+                State::Ready(_) => "↑ ↓ Select    Enter Open    Esc Parent    q Quit",
+                _ => "q Quit",
+            },
+            row(body, body.height - 1),
+            muted,
+            cx,
+        );
+    }
+
+    fn panels(&self, counts: Counts, panes: Rect, cx: &mut RenderCx<'_>) {
         let (left, right) = split(panes);
-        let expanded = body.width >= 94 && panes.height >= 15;
+        let expanded = panes.width >= 94 && panes.height >= 15;
         let rank_height = if expanded {
             panes.height * 2 / 3
         } else {
@@ -115,9 +189,10 @@ impl DiskApp {
         } else {
             right
         };
-        let folders = panel("FOLDERS BY SIZE", left_rank, cx);
-        let files = panel("LARGEST FILES", right_rank, cx);
-        self.rankings(counts, folders, files, cx);
+        let ranks = Reveal::new(self.motion.band(1).min(self.motion.folder()), cx);
+        let folders = panel("FOLDERS BY SIZE", left_rank, ranks, cx);
+        let files = panel("LARGEST FILES", right_rank, ranks, cx);
+        self.rankings(counts, folders, files, ranks, cx);
 
         if expanded {
             let lower = |area: Rect| {
@@ -128,18 +203,11 @@ impl DiskApp {
                     area.height - rank_height,
                 )
             };
-            self.inspect(panel("FOLDER DETAILS", lower(left), cx), cx);
-            self.events(panel("SCAN LOG", lower(right), cx), cx);
+            let detail = Reveal::new(self.motion.band(2).min(self.motion.folder()), cx);
+            let events = Reveal::new(self.motion.band(3), cx);
+            self.inspect(panel("FOLDER DETAILS", lower(left), detail, cx), detail, cx);
+            self.events(panel("SCAN LOG", lower(right), events, cx), events, cx);
         }
-        text(
-            match &self.state {
-                State::Ready(_) => "↑ ↓ Select    Enter Open    Esc Parent    q Quit",
-                _ => "q Quit",
-            },
-            row(body, body.height - 1),
-            muted,
-            cx,
-        );
     }
 
     fn largest_folder(&self) -> Option<&std::ffi::OsStr> {
@@ -196,8 +264,12 @@ impl DiskApp {
         }
     }
 
-    fn usage(&self, counts: Counts, area: Rect, cx: &mut RenderCx<'_>) {
+    fn usage(&self, counts: Counts, shown: Counts, area: Rect, cx: &mut RenderCx<'_>) {
         let mut amounts = Vec::new();
+        let motion = match &self.state {
+            State::Ready(browser) if browser.folder != 0 => None,
+            _ => Some(&self.motion),
+        };
         match &self.state {
             State::Scanning(scanning) => {
                 amounts.extend(
@@ -206,9 +278,9 @@ impl DiskApp {
                         .folders
                         .iter()
                         .take(16)
-                        .map(|folder| folder.counts.bytes),
+                        .map(|folder| (folder.id, folder.counts.bytes)),
                 );
-                if amounts.iter().all(|&bytes| bytes == 0) {
+                if amounts.iter().all(|&(_, bytes)| bytes == 0) {
                     let tick = u32::try_from(scanning.started.elapsed().as_millis() / 24)
                         .unwrap_or(u32::MAX);
                     ProgressBar::new()
@@ -223,18 +295,22 @@ impl DiskApp {
                     .children
                     .iter()
                     .take(16)
-                    .map(|&id| browser.inventory.folders[id].counts.bytes),
+                    .map(|&id| (id, browser.inventory.folders[id].counts.bytes)),
             ),
             State::Failed(_) => return,
         }
-        amounts.retain(|&bytes| bytes != 0);
+        amounts.retain(|&(_, bytes)| bytes != 0);
         let total = mib(counts.bytes);
-        let mut remainder = total;
+        let fill = (mib(shown.bytes) / total.max(f64::MIN_POSITIVE)).min(1.0);
+        let mut remainder = total * fill;
         let mut bar = StackedBar::new(total)
             .empty_style(look(cx, Token::Border).bg(cx.token(Token::Border)))
             .dotted(false);
-        for (index, &bytes) in (0_u16..).zip(&amounts) {
-            let amount = mib(bytes);
+        for (index, &(id, bytes)) in (0_u16..).zip(&amounts) {
+            let amount = motion
+                .and_then(|motion| motion.row_share(id))
+                .map_or_else(|| mib(bytes) * fill, |share| total * share);
+            let amount = amount.min(remainder.max(0.0));
             for step in 0..COLOR_STEPS {
                 let rank = index * COLOR_STEPS + step;
                 bar = bar.part(amount / f64::from(COLOR_STEPS), ramp(rank, amounts.len()));
@@ -244,7 +320,14 @@ impl DiskApp {
         bar.part(remainder, ramp(COLOR_STEPS, 2)).render(area, cx);
     }
 
-    fn rankings(&self, counts: Counts, folders: Rect, files: Rect, cx: &mut RenderCx<'_>) {
+    fn rankings(
+        &self,
+        counts: Counts,
+        folders: Rect,
+        files: Rect,
+        reveal: Reveal,
+        cx: &mut RenderCx<'_>,
+    ) {
         let rows = usize::from(folders.height.saturating_sub(1));
         match &self.state {
             State::Scanning(scanning) => {
@@ -256,16 +339,18 @@ impl DiskApp {
                         selected: None,
                         offset: 0,
                         total: preview.folders.len(),
+                        motion: Some(&self.motion),
                     },
                     folders,
+                    reveal,
                     cx,
                 );
-                file_table(&preview.files, Path::new(""), files, cx);
+                file_table(&preview.files, Path::new(""), files, reveal, cx);
                 if preview.folders.is_empty() {
                     text(
                         "Reading folders…",
                         row(folders, 1),
-                        look(cx, Token::TextMuted),
+                        reveal.style(look(cx, Token::TextMuted)),
                         cx,
                     );
                 }
@@ -273,7 +358,7 @@ impl DiskApp {
                     text(
                         "Waiting for the first file…",
                         row(files, 1),
-                        look(cx, Token::TextMuted),
+                        reveal.style(look(cx, Token::TextMuted)),
                         cx,
                     );
                 }
@@ -298,30 +383,37 @@ impl DiskApp {
                         selected: folder.children.get(browser.selection).copied(),
                         offset: start,
                         total: folder.children.len(),
+                        motion: (browser.folder == 0 && start == 0).then_some(&self.motion),
                     },
                     folders,
+                    reveal,
                     cx,
                 );
-                file_table(&folder.files, &folder.path, files, cx);
+                file_table(&folder.files, &folder.path, files, reveal, cx);
                 if shown.is_empty() {
                     text(
                         "No subfolders",
                         row(folders, 1),
-                        look(cx, Token::TextMuted),
+                        reveal.style(look(cx, Token::TextMuted)),
                         cx,
                     );
                 }
                 if folder.files.is_empty() {
-                    text("No files", row(files, 1), look(cx, Token::TextMuted), cx);
+                    text(
+                        "No files",
+                        row(files, 1),
+                        reveal.style(look(cx, Token::TextMuted)),
+                        cx,
+                    );
                 }
             }
             State::Failed(_) => (),
         }
     }
 
-    fn inspect(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        let muted = look(cx, Token::TextMuted);
-        let ink = look(cx, Token::TextPrimary);
+    fn inspect(&self, area: Rect, reveal: Reveal, cx: &mut RenderCx<'_>) {
+        let muted = reveal.style(look(cx, Token::TextMuted));
+        let ink = reveal.style(look(cx, Token::TextPrimary));
         let State::Ready(browser) = &self.state else {
             if let State::Scanning(scanning) = &self.state {
                 text("Reading allocated file blocks", row(area, 0), ink, cx);
@@ -343,7 +435,7 @@ impl DiskApp {
         text(
             display_path(&self.root_label, &inspected.path),
             row(area, 0),
-            look(cx, Token::Accent),
+            reveal.style(look(cx, Token::Accent)),
             cx,
         );
         text(
@@ -378,20 +470,20 @@ impl DiskApp {
             area.height.saturating_sub(4),
         );
         if !inspected.files.is_empty() {
-            file_table(&inspected.files, &inspected.path, ranked, cx);
+            file_table(&inspected.files, &inspected.path, ranked, reveal, cx);
         }
     }
 
-    fn events(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        let ink = look(cx, Token::TextPrimary);
-        let muted = look(cx, Token::TextMuted);
+    fn events(&self, area: Rect, reveal: Reveal, cx: &mut RenderCx<'_>) {
+        let ink = reveal.style(look(cx, Token::TextPrimary));
+        let muted = reveal.style(look(cx, Token::TextMuted));
         let events: &VecDeque<ScanEvent> = match &self.state {
             State::Scanning(scanning) => {
                 let path = display_path(&self.root_label, &scanning.progress.current);
                 text(
                     format!("Now reading {path}"),
                     row(area, 0),
-                    look(cx, Token::Accent),
+                    reveal.style(look(cx, Token::Accent)),
                     cx,
                 );
                 &scanning.progress.events
@@ -403,7 +495,7 @@ impl DiskApp {
                         format_duration(browser.inventory.duration)
                     ),
                     row(area, 0),
-                    look(cx, Token::Ok),
+                    reveal.style(look(cx, Token::Ok)),
                     cx,
                 );
                 &browser.inventory.events
@@ -437,9 +529,17 @@ impl DiskApp {
     }
 }
 
-fn stats(counts: Counts, top: Option<&std::ffi::OsStr>, area: Rect, cx: &mut RenderCx<'_>) {
-    let muted = look(cx, Token::TextMuted);
-    let heading = look(cx, Token::TextPrimary).with_attrs(Attrs::new().set_bold(true));
+fn stats(
+    counts: Counts,
+    top: Option<&std::ffi::OsStr>,
+    area: Rect,
+    reveal: Reveal,
+    cx: &mut RenderCx<'_>,
+) {
+    let muted = reveal.style(look(cx, Token::TextMuted));
+    let heading = reveal
+        .style(look(cx, Token::TextPrimary))
+        .with_attrs(Attrs::new().set_bold(true));
     let values = [
         ("ALLOCATED", format_bytes(counts.bytes)),
         ("FILES", counts.files.to_string()),
@@ -462,50 +562,32 @@ fn ramp(index: u16, count: usize) -> Color {
     let position = index.min(steps) * 4;
     let segment = usize::from((position / steps).min(3));
     let part = position - u16::try_from(segment).unwrap_or(3) * steps;
-    let blend = |channel: usize| {
-        let start = u16::from(RAMP[segment][channel]);
-        let end = u16::from(RAMP[segment + 1][channel]);
-        u8::try_from((start * (steps - part) + end * part) / steps).unwrap_or_default()
-    };
-    Color::Rgb(blend(0), blend(1), blend(2))
+    let progress = f32::from(part) / f32::from(steps);
+    let [r, g, b] = lerp_rgb(RAMP[segment], RAMP[segment + 1], progress);
+    Color::Rgb(r, g, b)
 }
 
 #[derive(Clone, Copy)]
-struct FolderWindow {
+struct FolderWindow<'a> {
     selected: Option<usize>,
     offset: usize,
     total: usize,
+    motion: Option<&'a Motion>,
 }
 
 fn folder_table(
     folders: &[FolderRow],
     counts: Counts,
-    window: FolderWindow,
+    window: FolderWindow<'_>,
     area: Rect,
+    reveal: Reveal,
     cx: &mut RenderCx<'_>,
 ) {
-    let ink = look(cx, Token::TextPrimary);
-    let muted = look(cx, Token::TextMuted);
-    let trend_style = Style::new().fg(cx.token(Token::Accent));
+    let ink = reveal.style(look(cx, Token::TextPrimary));
+    let muted = reveal.style(look(cx, Token::TextMuted));
     let trends = area.width >= 43;
     let meters = area.width >= 62;
-    let mut columns = vec![
-        (Constraint::Length(2), "", Alignment::Left),
-        (Constraint::Fill(1), "Folder", Alignment::Left),
-        (Constraint::Length(10), "Allocated", Alignment::Right),
-        (Constraint::Length(6), "Share", Alignment::Right),
-        (Constraint::Length(8), "Files", Alignment::Right),
-    ];
-    if trends {
-        columns.push((
-            Constraint::Length(TREND_CELLS + 2),
-            " Scan I/O",
-            Alignment::Right,
-        ));
-    }
-    if meters {
-        columns.insert(METER_COLUMN, (Constraint::Length(10), "", Alignment::Left));
-    }
+    let columns = folder_columns(trends, meters);
     let selected = folders
         .iter()
         .position(|folder| Some(folder.id) == window.selected);
@@ -536,26 +618,9 @@ fn folder_table(
                     row.push(braille_trend(&samples, TREND_CELLS, Some((0.0, max))));
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
-                let color = ramp(rank.saturating_mul(COLOR_STEPS), window.total);
+                let color = reveal.ink(ramp(rank.saturating_mul(COLOR_STEPS), window.total));
                 swatches.push(color);
-                let selected = selected == Some(index);
-                let swatch = if selected {
-                    cx.token(Token::Accent)
-                } else {
-                    color
-                };
-                let name = Style::new()
-                    .fg(cx.token(Token::TextPrimary))
-                    .with_attrs(Attrs::new().set_bold(selected));
-                let secondary = Style::new().fg(cx.token(Token::TextMuted));
-                let mut row_styles = vec![
-                    Style::new().fg(swatch),
-                    name,
-                    name,
-                    secondary,
-                    secondary,
-                    trend_style,
-                ];
+                let mut row_styles = folder_styles(selected == Some(index), color, reveal, cx);
                 if meters {
                     row.insert(METER_COLUMN, String::new());
                     row_styles.insert(METER_COLUMN, Style::new());
@@ -565,44 +630,129 @@ fn folder_table(
             })
             .collect(),
     );
+    let style = |row: usize, column: usize| {
+        styles
+            .get(row)
+            .and_then(|cells| cells.get(column))
+            .copied()
+            .unwrap_or_default()
+    };
     let table = Table::new(
         &source,
         columns.iter().map(|&(width, _, _)| width).collect(),
     )
     .style(ink)
-    .header(columns.iter().map(|&(_, title, _)| (title, muted)))
     .alignments(columns.iter().map(|&(_, _, alignment)| alignment).collect())
-    .cell_styles(styles)
-    .highlight_style(Style::new().bg(cx.token(Token::Surface1)))
+    .cell_styles(style)
+    .highlight_style(Style::new().bg(reveal.ink(cx.token(Token::Surface1))))
     .selected(selected);
-    table.render(area, cx);
+    let headings = table
+        .clone()
+        .header(columns.iter().map(|&(_, title, _)| (title, muted)));
+    let positions = folder_positions(folders, window.motion, area.height.saturating_sub(1));
+    if positions
+        .iter()
+        .enumerate()
+        .any(|(index, &position)| index + 1 != usize::from(position))
+    {
+        headings.render(row(area, 0), cx);
+        for (index, &position) in positions.iter().enumerate().rev() {
+            table.clone().offset(index).render(row(area, position), cx);
+        }
+    } else {
+        headings.render(area, cx);
+    }
     if meters {
-        let areas = table.column_areas(area);
-        folder_meters(folders, swatches, counts.bytes, areas[METER_COLUMN], cx);
+        let meter = table.column_areas(area)[METER_COLUMN];
+        let track = reveal.ink(cx.token(Token::Border));
+        for ((folder, swatch), position) in folders.iter().zip(swatches).zip(positions).rev() {
+            let share = window
+                .motion
+                .and_then(|motion| motion.row_share(folder.id))
+                .unwrap_or_else(|| mib(folder.counts.bytes) / mib(counts.bytes.max(1)));
+            folder_meter(share, swatch, track, row(meter, position), cx);
+        }
     }
 }
 
-fn folder_meters(
-    folders: &[FolderRow],
-    swatches: Vec<Color>,
-    bytes: u64,
+fn folder_styles(selected: bool, color: Color, reveal: Reveal, cx: &RenderCx<'_>) -> Vec<Style> {
+    let accent = reveal.ink(cx.token(Token::Accent));
+    let swatch = if selected { accent } else { color };
+    let name = Style::new()
+        .fg(reveal.ink(cx.token(Token::TextPrimary)))
+        .with_attrs(Attrs::new().set_bold(selected));
+    let secondary = Style::new().fg(reveal.ink(cx.token(Token::TextMuted)));
+    vec![
+        Style::new().fg(swatch),
+        name,
+        name,
+        secondary,
+        secondary,
+        Style::new().fg(accent),
+    ]
+}
+
+fn folder_positions(folders: &[FolderRow], motion: Option<&Motion>, visible: u16) -> Vec<u16> {
+    let mut positions = Vec::with_capacity(folders.len());
+    for (index, folder) in (0_u16..).zip(folders) {
+        let rank = motion.and_then(|motion| motion.row_rank(folder.id));
+        let preferred = rank.map_or(index, |rank| {
+            (0..visible)
+                .find(|&slot| rank < f32::from(slot) + 0.5)
+                .unwrap_or(visible.saturating_sub(1))
+        });
+        let nearest = if positions.contains(&(preferred + 1)) {
+            (0..visible)
+                .filter(|slot| !positions.contains(&(slot + 1)))
+                .min_by_key(|slot| preferred.abs_diff(*slot))
+                .unwrap_or(preferred)
+        } else {
+            preferred
+        };
+        positions.push(nearest + 1);
+    }
+    positions
+}
+
+fn folder_columns(trends: bool, meters: bool) -> Vec<(Constraint, &'static str, Alignment)> {
+    let mut columns = vec![
+        (Constraint::Length(2), "", Alignment::Left),
+        (Constraint::Fill(1), "Folder", Alignment::Left),
+        (Constraint::Length(10), "Allocated", Alignment::Right),
+        (Constraint::Length(6), "Share", Alignment::Right),
+        (Constraint::Length(8), "Files", Alignment::Right),
+    ];
+    if trends {
+        columns.push((
+            Constraint::Length(TREND_CELLS + 2),
+            " Scan I/O",
+            Alignment::Right,
+        ));
+    }
+    if meters {
+        columns.insert(METER_COLUMN, (Constraint::Length(10), "", Alignment::Left));
+    }
+    columns
+}
+
+fn folder_meter(share: f64, color: Color, track: Color, area: Rect, cx: &mut RenderCx<'_>) {
+    let rect = column(area, 2, area.width.saturating_sub(3));
+    StackedBar::new(1.0)
+        .part(share, color)
+        .empty_style(Style::new().bg(track))
+        .dotted(false)
+        .render(rect, cx);
+}
+
+fn file_table(
+    files: &[RankedFile],
+    folder: &Path,
     area: Rect,
+    reveal: Reveal,
     cx: &mut RenderCx<'_>,
 ) {
-    let track = cx.token(Token::Border);
-    for (line, (folder, color)) in (1_u16..).zip(folders.iter().zip(swatches)) {
-        let rect = column(row(area, line), 2, area.width.saturating_sub(3));
-        StackedBar::new(mib(bytes))
-            .part(mib(folder.counts.bytes), color)
-            .empty_style(Style::new().bg(track))
-            .dotted(false)
-            .render(rect, cx);
-    }
-}
-
-fn file_table(files: &[RankedFile], folder: &Path, area: Rect, cx: &mut RenderCx<'_>) {
-    let ink = look(cx, Token::TextPrimary);
-    let muted = look(cx, Token::TextMuted);
+    let ink = reveal.style(look(cx, Token::TextPrimary));
+    let muted = reveal.style(look(cx, Token::TextMuted));
     let source = VecSource::from_rows(
         files
             .iter()
@@ -648,12 +798,14 @@ fn file_table(files: &[RankedFile], folder: &Path, area: Rect, cx: &mut RenderCx
         .render(area, cx);
 }
 
-fn panel(title: &str, area: Rect, cx: &mut RenderCx<'_>) -> Rect {
+fn panel(title: &str, area: Rect, reveal: Reveal, cx: &mut RenderCx<'_>) -> Rect {
+    let area = reveal.arrive(area);
+    let edge = look(cx, Token::Border);
     let border = Block::bordered()
         .style(look(cx, Token::TextPrimary))
         .border_type(BorderType::Rounded)
-        .border_style(look(cx, Token::Border))
-        .title_style(look(cx, Token::BorderTitle))
+        .border_style(edge.fg(reveal.color(edge.fg, reveal.phase)))
+        .title_style(reveal.style(look(cx, Token::BorderTitle)))
         .padding(Padding {
             left: 1,
             right: 1,

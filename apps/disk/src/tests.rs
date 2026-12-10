@@ -4,11 +4,13 @@
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use lunatui::render_once;
+use lunatui_runtime::MotionPolicy;
 use lunatui_term::{Event, KeyCode, KeyEvent};
 
-use super::{App, Browser, DiskApp, Scanning, State, scan, view};
+use super::{App, Browser, DiskApp, Motion, Scanning, State, scan, view};
 
 fn write_fixture(root: &Path) -> io::Result<()> {
     fs::create_dir_all(root.join("archive/old"))?;
@@ -56,6 +58,7 @@ fn enter_opens_the_selected_folder_and_backspace_returns_to_the_cached_parent() 
     write_fixture(fixture.path())?;
     let mut app = DiskApp {
         root_label: "~".to_owned(),
+        motion: Motion::new(MotionPolicy::new(true)),
         theme: view::theme(),
         state: State::Ready(Browser::new(scan::scan(fixture.path(), |_| true)?)),
         measurements: None,
@@ -101,6 +104,7 @@ fn the_first_frame_shows_the_scan_even_for_an_empty_folder() -> io::Result<()> {
     let fixture = tempfile::tempdir()?;
     let mut app = DiskApp {
         root_label: "~".to_owned(),
+        motion: Motion::new(MotionPolicy::new(true)),
         theme: view::theme(),
         state: State::Scanning(Scanning::new(fixture.path().to_owned())),
         measurements: None,
@@ -143,4 +147,37 @@ fn rank_previews_include_real_entries_and_activity_before_the_scan_finishes() ->
             .any(|event| event.folder == Path::new("archive") && event.counts.files == 1)
     );
     Ok(())
+}
+
+#[test]
+fn counts_ease_from_the_current_value_and_reduced_motion_snaps() {
+    let start = Instant::now();
+    let first = scan::Counts {
+        bytes: 1024,
+        files: 50,
+        folders: 10,
+    };
+    let next = scan::Counts {
+        bytes: 2048,
+        files: 75,
+        folders: 15,
+    };
+    let mut motion = Motion::new(MotionPolicy::new(false));
+    motion.frame(start);
+    motion.retarget_counts(first);
+    assert_eq!(motion.counts().files, 0);
+    motion.frame(start + Duration::from_millis(80));
+    let drawn = motion.counts().files;
+    assert!((1..50).contains(&drawn));
+    motion.retarget_counts(next);
+    assert_eq!(motion.counts().files, drawn);
+    motion.frame(start + Duration::from_millis(500));
+    assert_eq!(motion.counts().files, next.files);
+    assert!(!motion.active());
+
+    let mut reduced = Motion::new(MotionPolicy::new(true));
+    reduced.frame(start);
+    reduced.retarget_counts(next);
+    assert_eq!(reduced.counts().files, next.files);
+    assert!(!reduced.active());
 }

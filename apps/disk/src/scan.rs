@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const FILE_LIMIT: usize = 24;
+pub(super) const ROW_PREVIEW_LIMIT: usize = 24;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
 pub(super) const TREND_CELLS: u16 = 10;
 const TREND_SAMPLES: usize = TREND_CELLS as usize * 2;
@@ -57,7 +58,7 @@ pub(super) fn mib(bytes: u64) -> f64 {
         + f64::from(u32::try_from(bytes & u64::from(u32::MAX)).unwrap_or_default()) / 1_048_576.0
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Counts {
     pub(super) bytes: u64,
     pub(super) files: usize,
@@ -248,7 +249,7 @@ impl Scanner {
             unreadable: self.unreadable,
             folders: children
                 .into_iter()
-                .take(FILE_LIMIT)
+                .take(ROW_PREVIEW_LIMIT)
                 .map(|id| FolderRow::new(id, &self.folders[id]))
                 .collect(),
             files: root.files.clone(),
