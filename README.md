@@ -53,7 +53,7 @@ tokens
 To follow a particular JSONL file, pass its path to `tokens` or set
 `TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](apps/tokens/README.md).
 
-<img src="docs/media/tokens-dashboard.gif" alt="Live context usage rises and drops at compaction alongside token category trends, a recent-turn table and session events" width="1028">
+<img src="docs/media/tokens-dashboard.gif" alt="The tokens dashboard animates live context usage, category trends, and model totals through a compaction event" width="1028">
 
 The recording shows 130×38 terminal output as the dashboard follows real
 session events through compaction. Use `tokens --timing` to print median and
