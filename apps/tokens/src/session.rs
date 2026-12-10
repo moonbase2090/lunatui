@@ -14,7 +14,7 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 const HISTORY: usize = 180;
 const EVENTS: usize = 160;
-const TREND_SAMPLES: usize = 20;
+pub(crate) const TREND_SAMPLES: usize = 20;
 const MODEL_LIMIT: usize = 6;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -122,6 +122,8 @@ pub(crate) struct Session {
     pub(crate) turn: u32,
     pub(crate) history: VecDeque<TurnUsage>,
     pub(crate) trend: VecDeque<[u32; 4]>,
+    pub(crate) usage_updates: usize,
+    pub(crate) generation: u64,
     pub(crate) compactions: u32,
     pub(crate) events: LogBuffer,
     compacting: bool,
@@ -141,6 +143,8 @@ impl Default for Session {
             turn: 0,
             history: VecDeque::with_capacity(HISTORY),
             trend: VecDeque::with_capacity(TREND_SAMPLES),
+            usage_updates: 0,
+            generation: 0,
             compactions: 0,
             events: LogBuffer::new(EVENTS),
             compacting: false,
@@ -244,6 +248,7 @@ impl Session {
             self.trend.pop_front();
         }
         self.trend.push_back(sample.last_token_usage.categories());
+        self.usage_updates = self.usage_updates.saturating_add(1);
         let delta = i64::from(used) - i64::from(previous_used);
         let message = if previous.is_some() {
             format!("{} in window ({delta:+})", Count(used))
@@ -389,7 +394,10 @@ impl Follow {
             self.reader = BufReader::new(File::open(&self.path)?);
             self.line.clear();
             self.offset = 0;
-            *session = Session::default();
+            *session = Session {
+                generation: session.generation.wrapping_add(1),
+                ..Session::default()
+            };
         }
         while self.offset < meta.len() {
             let count = self.reader.read_until(b'\n', &mut self.line)?;
@@ -501,31 +509,31 @@ mod tests {
 
     #[test]
     fn live_values_retarget_from_the_visible_frame_and_settle() {
-        use lunatui_runtime::MotionPolicy;
+        use lunatui_motion::MotionPolicy;
         use std::time::Duration;
 
         let mut session = Session::default();
         session.ingest(USAGE.as_bytes());
         let mut motion = crate::presentation::Presentation::new(&session, MotionPolicy::new(false));
-        assert_eq!(motion.frame(Duration::ZERO).values.used, 0.0);
-        assert_eq!(motion.frame(Duration::from_secs(1)).values.used, 672.0);
+        assert_eq!(motion.frame(Duration::ZERO).used, 0.0);
+        assert_eq!(motion.frame(Duration::from_secs(1)).used, 672.0);
         assert!(!motion.wants_frame());
 
         session.ingest(AFTER_COMPACTION.as_bytes());
         motion.retarget(&session, Duration::from_secs(1));
         let during = Duration::from_millis(1_040);
-        let visible = motion.frame(during).values.used;
+        let visible = motion.frame(during).used;
         assert!((301.0..672.0).contains(&visible));
         assert!(motion.wants_frame());
 
         session.ingest(USAGE.as_bytes());
         motion.retarget(&session, during);
-        assert_eq!(motion.frame(during).values.used, visible);
-        assert_eq!(motion.frame(Duration::from_secs(2)).values.used, 672.0);
+        assert_eq!(motion.frame(during).used, visible);
+        assert_eq!(motion.frame(Duration::from_secs(2)).used, 672.0);
         assert!(!motion.wants_frame());
 
         let mut reduced = crate::presentation::Presentation::new(&session, MotionPolicy::new(true));
-        assert_eq!(reduced.frame(Duration::ZERO).values.used, 672.0);
+        assert_eq!(reduced.frame(Duration::ZERO).used, 672.0);
         assert!(!reduced.wants_frame());
     }
 
@@ -614,11 +622,9 @@ mod tests {
         assert!(!follow.read(&mut model)?);
 
         let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
-        let frame = crate::presentation::Presentation::new(
-            &model,
-            lunatui_runtime::MotionPolicy::new(true),
-        )
-        .frame(std::time::Duration::ZERO);
+        let mut presentation =
+            crate::presentation::Presentation::new(&model, lunatui_motion::MotionPolicy::new(true));
+        let frame = presentation.frame(std::time::Duration::ZERO);
         for (width, height) in [(130, 38), (100, 22), (72, 24)] {
             let mut grid = lunatui_core::Grid::new(width, height);
             let mut clusters = lunatui_core::ClusterTable::new();

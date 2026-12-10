@@ -27,6 +27,6 @@ The chart shows the latest usage for each visible turn and scales to those
 values. Recent turns show the net usage change and the number of updates.
 The event log shows timestamps, turn and compaction events, and usage changes.
 
-Press `q` to quit. Use `tokens --cell` to select cell rendering or
+Set `LUNATUI_REDUCED_MOTION=1` for immediate panel and value updates. Press `q` to quit. Use `tokens --cell` to select cell rendering or
 `tokens --snapshot` to print one frame as text. With `--timing`, the app
 prints the median and p95 widget draw times after it exits.

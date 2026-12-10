@@ -9,11 +9,13 @@
 # everywhere in scope, so listing a helper never lets it paint.
 scope apps/tokens/src/main.rs # the tokens binary hands app state to the widget scene
 scope apps/tokens/src/screen.rs # the tokens recording shows live output from public widgets
-helper draw_capacity # renders context capacity with Table and StackedBar
-helper draw_breakdown # renders token categories with Table and LineGauge
-helper draw_growth # renders measured context usage with Chart
+helper draw_capacity # renders live context capacity with Table and GradientBar
+helper draw_breakdown # renders token categories with Table and the shared trend painters
+helper draw_growth # renders measured context usage with the shared Area painter
 helper draw_turns # renders measured turns with Table
-helper draw_models # passes anonymous usage counts to the bar and text widgets
+helper draw_models # passes anonymous usage counts to GradientBar and Paragraph
+helper draw_category_plots # renders real category history through Spark and GradientBar
+helper fade_panels # invokes shared live-motion effects for panel entries without writing cells itself
 scope examples/menu_showcase.rs # the editor scene is composed entirely from public widgets
 helper new # resolves semantic colors for the editor scene without writing cells
 helper panel # lays out and renders a Block

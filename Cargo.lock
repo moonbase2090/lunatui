@@ -1376,6 +1376,8 @@ version = "0.1.49"
 dependencies = [
  "lunatui-core",
  "lunatui-layout",
+ "lunatui-look",
+ "lunatui-motion",
  "lunatui-runtime",
  "lunatui-term",
  "lunatui-theme",

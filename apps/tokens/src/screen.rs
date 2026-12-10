@@ -1,16 +1,22 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use lunatui_core::{Attrs, Color, Rect, Style};
-use lunatui_layout::{Constraint, Layout};
-use lunatui_runtime::{EMPHASIS, Ease, Tween};
+use std::time::Duration;
+
+use lunatui_core::{Attrs, Color, Grid, Rect, Style};
+use lunatui_layout::{Constraint, Flex, Layout};
+use lunatui_look::{Area, GradientBar, Ramp, Spark};
+use lunatui_motion::{
+    BorderDraw, Ease,
+    effect::{Effect, Palette},
+    slide_offset,
+};
 use lunatui_widgets::{
-    Alignment, Axis, Block, BorderType, Chart, Dataset, GraphType, LineGauge, LogView, Marker,
-    Padding, Paragraph, RenderCx, StackedBar, Table, VecSource, Widget, braille_trend,
+    Alignment, Block, BorderType, LogView, Padding, Paragraph, RenderCx, Table, VecSource, Widget,
 };
 
 use crate::{
-    presentation::Frame,
+    presentation::{CHART_TURNS, Frame},
     session::{Count, Session},
 };
 
@@ -30,7 +36,7 @@ const STOPS: [[u8; 3]; 5] = [
     [80, 96, 112],
     [54, 64, 68],
 ];
-const TREND_CELLS: u16 = 10;
+const CATEGORY_TONES: [f32; 4] = [0.0, 0.18, 0.38, 0.65];
 
 fn style(fg: Color, bg: Color) -> Style {
     Style::new().fg(fg).bg(bg)
@@ -38,19 +44,6 @@ fn style(fg: Color, bg: Color) -> Style {
 
 fn bold(fg: Color, bg: Color) -> Style {
     style(fg, bg).with_attrs(Attrs::new().set_bold(true))
-}
-
-fn ramp(step: u16) -> Color {
-    let band = (step / 10).min(3);
-    let weight = step - band * 10;
-    let left = STOPS[usize::from(band)];
-    let right = STOPS[usize::from(band + 1)];
-    let [r, g, b] = std::array::from_fn(|channel| {
-        let low = u16::from(left[channel]) * (10 - weight);
-        let high = u16::from(right[channel]) * weight;
-        u8::try_from((low + high + 5) / 10).unwrap_or_default()
-    });
-    Color::Rgb(r, g, b)
 }
 
 fn pressure(used: f64, limit: u32) -> Color {
@@ -74,28 +67,19 @@ fn signed(delta: i64) -> String {
     format!("{sign}{}", Count(amount))
 }
 
-fn panel(cx: &mut RenderCx<'_>, mut area: Rect, title: &str, progress: f32) -> Rect {
+fn panel(cx: &mut RenderCx<'_>, mut area: Rect, title: &str, progress: f32) -> (Rect, Rect) {
     if progress <= 0.0 {
-        return Rect::new(area.x, area.y, 0, 0);
+        let empty = Rect::new(area.x, area.y, 0, 0);
+        return (empty, empty);
     }
-    let phase = EMPHASIS.mul_f32(progress);
-    let slide = Tween::<Rect>::new(
-        Rect::new(0, 2, 0, 0),
-        Rect::new(0, 0, 0, 0),
-        EMPHASIS,
-        Ease::Linear,
-    )
-    .sample(phase)
-    .y
-    .min(area.height);
+    let slide = slide_offset(progress, 2).min(area.height);
     area.y += slide;
     area.height -= slide;
-    let fade = |color| Tween::<Color>::new(BACKGROUND, color, EMPHASIS, Ease::Linear).sample(phase);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .title(format!(" {title} "))
-        .title_style(style(fade(INK), BACKGROUND))
-        .border_style(style(fade(EDGE), BACKGROUND))
+        .title_style(style(INK, BACKGROUND))
+        .border_style(style(EDGE, BACKGROUND))
         .style(style(INK, BACKGROUND))
         .padding(Padding {
             left: 1,
@@ -103,18 +87,23 @@ fn panel(cx: &mut RenderCx<'_>, mut area: Rect, title: &str, progress: f32) -> R
             ..Padding::ZERO
         });
     block.render(area, cx);
-    block.inner(area)
+    (block.inner(area), area)
 }
 
-fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
-    let inside = panel(cx, area, "WINDOW CAPACITY", frame.reveal(0));
+fn draw_capacity(
+    cx: &mut RenderCx<'_>,
+    inside: Rect,
+    session: &Session,
+    frame: &Frame<'_>,
+    ramp: &Ramp,
+) {
     let Some(sample) = session.sample else {
         Paragraph::new("Waiting for usage records")
             .style(style(MUTED, BACKGROUND))
             .render(inside, cx);
         return;
     };
-    let used = frame.values.used;
+    let used = frame.used;
     let limit = sample.model_context_window;
     let remaining = limit.map_or_else(
         || "—".to_owned(),
@@ -131,7 +120,6 @@ fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &F
         percent,
         Count(session.compactions).to_string(),
         frame
-            .values
             .burn
             .map_or_else(|| "—".to_owned(), |rate| rounded_count(rate).to_string()),
     ]]);
@@ -162,26 +150,12 @@ fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &F
         );
 
     if let Some(limit) = limit.filter(|_| inside.height > 2) {
-        let segment = used.min(f64::from(limit)) / 41.0;
-        let bar = (0..=40).fold(
-            StackedBar::new(f64::from(limit)).empty_style(style(EDGE, TRACK)),
-            |bar, step| bar.part(segment, moving_ramp(step, frame.phase)),
-        );
-        bar.render(
-            Rect::new(inside.x, inside.y + 2, inside.width, inside.height - 2),
-            cx,
-        );
+        GradientBar::new(ramp, f64::from(limit), BACKGROUND)
+            .part(used, 0.0, 0.68)
+            .phase(frame.phase)
+            .tail(EDGE)
+            .render(Rect::new(inside.x, inside.y + 2, inside.width, 1), cx);
     }
-}
-
-#[expect(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "the ramp is a bounded forty-step cell gradient"
-)]
-fn moving_ramp(step: u16, phase: f32) -> Color {
-    let position = (f32::from(step) + phase * 40.0).rem_euclid(80.0);
-    ramp(position.min(80.0 - position).round() as u16)
 }
 
 #[expect(
@@ -193,22 +167,25 @@ fn rounded_count(value: f64) -> Count<u64> {
     Count(value.round() as u64)
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "bar segments use proportional screen widths"
-)]
-fn draw_models(cx: &mut RenderCx<'_>, area: Rect, models: &[(String, u64)], frame: &Frame) {
-    let inside = panel(cx, area, "SESSION MIX BY MODEL", frame.reveal(5));
-    let total = models.iter().map(|(_, count)| *count as f64).sum();
-    let bar = models.iter().zip([0, 10, 20, 30, 5, 15, 25, 35]).fold(
-        StackedBar::new(total).empty_style(style(EDGE, TRACK)),
-        |bar, ((_, count), step)| bar.part(*count as f64, ramp(step)),
+fn draw_models(cx: &mut RenderCx<'_>, inside: Rect, frame: &Frame<'_>, ramp: &Ramp) {
+    let total = frame.models.iter().map(|(_, amount)| *amount).sum();
+    let bar = frame
+        .models
+        .iter()
+        .zip([0.0, 0.3, 0.55, 0.8, 0.1, 0.4, 0.65, 0.85])
+        .fold(
+            GradientBar::new(ramp, total, BACKGROUND).phase(frame.phase),
+            |bar, ((_, amount), corner)| bar.part(*amount, corner, (corner + 0.14).min(1.0)),
+        );
+    bar.render(
+        Rect::new(inside.x, inside.y, inside.width, inside.height.min(1)),
+        cx,
     );
-    bar.render(Rect::new(inside.x, inside.y, inside.width, 1), cx);
     if inside.height > 1 {
-        let labels = models
+        let labels = frame
+            .models
             .iter()
-            .map(|(model, count)| format!("{model} {}", Count(*count)))
+            .map(|(model, count)| format!("{model} {}", rounded_count(*count)))
             .collect::<Vec<_>>()
             .join("  ·  ");
         Paragraph::new(labels).style(style(INK, BACKGROUND)).render(
@@ -218,22 +195,13 @@ fn draw_models(cx: &mut RenderCx<'_>, area: Rect, models: &[(String, u64)], fram
     }
 }
 
-fn category_trend(session: &Session, index: usize) -> String {
-    let values: Vec<_> = session
-        .trend
-        .iter()
-        .map(|sample| f64::from(sample[index]))
-        .collect();
-    let (low, high) = values
-        .iter()
-        .fold((f64::INFINITY, 0.0_f64), |(low, high), value| {
-            (low.min(*value), high.max(*value))
-        });
-    braille_trend(&values, TREND_CELLS, Some((low, high.max(low + 16.0))))
-}
-
-fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
-    let inside = panel(cx, area, "WHERE TOKENS GO", frame.reveal(1));
+fn draw_breakdown(
+    cx: &mut RenderCx<'_>,
+    inside: Rect,
+    session: &Session,
+    frame: &Frame<'_>,
+    ramp: &Ramp,
+) {
     let Some(sample) = session.sample else {
         return;
     };
@@ -245,8 +213,8 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &
         inside.width - gauge_width,
         inside.height,
     );
-    let categories = frame.values.categories;
-    let colors = [ramp(0), ramp(10), ramp(20), ramp(30)];
+    let categories = frame.categories;
+    let colors = CATEGORY_TONES.map(|tone| ramp.at(tone));
     let previous = session
         .trend
         .iter()
@@ -280,12 +248,16 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &
                 |limit| format!("{:.1}%", 100.0 * used / f64::from(limit)),
             ));
         }
-        row.push(category_trend(session, index));
+        row.push(String::new());
         let current = i64::try_from(count.0).unwrap_or(i64::MAX);
         row.push(signed(current - i64::from(previous[index])));
         rows.push_row(row);
     }
     let trend_column = columns.len() - 2;
+    let trend = Layout::horizontal(columns.iter().copied())
+        .flex(Flex::Legacy)
+        .split(table_area)
+        .segments[trend_column];
     Table::new(rows, columns)
         .header(
             labels
@@ -297,59 +269,79 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &
         .cell_styles(|row: usize, column| {
             if column == 0 {
                 Style::new().fg(colors.get(row).copied().unwrap_or(INK))
-            } else if column == trend_column {
-                Style::new().fg(GREEN)
             } else {
                 Style::new()
             }
         })
         .render(table_area, cx);
 
-    if let Some(limit) = sample.model_context_window.filter(|_| gauge_width != 0) {
-        for (index, (used, color)) in (1..inside.height).zip(categories.into_iter().zip(colors)) {
-            let ratio = gauge_ratio(used / f64::from(limit));
-            LineGauge::new(ratio)
-                .pixels(false)
-                .filled_style(style(color, BACKGROUND))
-                .unfilled_style(style(EDGE, BACKGROUND))
-                .render(
-                    Rect::new(
-                        inside.x + table_area.width + 1,
-                        inside.y + index,
-                        gauge_width - 1,
-                        1,
-                    ),
-                    cx,
-                );
+    let gauge = Rect::new(
+        table_area.x + table_area.width + u16::from(gauge_width != 0),
+        table_area.y,
+        gauge_width.saturating_sub(1),
+        table_area.height,
+    );
+    draw_category_plots(cx, [trend, gauge], sample.model_context_window, frame, ramp);
+}
+
+fn draw_category_plots(
+    cx: &mut RenderCx<'_>,
+    [trend, gauge]: [Rect; 2],
+    limit: Option<u32>,
+    frame: &Frame<'_>,
+    ramp: &Ramp,
+) {
+    let mut values = Vec::new();
+    for (index, used) in frame
+        .categories
+        .into_iter()
+        .take(usize::from(trend.height.saturating_sub(1)))
+        .enumerate()
+    {
+        let row = u16::try_from(index).unwrap_or_default() + 1;
+        let y = trend.y + row;
+        frame.trend(
+            index,
+            usize::from(trend.width).saturating_mul(2),
+            &mut values,
+        );
+        Spark::new(ramp, &values, BACKGROUND)
+            .least_span(16.0)
+            .phase(frame.phase + CATEGORY_TONES[index])
+            .render(Rect::new(trend.x, y, trend.width, 1), cx);
+        if let Some(limit) = limit.filter(|_| gauge.width != 0) {
+            let tone = CATEGORY_TONES[index];
+            GradientBar::new(ramp, f64::from(limit), BACKGROUND)
+                .part(used, tone, tone + 0.20)
+                .phase(frame.phase)
+                .tail(EDGE)
+                .render(Rect::new(gauge.x, y, gauge.width, 1), cx);
         }
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the gauge takes a unit interval"
-)]
-fn gauge_ratio(ratio: f64) -> f32 {
-    ratio.clamp(0.0, 1.0) as f32
-}
-
-fn draw_turns(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
-    let inside = panel(cx, area, "RECENT TURNS", frame.reveal(3));
+fn draw_turns(cx: &mut RenderCx<'_>, inside: Rect, session: &Session, frame: &Frame<'_>) {
     let rows = session
         .history
         .iter()
         .rev()
         .take(usize::from(inside.height.saturating_sub(1)));
     let values = VecSource::from_rows(
-        rows.map(|turn| {
-            vec![
-                Count(turn.number).to_string(),
-                Count(turn.latest).to_string(),
-                signed(i64::from(turn.latest) - i64::from(turn.start)),
-                Count(turn.samples).to_string(),
-            ]
-        })
-        .collect(),
+        rows.enumerate()
+            .map(|(index, turn)| {
+                let current = if index == 0 {
+                    rounded_count(frame.used).0
+                } else {
+                    u64::from(turn.latest)
+                };
+                vec![
+                    Count(turn.number).to_string(),
+                    Count(current).to_string(),
+                    signed(i64::try_from(current).unwrap_or(i64::MAX) - i64::from(turn.start)),
+                    Count(turn.samples).to_string(),
+                ]
+            })
+            .collect(),
     );
     Table::new(
         values,
@@ -388,97 +380,87 @@ fn scale_ceiling(peak: u32, limit: Option<u32>) -> u32 {
         .max(1)
 }
 
-fn draw_growth(cx: &mut RenderCx<'_>, area: Rect, session: &Session, frame: &Frame) {
-    let inside = panel(cx, area, "CONTEXT PER TURN", frame.reveal(2));
-    let shown = usize::from(inside.width.saturating_sub(8) / 2).max(2);
-    let turns = session
-        .history
-        .iter()
-        .skip(session.history.len().saturating_sub(shown));
-    let peak = turns.clone().map(|turn| turn.latest).max().unwrap_or(0);
-    let mut points: Vec<_> = turns
-        .map(|turn| (f64::from(turn.number), f64::from(turn.latest)))
-        .collect();
-    if let Some(last) = points.last_mut() {
-        last.1 = frame.values.used;
+fn draw_growth(
+    cx: &mut RenderCx<'_>,
+    inside: Rect,
+    session: &Session,
+    frame: &Frame<'_>,
+    ramp: &Ramp,
+) {
+    if inside.width <= 10 || inside.height <= 1 {
+        return;
     }
-    let Some(&(first, _)) = points.first() else {
+    let Some(first) = session
+        .history
+        .get(session.history.len().saturating_sub(CHART_TURNS))
+    else {
         return;
     };
-    let single = points.len() == 1;
-    let (last, latest) = points.last().copied().unwrap_or((first, 0.0));
+    let last = session.history.back().unwrap_or(first);
+    let axis = 9;
+    let plot = Rect::new(
+        inside.x + axis,
+        inside.y,
+        inside.width - axis,
+        inside.height - 1,
+    );
+    let mut values = Vec::new();
+    frame.chart(usize::from(plot.width).saturating_mul(2), &mut values);
     let limit = session
         .sample
         .and_then(|sample| sample.model_context_window);
-    let animated = u32::try_from(rounded_count(frame.values.used).0).unwrap_or(u32::MAX);
-    let ceiling = scale_ceiling(peak.max(animated), limit);
-    let end = last + 1.0;
-    if !single {
-        points.push((end, latest));
-    }
-    let cap = limit
-        .filter(|limit| *limit <= ceiling)
-        .map(|limit| [(first, f64::from(limit)), (end, f64::from(limit))]);
-    let mut datasets = Vec::new();
-    if !single {
-        datasets.push(
-            Dataset::new(&points)
-                .marker(Marker::Braille)
-                .style(Style::new().fg(Color::Rgb(23, 69, 54)))
-                .graph_type(GraphType::StepArea),
-        );
-    }
-    datasets.push(
-        Dataset::new(&points)
-            .marker(Marker::Braille)
-            .style(Style::new().fg(GREEN))
-            .graph_type(if single {
-                GraphType::Scatter
-            } else {
-                GraphType::Line
-            }),
+    let peak = values.iter().copied().fold(frame.used, f64::max);
+    let ceiling = scale_ceiling(
+        u32::try_from(rounded_count(peak).0).unwrap_or(u32::MAX),
+        limit,
     );
-    if let Some(cap) = cap.as_ref() {
-        datasets.push(
-            Dataset::new(cap)
-                .marker(Marker::Braille)
-                .style(Style::new().fg(EDGE))
-                .graph_type(GraphType::Line),
+    let row_style = style(MUTED, BACKGROUND);
+    for (row, value) in [
+        (0, ceiling),
+        (plot.height / 2, ceiling / 2),
+        (plot.height - 1, 0),
+    ] {
+        Paragraph::new(Count(value).to_string())
+            .style(row_style)
+            .render(Rect::new(inside.x, inside.y + row, axis - 1, 1), cx);
+    }
+    Area::new(ramp, &values, (0.0, f64::from(ceiling)), BACKGROUND)
+        .phase(frame.phase)
+        .fill_fade(0.38)
+        .render(plot, cx);
+
+    let captions = Rect::new(plot.x, plot.y + plot.height, plot.width, 1);
+    Paragraph::new(format!("Turn {}", first.number))
+        .style(row_style)
+        .render(captions, cx);
+    if last.number != first.number && captions.width >= 24 {
+        let label = format!("Turn {}", last.number);
+        let width = u16::try_from(label.len())
+            .unwrap_or(captions.width)
+            .min(captions.width);
+        Paragraph::new(label).style(row_style).render(
+            Rect::new(captions.x + captions.width - width, captions.y, width, 1),
+            cx,
         );
     }
-    let [first_label, last_label] = [format!("{first:.0}"), format!("{last:.0}")];
-    let x_labels = [
-        first_label.as_str(),
-        if single { "" } else { last_label.as_str() },
-    ];
-    let max_label = Count(ceiling).to_string();
-    let half_label = Count(ceiling / 2).to_string();
-    Chart::new(&datasets)
-        .background(style(INK, BACKGROUND))
-        .x_axis(
-            Axis::new()
-                .bounds([first, end])
-                .labels(&x_labels)
-                .style(style(EDGE, BACKGROUND))
-                .label_style(style(MUTED, BACKGROUND)),
-        )
-        .y_axis(
-            Axis::new()
-                .bounds([0.0, f64::from(ceiling)])
-                .labels(&["0", &half_label, &max_label])
-                .style(style(EDGE, BACKGROUND))
-                .label_style(style(MUTED, BACKGROUND)),
-        )
-        .render(inside, cx);
 }
+
+const TITLES: [&str; 6] = [
+    "WINDOW CAPACITY",
+    "WHERE TOKENS GO",
+    "CONTEXT PER TURN",
+    "RECENT TURNS",
+    "SESSION EVENTS",
+    "SESSION MIX BY MODEL",
+];
 
 pub(crate) fn draw(
     cx: &mut RenderCx<'_>,
     area: Rect,
     session: &Session,
-    frame: &Frame,
+    frame: &Frame<'_>,
     unavailable: bool,
-) {
+) -> [Option<Rect>; 6] {
     Block::new().style(style(INK, BACKGROUND)).render(area, cx);
     let capacity_height = if area.height >= 30 { 6 } else { 5 };
     let outer = Layout::vertical([
@@ -488,37 +470,34 @@ pub(crate) fn draw(
         Constraint::Length(1),
     ])
     .split(area);
-    let [header, capacity_area, body, footer] = outer.segments.as_slice() else {
-        return;
+    let [header, capacity, body, footer] = outer.segments.as_slice() else {
+        return [None; 6];
     };
     Paragraph::new(" TOKENS   /   SESSION CONTEXT")
         .style(bold(GREEN, BACKGROUND))
         .render(*header, cx);
-    draw_capacity(cx, *capacity_area, session, frame);
 
+    let mut panels = [Some(*capacity), None, None, None, None, None];
     if area.width >= 94 {
         let columns = Layout::horizontal([Constraint::Fill(5), Constraint::Fill(4)]).split(*body);
         if let [left, right] = columns.segments.as_slice() {
             let rows = Layout::vertical([Constraint::Length(7), Constraint::Fill(1)]).split(*left);
             if let [categories, turns] = rows.segments.as_slice() {
-                draw_breakdown(cx, *categories, session, frame);
-                let models: Vec<_> = session.model_totals().collect();
-                if models.len() > 1 && turns.height >= 12 {
+                panels[1] = Some(*categories);
+                panels[3] = Some(*turns);
+                if frame.models.len() > 1 && turns.height >= 12 {
                     let rows = Layout::vertical([Constraint::Fill(1), Constraint::Length(5)])
                         .split(*turns);
                     if let [turns, mix] = rows.segments.as_slice() {
-                        draw_turns(cx, *turns, session, frame);
-                        draw_models(cx, *mix, &models, frame);
+                        panels[3] = Some(*turns);
+                        panels[5] = Some(*mix);
                     }
-                } else {
-                    draw_turns(cx, *turns, session, frame);
                 }
             }
             let rows = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
             if let [chart, events] = rows.segments.as_slice() {
-                draw_growth(cx, *chart, session, frame);
-                LogView::new(&session.events)
-                    .render(panel(cx, *events, "SESSION EVENTS", frame.reveal(4)), cx);
+                panels[2] = Some(*chart);
+                panels[4] = Some(*events);
             }
         }
     } else {
@@ -529,10 +508,26 @@ pub(crate) fn draw(
         ])
         .split(*body);
         if let [categories, chart, events] = rows.segments.as_slice() {
-            draw_breakdown(cx, *categories, session, frame);
-            draw_growth(cx, *chart, session, frame);
-            LogView::new(&session.events)
-                .render(panel(cx, *events, "SESSION EVENTS", frame.reveal(4)), cx);
+            panels[1] = Some(*categories);
+            panels[2] = Some(*chart);
+            panels[4] = Some(*events);
+        }
+    }
+    let ramp = Ramp::new(&STOPS);
+    for (index, (slot, title)) in panels.iter_mut().zip(TITLES).enumerate() {
+        let Some(area) = *slot else { continue };
+        let (inner, painted) = panel(cx, area, title, frame.reveal(index));
+        *slot = Some(painted);
+        if inner.width == 0 || inner.height == 0 {
+            continue;
+        }
+        match index {
+            0 => draw_capacity(cx, inner, session, frame, &ramp),
+            1 => draw_breakdown(cx, inner, session, frame, &ramp),
+            2 => draw_growth(cx, inner, session, frame, &ramp),
+            3 => draw_turns(cx, inner, session, frame),
+            4 => LogView::new(&session.events).render(inner, cx),
+            _ => draw_models(cx, inner, frame, &ramp),
         }
     }
     let status = if unavailable {
@@ -543,4 +538,20 @@ pub(crate) fn draw(
     Paragraph::new(format!(" {status}    •    q quit"))
         .style(style(MUTED, BACKGROUND))
         .render(*footer, cx);
+    panels
+}
+
+pub(crate) fn fade_panels(grid: &mut Grid, panels: [Option<Rect>; 6], frame: &Frame<'_>) {
+    let duration = Duration::from_secs(1);
+    let palette = Palette::new([213, 232, 226], [5, 15, 14]);
+    let fade = Effect::fade(BACKGROUND, duration, Ease::Linear).reversed();
+    let border = Effect::outline(BorderDraw::FromTop, duration, Ease::Linear).reversed();
+    for (index, area) in panels.into_iter().enumerate() {
+        let progress = frame.reveal(index);
+        if let Some(area) = area.filter(|_| progress < 1.0) {
+            let elapsed = duration.mul_f32(progress);
+            fade.render(elapsed, grid, area, &palette);
+            border.render(elapsed, grid, area, &palette);
+        }
+    }
 }

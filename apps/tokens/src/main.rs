@@ -20,7 +20,7 @@ mod presentation;
 mod screen;
 mod session;
 
-use presentation::{Frame, Presentation};
+use presentation::Presentation;
 use session::{Follow, Session};
 
 const DEFAULT_SIZE: (u16, u16) = (120, 36);
@@ -38,9 +38,7 @@ struct Dashboard {
 }
 
 impl Dashboard {
-    fn draw(&self, mut cx: RenderCx<'_>, area: Rect, frame: &Frame) {
-        let start = self.timings.as_ref().map(|_| Instant::now());
-        screen::draw(&mut cx, area, &self.session, frame, self.unavailable);
+    fn record_draw(&self, start: Option<Instant>) {
         if let Some((start, timings)) = start.zip(self.timings.as_ref()) {
             let mut timings = timings.borrow_mut();
             if timings.len() < TIMING_LIMIT {
@@ -77,7 +75,16 @@ impl App for Dashboard {
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
         let frame = self.presentation.frame(self.epoch.elapsed());
-        self.draw(RenderCx::new(grid, clusters, &self.theme), area, &frame);
+        let start = self.timings.as_ref().map(|_| Instant::now());
+        let panels = screen::draw(
+            &mut RenderCx::new(grid, clusters, &self.theme),
+            area,
+            &self.session,
+            &frame,
+            self.unavailable,
+        );
+        screen::fade_panels(grid, panels, &frame);
+        self.record_draw(start);
     }
 
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
@@ -85,11 +92,20 @@ impl App for Dashboard {
         let mode = frame.mode();
         let chart = frame.chart_render_config();
         let (grid, clusters, images) = frame.parts();
-        let cx = RenderCx::new(grid, clusters, &self.theme)
+        let start = self.timings.as_ref().map(|_| Instant::now());
+        let mut cx = RenderCx::new(grid, clusters, &self.theme)
             .image_sink(images)
             .render_mode(mode)
             .chart_render_config(chart);
-        self.draw(cx, area, &presentation);
+        let panels = screen::draw(
+            &mut cx,
+            area,
+            &self.session,
+            &presentation,
+            self.unavailable,
+        );
+        screen::fade_panels(grid, panels, &presentation);
+        self.record_draw(start);
     }
 }
 
@@ -155,9 +171,9 @@ fn main() -> io::Result<()> {
     source.read(&mut session)?;
     let timings = timing.then(|| Rc::new(RefCell::new(Vec::new())));
     let motion = if snapshot {
-        lunatui_runtime::MotionPolicy::new(true)
+        lunatui_motion::MotionPolicy::new(true)
     } else {
-        lunatui_runtime::MotionPolicy::from_env()
+        lunatui_motion::MotionPolicy::from_env()
     };
     let mut app = Dashboard {
         source,
