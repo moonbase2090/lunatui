@@ -9,6 +9,8 @@ mod replies;
 
 #[cfg(unix)]
 pub use probe::probe_fd;
+#[cfg(unix)]
+pub(crate) use probe::probe_vector;
 pub use replies::RecordedTerminal;
 
 use std::time::Duration;

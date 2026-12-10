@@ -164,6 +164,34 @@ fn decoded(packet: &[u8]) -> Result<Frame, Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn startup_probe_is_terminated_and_finds_only_the_supported_capability_reply()
+-> Result<(), Box<dyn std::error::Error>> {
+    use lumen_vector_wire::{Capabilities, encode_capabilities, encode_envelope};
+
+    let probe = crate::vector_probe().ok_or("failed to build the query")?;
+    let query = probe
+        .query
+        .strip_suffix(b"\x1b\\")
+        .ok_or("missing APC terminator")?;
+    assert_eq!(
+        decoded(query)?,
+        Frame {
+            id: 0,
+            action: Action::Query
+        }
+    );
+    assert_eq!((probe.reply)(query), None);
+
+    let smaller = encode_envelope(&encode_capabilities(&Capabilities::format(16, 120, 480)))?;
+    assert_eq!((probe.reply)(&smaller), None);
+    let response = encode_envelope(&encode_capabilities(&Capabilities::format(64, 120, 480)))?;
+    let typed = [b"a".as_slice(), &response, b"b"].concat();
+    assert_eq!((probe.reply)(&typed), Some(1..1 + response.len()));
+    assert_eq!((probe.reply)(&response[..response.len() - 1]), None);
+    Ok(())
+}
+
+#[test]
 fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fallback()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut sink = VectorCapture::default();

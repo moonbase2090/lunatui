@@ -1,15 +1,49 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use core::num::NonZeroU32;
+use core::{num::NonZeroU32, ops::Range};
 
 use lumen_vector_wire::{
-    Action, Cap, CellRect, Draw, El, Frame, Join, MAX_SIDE_PX, ONE_PX, Paint, Place, Pt, Put, Rule,
-    Stop, Stroke, encode_frame_envelope,
+    Action, Cap, Capabilities, CellRect, Draw, El, Frame, Join, MAX_SIDE_PX, ONE_PX, Paint, Place,
+    Pt, Put, Rule, Scan, Stop, Stroke, decode_capabilities, encode_frame_envelope, scan_envelope,
 };
 use lunatui_core::{Color, Rect};
 use lunatui_image::VectorPackets;
+use lunatui_runtime::VectorProbe;
 use lunatui_widgets::RenderCx;
+
+/// Returns the startup query for a dashboard using the Lumen vector renderer.
+#[must_use]
+pub fn vector_probe() -> Option<VectorProbe> {
+    const APC_TERMINATOR: &[u8] = b"\x1b\\";
+    let mut query = encode_frame_envelope(&Frame {
+        id: 0,
+        action: Action::Query,
+    })
+    .ok()?;
+    query.extend_from_slice(APC_TERMINATOR);
+    Some(VectorProbe {
+        query,
+        reply: find_capabilities,
+    })
+}
+
+fn find_capabilities(bytes: &[u8]) -> Option<Range<usize>> {
+    let mut offset = 0;
+    loop {
+        match scan_envelope(bytes.get(offset..)?) {
+            Scan::Need => return None,
+            Scan::Skip(count) => offset += count,
+            Scan::Frame { consumed, payload } => {
+                let end = offset + consumed;
+                if decode_capabilities(payload) == Ok(Capabilities::format(64, 120, 480)) {
+                    return Some(offset..end);
+                }
+                offset = end;
+            }
+        }
+    }
+}
 
 pub(crate) fn draw(
     cx: &mut RenderCx<'_>,

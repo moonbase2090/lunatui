@@ -234,6 +234,11 @@ impl PixelLayer {
         self.cell_pixels = Some(cell);
     }
 
+    /// Enables vector presentation after the active terminal confirms the capability.
+    pub fn enable_lumen_vector(&mut self) {
+        self.vectors.get_or_insert_with(VectorLayer::new);
+    }
+
     /// Starts a frame; call before the first [`image`](Self::image).
     pub fn begin_frame(&mut self) {
         self.out.clear();

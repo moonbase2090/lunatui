@@ -3,6 +3,7 @@
 
 use std::fs::File;
 use std::io::{self, Write};
+use std::ops::Range;
 use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::panic;
 use std::sync::Mutex;
@@ -149,6 +150,19 @@ pub struct Session<W> {
 }
 
 impl<W: Write> Session<W> {
+    /// Exchanges a terminated vector capability query after the alternate-screen switch.
+    /// Returns whether the supplied decoder found a capability reply and preserves typed input.
+    ///
+    /// # Errors
+    /// Returns an I/O error when the terminal exchange fails.
+    pub fn probe_vector(
+        &self,
+        query: &[u8],
+        reply: impl Fn(&[u8]) -> Option<Range<usize>>,
+    ) -> io::Result<(bool, Vec<u8>)> {
+        crate::caps::probe_vector(self.tty.as_fd(), query, reply)
+    }
+
     /// Opens a fullscreen session on the controlling terminal.
     ///
     /// # Errors
