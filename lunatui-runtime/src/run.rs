@@ -163,12 +163,11 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
             crate::ChartRenderMode::Auto | crate::ChartRenderMode::LumenVector
         )
         && direct_terminal()
-        && let Some(cell) = images.cell_pixels().or_else(terminal_cell_pixels)
         && let Some(probe) = app.vector_probe()
         && let Ok((supported, input)) = session.probe_vector(&probe.query, probe.reply)
     {
         pending_input.extend(input);
-        if supported {
+        if supported && let Some(cell) = terminal_cell_pixels().or_else(|| images.cell_pixels()) {
             images.set_cell_pixels(cell);
             images.enable_lumen_vector();
             chart_caps = chart_caps.with_lumen_vector(true);
@@ -544,7 +543,12 @@ fn dispatch<A: App>(
                     *cell = now;
                 }
                 #[cfg(feature = "image-presenter")]
-                if frames.images.mode().is_pixels() {
+                if frames.images.mode().is_pixels()
+                    || frames
+                        .charts
+                        .capabilities()
+                        .supports(crate::ChartRenderMode::LumenVector)
+                {
                     frames.images.set_cell_pixels(now);
                 }
             }
