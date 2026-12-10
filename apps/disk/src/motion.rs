@@ -7,6 +7,12 @@ use lunatui_motion::{Ease, FrameClock, Keyed, MotionPolicy, Stagger, Timing, Val
 
 use crate::scan::{Counts, FolderRow, mib};
 
+enum Navigation {
+    Settled,
+    Pending,
+    Started(Duration),
+}
+
 pub(super) struct Motion {
     policy: MotionPolicy,
     clock: FrameClock,
@@ -16,7 +22,7 @@ pub(super) struct Motion {
     was_animating: bool,
     reveal: Stagger,
     timing: Timing,
-    navigation: Option<Duration>,
+    navigation: Navigation,
     counters: [Value; 3],
     target: Counts,
     ranks: Keyed<usize>,
@@ -39,7 +45,7 @@ impl Motion {
             )
             .with_policy(policy),
             timing,
-            navigation: None,
+            navigation: Navigation::Settled,
             counters: [Value::new(0.0); 3],
             target: Counts::default(),
             ranks: Keyed::new(timing),
@@ -52,15 +58,18 @@ impl Motion {
         let elapsed = now.saturating_duration_since(*self.started.get_or_insert(now));
         let frame = self.clock.tick(elapsed);
         self.elapsed = frame.time;
+        if matches!(self.navigation, Navigation::Pending) {
+            self.navigation = Navigation::Started(self.elapsed);
+        }
         if !self.policy.is_reduced() && animating && self.was_animating {
             self.color_elapsed += frame.dt;
         }
-        self.was_animating = animating;
+        self.was_animating = scanning || self.active();
         frame.skipped
     }
 
     pub(super) fn navigate(&mut self) {
-        self.navigation = Some(self.elapsed);
+        self.navigation = Navigation::Pending;
     }
 
     pub(super) fn active(&self) -> bool {
@@ -137,9 +146,11 @@ impl Motion {
     }
 
     pub(super) fn folder(&self) -> f32 {
-        self.navigation.map_or(1.0, |start| {
-            self.timing.progress(self.elapsed.saturating_sub(start))
-        })
+        match self.navigation {
+            Navigation::Settled => 1.0,
+            Navigation::Pending => self.timing.progress(Duration::ZERO),
+            Navigation::Started(start) => self.timing.progress(self.elapsed.saturating_sub(start)),
+        }
     }
 
     pub(super) fn is_reduced(&self) -> bool {

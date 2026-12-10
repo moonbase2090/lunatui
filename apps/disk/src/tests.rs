@@ -182,3 +182,86 @@ fn counts_ease_from_the_current_value_and_reduced_motion_snaps() {
     assert_eq!(reduced.counts().files, next.files);
     assert!(!reduced.active());
 }
+
+#[test]
+fn folder_navigation_starts_on_the_first_render_after_idle() {
+    let start = Instant::now();
+    let mut motion = Motion::new(MotionPolicy::new(false));
+    motion.frame(start, false);
+    motion.frame(start + Duration::from_millis(600), false);
+    assert!(!motion.active());
+
+    motion.navigate();
+    assert!(motion.active());
+    let first = start + Duration::from_secs(5);
+    motion.frame(first, false);
+    assert!(motion.folder() <= f32::EPSILON);
+    motion.frame(first + Duration::from_millis(80), false);
+    assert!((0.0..1.0).contains(&motion.folder()));
+    motion.frame(first + Duration::from_millis(180), false);
+    assert!(motion.folder() >= 1.0);
+    assert!(!motion.active());
+}
+
+#[test]
+fn rank_and_share_follow_the_folder_when_rankings_change() {
+    let start = Instant::now();
+    let row = |id, bytes| scan::FolderRow {
+        id,
+        name: format!("folder-{id}").into(),
+        counts: scan::Counts {
+            bytes,
+            ..scan::Counts::default()
+        },
+        activity: scan::Activity::default(),
+    };
+    let totals = |bytes| scan::Counts {
+        bytes,
+        ..scan::Counts::default()
+    };
+    let before = [row(1, 600), row(2, 400)];
+    let after = [row(2, 900), row(1, 600)];
+
+    let mut motion = Motion::new(MotionPolicy::new(false));
+    motion.frame(start, false);
+    motion.retarget_rows(before.iter(), totals(1000));
+    let change = start + Duration::from_millis(600);
+    motion.frame(change, false);
+    motion.retarget_rows(after.iter(), totals(1500));
+    assert_eq!(motion.row_rank(1), Some(0.0));
+    assert_eq!(motion.row_share(1), Some(0.6));
+
+    motion.frame(change + Duration::from_millis(80), false);
+    assert!(
+        motion
+            .row_rank(1)
+            .is_some_and(|rank| (0.0..1.0).contains(&rank))
+    );
+    assert!(
+        motion
+            .row_share(1)
+            .is_some_and(|share| (0.4..0.6).contains(&share))
+    );
+    motion.frame(change + Duration::from_millis(180), false);
+    assert!(!motion.active());
+}
+
+#[test]
+fn the_opening_reveals_bands_in_order_and_reduced_motion_snaps() {
+    let start = Instant::now();
+    let mut motion = Motion::new(MotionPolicy::new(false));
+    motion.frame(start, false);
+    motion.frame(start + Duration::from_millis(120), false);
+    assert!(motion.band(0) > motion.band(1));
+    assert!(motion.band(1) > motion.band(2));
+    motion.frame(start + Duration::from_millis(500), false);
+    assert!(motion.band(3) >= 1.0);
+    assert!(!motion.active());
+
+    let mut reduced = Motion::new(MotionPolicy::new(true));
+    reduced.frame(start, false);
+    assert!(reduced.band(3) >= 1.0);
+    reduced.navigate();
+    assert!(reduced.folder() >= 1.0);
+    assert!(!reduced.active());
+}
