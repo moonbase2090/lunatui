@@ -1267,6 +1267,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunatui-ram"
+version = "0.1.49"
+dependencies = [
+ "lunatui-core",
+ "lunatui-layout",
+ "lunatui-runtime",
+ "lunatui-term",
+ "lunatui-theme",
+ "lunatui-widgets",
+]
+
+[[package]]
 name = "lunatui-ratatui"
 version = "0.1.49"
 dependencies = [

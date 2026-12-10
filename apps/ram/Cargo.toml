@@ -1,0 +1,24 @@
+[package]
+name = "lunatui-ram"
+description = "A live memory dashboard built with Lunatui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "ram"
+path = "src/main.rs"
+
+[dependencies]
+lunatui-core = { path = "../../lunatui-core" }
+lunatui-layout = { path = "../../lunatui-layout" }
+lunatui-runtime = { path = "../../lunatui-runtime" }
+lunatui-term = { path = "../../lunatui-term" }
+lunatui-theme = { path = "../../lunatui-theme" }
+lunatui-widgets = { path = "../../lunatui-widgets", default-features = false, features = ["chart", "pixel-chart", "line-gauge", "sparkline", "stacked-bar"] }
+
+[lints]
+workspace = true

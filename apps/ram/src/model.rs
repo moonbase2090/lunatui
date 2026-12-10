@@ -1,0 +1,252 @@
+// Copyright (c) 2026 Moonbase 2090 LLC
+// SPDX-License-Identifier: MIT
+
+use std::collections::{HashMap, VecDeque};
+
+use crate::sample::{AppUse, Reading};
+
+pub(crate) const SAMPLES_PER_SECOND: f64 = 2.0;
+const SAMPLE_RATE: usize = 2;
+pub(crate) const APP_WINDOW_SECONDS: usize = 4;
+pub(crate) const TOTAL_WINDOW_SECONDS: usize = 20;
+const EVENT_LIMIT: usize = 8;
+const GROWTH_EVENT_BYTES: u64 = 256 * 1024 * 1024;
+pub(crate) const HIGH_PERCENT: u32 = 85;
+pub(crate) const CRIT_PERCENT: u32 = 95;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Load {
+    Nominal,
+    High,
+    Crit,
+}
+
+impl Load {
+    pub(crate) fn of(ratio: f64) -> Self {
+        if ratio * 100.0 >= f64::from(CRIT_PERCENT) {
+            Self::Crit
+        } else if ratio * 100.0 >= f64::from(HIGH_PERCENT) {
+            Self::High
+        } else {
+            Self::Nominal
+        }
+    }
+
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::Nominal => "nominal",
+            Self::High => "high",
+            Self::Crit => "crit",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum EventKind {
+    Growth,
+    Level,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Event {
+    pub(crate) at: String,
+    pub(crate) kind: EventKind,
+    pub(crate) text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Row {
+    App(AppUse),
+    Other(u64),
+    System(u64),
+}
+
+impl Row {
+    pub(crate) fn name(&self) -> &str {
+        match self {
+            Self::App(app) => &app.name,
+            Self::Other(_) => "other",
+            Self::System(_) => "system",
+        }
+    }
+
+    pub(crate) fn bytes(&self) -> u64 {
+        match self {
+            Self::App(app) => app.bytes,
+            Self::Other(bytes) | Self::System(bytes) => *bytes,
+        }
+    }
+}
+
+const TWEEN_DONE: u64 = 1000;
+
+pub(crate) const TOP_APPS: usize = 10;
+
+#[derive(Default)]
+pub(crate) struct Model {
+    pub(crate) machine: String,
+    pub(crate) latest: Option<Reading>,
+    pub(crate) rows: Vec<Row>,
+    pub(crate) denominator: u64,
+    history: HashMap<String, VecDeque<u64>>,
+    pub(crate) total: VecDeque<(f64, f64)>,
+    pub(crate) events: VecDeque<Event>,
+    pub(crate) selected: usize,
+    pub(crate) load: Option<Load>,
+    pub(crate) unavailable: bool,
+    pub(crate) ticks: u32,
+    before: HashMap<String, u64>,
+    progress: u64,
+}
+
+impl Model {
+    pub(crate) fn new(machine: String) -> Self {
+        Self {
+            machine,
+            progress: TWEEN_DONE,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn push(&mut self, reading: Reading, clock: &str) {
+        self.ticks += 1;
+        let at = f64::from(self.ticks) / SAMPLES_PER_SECOND;
+        let keep = APP_WINDOW_SECONDS * SAMPLE_RATE;
+        let previous = self.history.clone();
+        let mut named = reading.apps.clone();
+        named.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
+        let sum: u64 = named.iter().map(|app| app.bytes).sum();
+        let mut rows: Vec<Row> = Vec::new();
+        let mut other = 0;
+        for (index, app) in named.into_iter().enumerate() {
+            if index < TOP_APPS {
+                rows.push(Row::App(app));
+            } else {
+                other += app.bytes;
+            }
+        }
+        if other > 0 {
+            rows.push(Row::Other(other));
+        }
+        let system = reading.used.saturating_sub(sum);
+        if system > 0 {
+            rows.push(Row::System(system));
+        }
+        self.denominator = reading.used.max(sum).max(1);
+        for row in &rows {
+            let series = self.history.entry(row.name().to_owned()).or_default();
+            series.push_back(row.bytes());
+            while series.len() > keep {
+                series.pop_front();
+            }
+        }
+        let kept: Vec<String> = rows.iter().map(|row| row.name().to_owned()).collect();
+        self.history.retain(|name, _| kept.contains(name));
+        for row in &rows {
+            let Row::App(app) = row else {
+                continue;
+            };
+            let before = previous
+                .get(&app.name)
+                .and_then(|series| series.back().copied());
+            if let Some(before) = before
+                && app.bytes >= before + GROWTH_EVENT_BYTES
+            {
+                self.event(
+                    clock,
+                    EventKind::Growth,
+                    format!("{} +{:.1} GB", app.name, gigabytes(app.bytes - before)),
+                );
+            }
+        }
+        let ratio = mib(reading.used) / mib(reading.total).max(1.0);
+        let load = Load::of(ratio);
+        if let Some(before) = self.load.filter(|before| *before != load) {
+            self.event(
+                clock,
+                EventKind::Level,
+                format!("load {} → {}", before.word(), load.word()),
+            );
+        }
+        self.load = Some(load);
+        self.total.push_back((at, gigabytes(reading.used)));
+        while self.total.len() > TOTAL_WINDOW_SECONDS * SAMPLE_RATE {
+            self.total.pop_front();
+        }
+        self.selected = self.selected.min(rows.len().saturating_sub(1));
+        self.before = self
+            .rows
+            .iter()
+            .map(|row| (row.name().to_owned(), row.bytes()))
+            .collect();
+        self.progress = if self.before.is_empty() {
+            TWEEN_DONE
+        } else {
+            0
+        };
+        self.rows = rows;
+        self.latest = Some(reading);
+    }
+
+    pub(crate) fn moving(&self) -> bool {
+        self.progress < TWEEN_DONE
+    }
+
+    pub(crate) fn tween_to(&mut self, thousandths: u64) {
+        self.progress = thousandths.min(TWEEN_DONE);
+    }
+
+    pub(crate) fn shown(&self, row: &Row) -> u64 {
+        let to = row.bytes();
+        let Some(from) = self.before.get(row.name()).copied() else {
+            return to;
+        };
+        let p = self.progress.min(TWEEN_DONE);
+        let eased = p * p * (3 * TWEEN_DONE - 2 * p) / (TWEEN_DONE * TWEEN_DONE);
+        let (from, to, eased) = (i128::from(from), i128::from(to), i128::from(eased));
+        let at = from + (to - from) * eased / i128::from(TWEEN_DONE);
+        u64::try_from(at).unwrap_or(0)
+    }
+
+    fn event(&mut self, clock: &str, kind: EventKind, text: String) {
+        self.events.push_front(Event {
+            at: clock.to_owned(),
+            kind,
+            text,
+        });
+        self.events.truncate(EVENT_LIMIT);
+    }
+
+    pub(crate) fn series(&self, name: &str) -> Vec<f64> {
+        self.history
+            .get(name)
+            .map(|series| series.iter().map(|bytes| mib(*bytes)).collect())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn delta(&self, name: &str) -> Option<i128> {
+        let series = self.history.get(name)?;
+        let (first, last) = (series.front()?, series.back()?);
+        (series.len() > 1).then(|| i128::from(*last) - i128::from(*first))
+    }
+
+    pub(crate) fn select(&mut self, step: isize) {
+        let last = self.rows.len().saturating_sub(1);
+        self.selected = self.selected.saturating_add_signed(step).min(last);
+    }
+
+    pub(crate) fn seconds_covered(&self, name: &str) -> f64 {
+        self.history.get(name).map_or(0.0, |series| {
+            f64::from(u32::try_from(series.len().saturating_sub(1)).unwrap_or(0))
+                / SAMPLES_PER_SECOND
+        })
+    }
+}
+
+pub(crate) fn mib(bytes: u64) -> f64 {
+    f64::from(u32::try_from(bytes >> 20).unwrap_or(u32::MAX))
+}
+
+pub(crate) fn gigabytes(bytes: u64) -> f64 {
+    mib(bytes) / 1024.0
+}

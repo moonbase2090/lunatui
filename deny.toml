@@ -43,6 +43,7 @@ allow = [
     "lunatui-image",
     "lunatui-layout",
     "lunatui-prismattyc",
+    "lunatui-ram",
     "lunatui-ratatui",
     "lunatui-runtime",
     "lunatui-term",
