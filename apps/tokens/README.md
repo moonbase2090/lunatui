@@ -17,6 +17,12 @@ Cached input is part of input, and reasoning is part of output, so the table
 counts each token once. Each category shows a sparkline of its most recent
 20 usage updates and the change since the previous update.
 
+Burn per minute uses cumulative token counts and the elapsed time between
+log records in the latest observed minute. On wider terminals, multiple
+models appear in the session mix as numbered labels. The mix uses observed
+changes in cumulative totals and labels usage without model metadata as
+Unspecified.
+
 The chart shows the latest usage for each visible turn and scales to those
 values. Recent turns show the net usage change and the number of updates.
 The event log shows timestamps, turn and compaction events, and usage changes.

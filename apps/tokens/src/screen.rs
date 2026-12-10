@@ -108,12 +108,22 @@ fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         remaining,
         percent,
         Count(session.compactions).to_string(),
+        session
+            .burn_per_minute()
+            .map_or_else(|| "—".to_owned(), |rate| rounded_count(rate).to_string()),
     ]]);
     let load = limit.map_or(INK, |limit| pressure(used, limit));
-    Table::new(values, vec![Constraint::Fill(1); 5])
+    Table::new(values, vec![Constraint::Fill(1); 6])
         .header(
-            ["In use", "Limit", "Available", "Used", "Compactions"]
-                .map(|label| (label, style(MUTED, BACKGROUND))),
+            [
+                "In use",
+                "Limit",
+                "Available",
+                "Used",
+                "Compactions",
+                "Burn / min",
+            ]
+            .map(|label| (label, style(MUTED, BACKGROUND))),
         )
         .style(bold(INK, BACKGROUND))
         .cell_styles(move |_, column| {
@@ -136,6 +146,40 @@ fn draw_capacity(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         );
         bar.render(
             Rect::new(inside.x, inside.y + 2, inside.width, inside.height - 2),
+            cx,
+        );
+    }
+}
+
+#[expect(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    reason = "nonnegative token count rounded for display"
+)]
+fn rounded_count(value: f64) -> Count<u64> {
+    Count(value.round() as u64)
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "bar segments use proportional screen widths"
+)]
+fn draw_models(cx: &mut RenderCx<'_>, area: Rect, models: &[(String, u64)]) {
+    let inside = panel(cx, area, "SESSION MIX BY MODEL");
+    let total = models.iter().map(|(_, count)| *count as f64).sum();
+    let bar = models.iter().zip([0, 10, 20, 30, 5, 15, 25, 35]).fold(
+        StackedBar::new(total).empty_style(style(EDGE, TRACK)),
+        |bar, ((_, count), step)| bar.part(*count as f64, ramp(step)),
+    );
+    bar.render(Rect::new(inside.x, inside.y, inside.width, 1), cx);
+    if inside.height > 1 {
+        let labels = models
+            .iter()
+            .map(|(model, count)| format!("{model} {}", Count(*count)))
+            .collect::<Vec<_>>()
+            .join("  ·  ");
+        Paragraph::new(labels).style(style(INK, BACKGROUND)).render(
+            Rect::new(inside.x, inside.y + 1, inside.width, inside.height - 1),
             cx,
         );
     }
@@ -406,7 +450,17 @@ pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, session: &Session, unavail
             let rows = Layout::vertical([Constraint::Length(7), Constraint::Fill(1)]).split(*left);
             if let [categories, turns] = rows.segments.as_slice() {
                 draw_breakdown(cx, *categories, session);
-                draw_turns(cx, *turns, session);
+                let models: Vec<_> = session.model_totals().collect();
+                if models.len() > 1 && turns.height >= 12 {
+                    let rows = Layout::vertical([Constraint::Fill(1), Constraint::Length(5)])
+                        .split(*turns);
+                    if let [turns, mix] = rows.segments.as_slice() {
+                        draw_turns(cx, *turns, session);
+                        draw_models(cx, *mix, &models);
+                    }
+                } else {
+                    draw_turns(cx, *turns, session);
+                }
             }
             let rows = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
             if let [chart, events] = rows.segments.as_slice() {
