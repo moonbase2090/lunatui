@@ -17,7 +17,7 @@ use lunatui_widgets::{
 
 use crate::{
     presentation::{CHART_TURNS, Frame},
-    session::{Count, Session},
+    session::{Count, LogStatus, Session},
 };
 
 pub(crate) const BACKGROUND: Color = Color::Rgb(5, 15, 14);
@@ -459,7 +459,7 @@ pub(crate) fn draw(
     area: Rect,
     session: &Session,
     frame: &Frame<'_>,
-    unavailable: bool,
+    log_status: LogStatus,
 ) -> [Option<Rect>; 6] {
     Block::new().style(style(INK, BACKGROUND)).render(area, cx);
     let capacity_height = if area.height >= 30 { 6 } else { 5 };
@@ -476,6 +476,29 @@ pub(crate) fn draw(
     Paragraph::new(" TOKENS   /   SESSION CONTEXT")
         .style(bold(GREEN, BACKGROUND))
         .render(*header, cx);
+    let status = match log_status {
+        LogStatus::Following => "FOLLOWING LOG",
+        LogStatus::Retrying => "LOG UNAVAILABLE • RETRYING",
+        LogStatus::Missing => "NO SESSION LOG",
+        LogStatus::Unreadable => "SESSION LOG UNREADABLE",
+    };
+    Paragraph::new(format!(" {status}    •    q quit"))
+        .style(style(MUTED, BACKGROUND))
+        .render(*footer, cx);
+    if matches!(log_status, LogStatus::Missing | LogStatus::Unreadable) {
+        let (inner, _) = panel(cx, *capacity, "SESSION LOG", 1.0);
+        let message = if log_status == LogStatus::Missing {
+            "No local session log found."
+        } else {
+            "Could not read the local session log."
+        };
+        Paragraph::new(format!(
+            "{message}\nOpen a readable session JSONL file with tokens <path>."
+        ))
+        .style(style(INK, BACKGROUND))
+        .render(inner, cx);
+        return [None; 6];
+    }
 
     let mut panels = [Some(*capacity), None, None, None, None, None];
     if area.width >= 94 {
@@ -530,14 +553,6 @@ pub(crate) fn draw(
             _ => draw_models(cx, inner, frame, &ramp),
         }
     }
-    let status = if unavailable {
-        "LOG UNAVAILABLE • RETRYING"
-    } else {
-        "FOLLOWING LOG"
-    };
-    Paragraph::new(format!(" {status}    •    q quit"))
-        .style(style(MUTED, BACKGROUND))
-        .render(*footer, cx);
     panels
 }
 

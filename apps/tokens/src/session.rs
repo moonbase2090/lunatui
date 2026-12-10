@@ -17,6 +17,14 @@ const EVENTS: usize = 160;
 pub(crate) const TREND_SAMPLES: usize = 20;
 const MODEL_LIMIT: usize = 6;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LogStatus {
+    Following,
+    Retrying,
+    Missing,
+    Unreadable,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub(crate) struct Usage {
     #[serde(rename = "input_tokens")]
@@ -462,6 +470,42 @@ mod tests {
     const AFTER_COMPACTION: &str = r#"{"type":"event_msg","timestamp":"2026-01-01T20:00:03Z","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":300,"cached_input_tokens":292,"output_tokens":1,"reasoning_output_tokens":0,"total_tokens":301}}}}"#;
 
     #[test]
+    fn missing_or_unreadable_default_log_has_an_empty_dashboard() {
+        use lunatui_core::{ClusterTable, Grid, Rect};
+        use lunatui_motion::MotionPolicy;
+        use lunatui_theme::{Theme, Variant};
+        use lunatui_widgets::RenderCx;
+
+        let session = Session::default();
+        let mut presentation =
+            crate::presentation::Presentation::new(&session, MotionPolicy::new(true));
+        let frame = presentation.frame(std::time::Duration::ZERO);
+        let theme = Theme::builtin(Variant::Dark);
+        for (status, message) in [
+            (LogStatus::Missing, "No local session log found."),
+            (
+                LogStatus::Unreadable,
+                "Could not read the local session log.",
+            ),
+        ] {
+            let mut grid = Grid::new(80, 24);
+            let mut clusters = ClusterTable::new();
+            crate::screen::draw(
+                &mut RenderCx::new(&mut grid, &mut clusters, &theme),
+                Rect::new(0, 0, 80, 24),
+                &session,
+                &frame,
+                status,
+            );
+            let screen = grid.display_text(&clusters);
+            assert!(screen.contains(message));
+            assert!(screen.contains("tokens <path>"));
+            assert!(!screen.contains("WINDOW CAPACITY"));
+            assert!(!screen.contains("Burn / min"));
+        }
+    }
+
+    #[test]
     fn burn_and_model_mix_use_cumulative_intervals_across_compaction() {
         let usage = |timestamp: &str, total: u64, window: u32| {
             serde_json::json!({
@@ -633,7 +677,7 @@ mod tests {
                 lunatui_core::Rect::new(0, 0, width, height),
                 &model,
                 &frame,
-                false,
+                LogStatus::Following,
             );
             let text = grid.display_text(&clusters);
             for expected in [
