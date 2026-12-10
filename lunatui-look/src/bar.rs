@@ -13,6 +13,7 @@ struct Part {
     amount: f64,
     from: f32,
     to: f32,
+    solid: Option<Color>,
 }
 
 /// A bar of parts that each run a gradient along the shared [`Ramp`].
@@ -51,6 +52,19 @@ impl<'a> GradientBar<'a> {
             amount: amount.max(0.0),
             from,
             to,
+            solid: None,
+        });
+        self
+    }
+
+    /// Adds a gap of `amount` in `color`, to set parts apart.
+    #[must_use]
+    pub fn gap(mut self, amount: f64, color: Color) -> Self {
+        self.parts.push(Part {
+            amount: amount.max(0.0),
+            from: 0.0,
+            to: 0.0,
+            solid: Some(color),
         });
         self
     }
@@ -90,7 +104,12 @@ impl<'a> GradientBar<'a> {
     }
 
     fn color(&self, part: usize, x: u16, start: u32, end: u32, width: u16) -> Color {
-        let Part { from, to, .. } = self.parts[part];
+        let Part {
+            from, to, solid, ..
+        } = self.parts[part];
+        if let Some(color) = solid {
+            return color;
+        }
         let span = f64::from(end.saturating_sub(start).max(1));
         let here = f64::from(u32::from(x) * 8 + 4) - f64::from(start);
         let t = from + (to - from) * unit(here / span);

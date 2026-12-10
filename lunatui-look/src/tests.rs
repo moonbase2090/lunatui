@@ -64,13 +64,13 @@ fn a_spark_follows_the_series_and_a_flat_one_stays_low() {
             .least_span(1.0)
             .render(Rect::new(0, 0, 4, 1), cx);
     });
-    assert_eq!(grid.row_display(0, &clusters), "▁▃▆█");
+    assert_eq!(grid.row_display(0, &clusters), "⣀⣤⣶⣿");
     let (grid, clusters) = draw(4, 1, |cx| {
         Spark::new(&ramp, &[5.0, 5.0, 5.0, 5.0], GROUND)
             .least_span(16.0)
             .render(Rect::new(0, 0, 4, 1), cx);
     });
-    assert_eq!(grid.row_display(0, &clusters), "▁▁▁▁");
+    assert_eq!(grid.row_display(0, &clusters), "⣀⣀⣀⣀");
 }
 
 #[test]

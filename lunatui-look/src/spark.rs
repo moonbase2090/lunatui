@@ -6,9 +6,7 @@ use lunatui_widgets::RenderCx;
 
 use crate::{Ramp, cast, interpolate};
 
-const LEVELS: [&str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
-
-/// A one-row sparkline of eight-level blocks coloured along a [`Ramp`].
+/// A one-row sparkline of braille dots, two samples per cell, coloured along a [`Ramp`].
 ///
 /// Each cell reads the series at its own position, interpolating between samples, so
 /// [`scroll`](Self::scroll) slides the line smoothly between two sample times.
@@ -58,7 +56,8 @@ impl<'a> Spark<'a> {
         self
     }
 
-    /// Draws one row at the top of `area`.
+    /// Draws one row at the top of `area`, two samples per cell in braille dots filled from the
+    /// bottom up.
     pub fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         if area.width == 0 || area.height == 0 || self.values.len() < 2 {
             return;
@@ -70,26 +69,46 @@ impl<'a> Spark<'a> {
             .copied()
             .fold(f64::NEG_INFINITY, f64::max);
         let span = (high - low).max(self.least_span);
-        let last = f64::from(u32::try_from(self.values.len() - 1).unwrap_or(u32::MAX));
-        let cells = f64::from(area.width.saturating_sub(1).max(1));
-        for x in 0..area.width {
-            let across = f64::from(x) / cells;
+        let last = cast::wide(self.values.len() - 1);
+        let columns = u32::from(area.width) * 2;
+        let steps = f64::from(columns.saturating_sub(1).max(1));
+        let level = |column: u32| {
+            let across = f64::from(column) / steps;
             let at = self.scroll.map_or(across * last, |slide| {
                 (slide.clamp(0.0, 1.0) + across * (last - 1.0).max(0.0)).min(last)
             });
-            let level = (interpolate(self.values, at) - low) / span;
-            let glyph = LEVELS[level_index(level)];
-            let color = self.ramp.cycle(crate::unit(across), self.phase);
+            dots((interpolate(self.values, at) - low) / span)
+        };
+        for x in 0..area.width {
+            let cell = u32::from(x) * 2;
+            let bits = fill(&LEFT, level(cell)) | fill(&RIGHT, level(cell + 1));
+            let glyph = char::from_u32(0x2800 + bits).unwrap_or(' ');
+            let color = self.ramp.cycle(
+                crate::unit(f64::from(x) / f64::from(area.width.max(2) - 1)),
+                self.phase,
+            );
+            let mut text = [0_u8; 4];
             cx.put_str(
                 area.x + x,
                 area.y,
-                glyph,
+                glyph.encode_utf8(&mut text),
                 Style::new().fg(color).bg(self.ground),
             );
         }
     }
 }
 
-fn level_index(level: f64) -> usize {
-    cast::index((level.clamp(0.0, 1.0) * 7.0).round())
+const LEFT: [u32; 4] = [0x01, 0x02, 0x04, 0x40];
+const RIGHT: [u32; 4] = [0x08, 0x10, 0x20, 0x80];
+
+fn dots(level: f64) -> u32 {
+    cast::count(1.0 + (level.clamp(0.0, 1.0) * 3.0).round())
+}
+
+fn fill(column: &[u32; 4], height: u32) -> u32 {
+    column
+        .iter()
+        .rev()
+        .take(usize::try_from(height).unwrap_or(4))
+        .fold(0, |bits, dot| bits | dot)
 }

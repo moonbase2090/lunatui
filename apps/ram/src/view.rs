@@ -49,8 +49,7 @@ const DRIFT: f32 = 0.045;
 struct Look {
     ramp: Ramp,
     phase: f32,
-    count: usize,
-    rank: Vec<usize>,
+    spans: Vec<(f32, f32)>,
 }
 
 impl Look {
@@ -68,9 +67,17 @@ impl Look {
         let mut stops = vec![[r, g, b]];
         stops.extend_from_slice(&COOL);
         let order = model.order();
-        let mut rank = vec![0; model.rows.len()];
-        for (place, row) in order.iter().enumerate() {
-            rank[*row] = place;
+        let sum: u64 = order
+            .iter()
+            .map(|row| model.shown(&model.rows[*row]) >> 20)
+            .sum::<u64>()
+            .max(1);
+        let mut spans = vec![(0.0, 0.0); model.rows.len()];
+        let mut before = 0;
+        for row in order {
+            let amount = model.shown(&model.rows[row]) >> 20;
+            spans[row] = (fraction_of(before, sum), fraction_of(before + amount, sum));
+            before += amount;
         }
         let phase = if model.reduced {
             0.0
@@ -80,23 +87,24 @@ impl Look {
         Self {
             ramp: Ramp::new(&stops),
             phase,
-            count: model.rows.len().max(1),
-            rank,
+            spans,
         }
     }
 
-    fn position(&self, place: usize) -> f32 {
-        let at = f32::from(u16::try_from(place).unwrap_or(0));
-        at / f32::from(u16::try_from(self.count).unwrap_or(1))
+    fn middle(&self, row: usize) -> f32 {
+        self.spans
+            .get(row)
+            .map_or(0.0, |(from, to)| f32::midpoint(*from, *to))
     }
 
     fn color(&self, row: usize) -> Color {
-        let place = self.rank.get(row).copied().unwrap_or(0);
-        self.ramp.cycle(
-            self.position(place) + 0.5 / f32::from(u16::try_from(self.count).unwrap_or(1)),
-            self.phase,
-        )
+        self.ramp.cycle(self.middle(row), self.phase)
     }
+}
+
+fn fraction_of(part: u64, whole: u64) -> f32 {
+    let permille = (part.saturating_mul(1000) / whole.max(1)).min(1000);
+    f32::from(u16::try_from(permille).unwrap_or(1000)) / 1000.0
 }
 
 fn panel(cx: &mut RenderCx<'_>, area: Rect, title: &str) -> Rect {
@@ -239,13 +247,13 @@ fn capacity(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let mut bar = GradientBar::new(&look.ramp, mib(reading.total), BACKGROUND)
         .phase(look.phase)
         .tail(EDGE);
-    for row in model.order() {
-        let place = look.rank[row];
-        bar = bar.part(
-            mib(model.shown(&model.rows[row])),
-            look.position(place),
-            look.position(place + 1),
-        );
+    let order = model.order();
+    for (place, row) in order.iter().enumerate() {
+        let (from, to) = look.spans[*row];
+        bar = bar.part(mib(model.shown(&model.rows[*row])), from, to);
+        if place + 1 < order.len() {
+            bar = bar.gap(mib(reading.total) / 900.0, BACKGROUND);
+        }
     }
     bar.render(
         Rect::new(
@@ -395,7 +403,7 @@ fn app_bars(
             Spark::new(&look.ramp, &series, ground)
                 .least_span(16.0)
                 .scroll(slide)
-                .phase(look.phase + look.position(look.rank[index]))
+                .phase(look.phase + look.middle(index))
                 .render(Rect::new(spark_x, y, TREND_CELLS, 1), cx);
         }
     }
