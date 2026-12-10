@@ -8,13 +8,13 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-default = ["image-presenter", "motion"]
+default = ["image-presenter", "motion", "effects"]
 app = []
 accessibility = ["app"]
 keymap = []
 # Motion is always on; the feature stays so existing feature lists keep building.
 motion = []
-effects = ["motion", "lunatui-core/blit", "lunatui-core/render-color"]
+effects = ["motion"]
 image-presenter = ["app", "dep:lunatui-image", "dep:lunatui-prismattyc", "lunatui-term/pixel-layer"]
 
 [[test]]

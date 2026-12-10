@@ -294,3 +294,63 @@ fn every_curve_starts_at_zero_and_ends_at_one() {
     assert!(Ease::OutExpo.apply(0.3) > 0.85, "expo arrives early");
     assert!(Ease::OutQuart.apply(0.5) > Ease::OutQuad.apply(0.5));
 }
+
+#[test]
+fn series_scrolls_smoothly_through_fast_samples() {
+    use lunatui_motion::{Series, Smooth};
+    let mut series = Series::new(8, Timing::new(ms(500), Ease::OutCubic)).smooth(Smooth::Linear);
+    series.extend((0..8).map(f64::from));
+    let mut points = Vec::new();
+    series.resample(ms(0), 8, &mut points);
+    assert_eq!(points, (0..8).map(f64::from).collect::<Vec<_>>());
+    // Samples every 120 ms, faster than the 500 ms scroll settles; a ramp stays a ramp, so
+    // the first visible point must rise smoothly with no step back.
+    let mut previous_first = points[0];
+    let mut next = 8_u32;
+    for step in 1..=3_000_u64 {
+        let now = ms(step);
+        if step % 120 == 0 {
+            series.push(f64::from(next), now);
+            next += 1;
+        }
+        series.resample(now, 15, &mut points);
+        let first = points[0];
+        assert!(
+            first >= previous_first - 1e-9,
+            "scrolled backwards at {step} ms"
+        );
+        assert!(
+            first - previous_first < 0.05,
+            "jumped at {step} ms: {previous_first} to {first}"
+        );
+        previous_first = first;
+    }
+    assert!(!series.is_moving(ms(4_000)));
+    series.resample(ms(4_000), 8, &mut points);
+    let newest = f64::from(next - 1);
+    assert_eq!(points.last().copied(), Some(newest));
+    assert_eq!(points[0], newest - 7.0);
+    assert!(series.samples().count() <= 16, "old samples are dropped");
+}
+
+#[test]
+fn monotone_smoothing_never_overshoots() {
+    use lunatui_motion::Series;
+    let mut series = Series::new(5, Timing::INSTANT);
+    series.extend([0.0, 10.0, 10.0, 0.0, 5.0]);
+    let mut points = Vec::new();
+    series.resample(Duration::ZERO, 200, &mut points);
+    assert!(points.iter().all(|value| (0.0..=10.0).contains(value)));
+    assert_eq!(points[0], 0.0);
+    assert_eq!(points.last().copied(), Some(5.0));
+}
+
+#[test]
+fn blend_series_stretches_and_mixes() {
+    use lunatui_motion::blend_series;
+    let mut out = Vec::new();
+    blend_series(&[0.0, 10.0], &[10.0, 20.0, 30.0], 0.5, &mut out);
+    assert_eq!(out, [5.0, 12.5, 20.0]);
+    blend_series(&[1.0, 2.0], &[3.0, 4.0], 1.0, &mut out);
+    assert_eq!(out, [3.0, 4.0]);
+}

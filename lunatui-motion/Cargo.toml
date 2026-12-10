@@ -13,7 +13,7 @@ std = []
 
 [dependencies]
 libm = { version = "=0.2.16" }
-lunatui-core = { version = "0.1.49", path = "../lunatui-core", default-features = false, features = ["render-color"] }
+lunatui-core = { version = "0.1.49", path = "../lunatui-core", default-features = false, features = ["blit", "render-color"] }
 
 [dev-dependencies]
 proptest = "=1.9.0"
