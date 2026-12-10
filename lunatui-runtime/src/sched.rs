@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use lunatui_motion::FrameClock;
+
 /// Scheduler mode per PRD §2.10.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
@@ -41,6 +43,7 @@ pub struct Scheduler {
     dropped_frames: u64,
     last_now: Duration,
     dirty_resume: Option<DirtyResume>,
+    grid: Option<FrameClock>,
 }
 
 impl Scheduler {
@@ -55,20 +58,33 @@ impl Scheduler {
             dropped_frames: 0,
             last_now: Duration::ZERO,
             dirty_resume: None,
+            grid: None,
         }
     }
 
     /// Starts blocked on input with no pending animation deadline.
+    ///
+    /// Animation frames fall on a fixed 60 fps grid counted from time zero, so a frame that
+    /// starts late moves to the next grid slot instead of pushing every later frame back.
     #[must_use]
     pub fn idle() -> Self {
+        let grid = FrameClock::fps60();
         Self {
             state: State::Idle,
-            frame_period: Duration::from_millis(16),
+            frame_period: grid.slot_time(1),
             next_frame_at: None,
             timer_wakeups: 0,
             dropped_frames: 0,
             last_now: Duration::ZERO,
             dirty_resume: None,
+            grid: Some(grid),
+        }
+    }
+
+    fn next_after(&self, time: Duration) -> Duration {
+        match self.grid {
+            Some(grid) => grid.slot_time(grid.slot_at(time).saturating_add(1)),
+            None => time.saturating_add(self.frame_period),
         }
     }
 
@@ -112,13 +128,18 @@ impl Scheduler {
         if skipped > 0 {
             self.dropped_frames += u64::try_from(skipped).unwrap_or(u64::MAX);
         }
-        self.next_frame_at = Some(finished.saturating_add(self.frame_period));
+        self.next_frame_at = Some(self.next_after(finished));
     }
 
     /// Changes the animation frame period, for example when a frame pacer degrades to 30 fps.
     #[cfg(feature = "motion")]
     pub fn set_frame_period(&mut self, period: Duration) {
         self.frame_period = period;
+        if self.grid.is_some() && !period.is_zero() {
+            let nanos = period.as_nanos().max(1);
+            let fps = (Duration::from_secs(1).as_nanos() + nanos / 2) / nanos;
+            self.grid = Some(FrameClock::new(u32::try_from(fps).unwrap_or(1)));
+        }
     }
 
     /// Timer wakeups requested by [`SchedulePoll::SleepUntil`].
@@ -170,7 +191,7 @@ impl Scheduler {
             State::Animating => {
                 let deadline = self.next_frame_at.unwrap_or(now);
                 if now >= deadline {
-                    self.next_frame_at = Some(now.saturating_add(self.frame_period));
+                    self.next_frame_at = Some(self.next_after(now));
                     return SchedulePoll::Render;
                 }
                 self.timer_wakeups += 1;

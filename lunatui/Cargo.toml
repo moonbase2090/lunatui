@@ -52,6 +52,11 @@ serde_json = "1.0.149"
 # Examples live in the top-level `examples/` directory (PRD M13) and are
 # listed here so each one runs with `cargo run --example <name>`.
 [[example]]
+name = "motion"
+path = "../examples/motion.rs"
+required-features = ["app"]
+
+[[example]]
 name = "keys"
 path = "../examples/keys.rs"
 test = true

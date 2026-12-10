@@ -10,6 +10,8 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- New crate `lunatui-motion`: motion on one frame clock. `FrameClock` keeps a fixed 60 fps grid against real elapsed time, so a late frame skips grid slots instead of drifting. `Value` and `Keyed` glide numbers, bar widths and row positions to each new target; a retarget mid-flight keeps both position and speed continuous. `Stagger` schedules items that enter one after another, `BorderDraw` and `Effect::outline` draw a box border in, `Ramp` blends up to eight colors in `OKLab` or `OKLCH` and flows with `cycle`, `Series` scrolls a chart through new samples in sub-sample steps, `Wipe`, `wipe_between` and `crossfade` change screens, and `Grouped` prints count-ups. `Ease` gains thirteen curves (quad, quart, quint, expo, sine, circ, back, elastic, bounce, smoothstep, smootherstep, emphasized). Reduced motion (`LUNATUI_REDUCED_MOTION`) snaps every timing to its end. The new `motion` example tours it; the crate README shows a recording.
+- The run loop puts animation frames on that 60 fps grid. Before, each deadline was the previous frame plus 16 ms, about 62.5 fps, so an animation sampled on a 60 fps clock repeated a frame every 25 or so.
 - `lunatui-look` (workspace crate, not published) holds the dashboard painters that share one colour ramp: `GradientBar` for parts that each run a gradient, `Spark` for a one-row braille sparkline that can slide between samples, `Area` for a multi-row area chart with a gradient fill, and `fade_rect` and `wipe` helpers for staggered reveals.
 - The `ram` app opens with a staggered reveal, glides its numbers and bars, reorders rows where their values cross, drifts a colour ramp through the usage bar and trends, slides its charts between samples, samples memory on a background thread and logs growth, shrink, start and quit events per app. It exits with a message on systems other than macOS and Linux.
 - `braille_trend(values, cells, bounds)` (feature `sparkline`) returns a history as one line of Braille dots, two samples to a cell, for a table cell or a label, such as the history column of a process table. See `docs/elements/sparkline.md`.
@@ -34,6 +36,8 @@ Every PR adds its entry under **Unreleased**.
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
 ### Changed
+
+- The animation primitives (`Clock`, `Ease`, `Spring`, `Tween`, `Transition`, `DampedSpring`, `FramePacer`, `MotionPolicy` and the duration constants) and the cell effects (`lunatui_runtime::effect`) moved into `lunatui-motion`. `lunatui-runtime` re-exports them under their old paths and as `lunatui_runtime::motion`, and its `motion` and `effects` features are now on by default, so existing code builds unchanged.
 
 - The dead-link check no longer fetches the generated links from the site's element list to `docs/elements/*.md` on `main`. Those pages are the files in the same change, so a PR that adds an element page failed the check until it merged.
 
