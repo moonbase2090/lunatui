@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lunatui_core::{ClusterTable, Grid, Rect};
 use lunatui_runtime::{
-    App, ControlFlow, MotionPolicy, RenderFrame, RunOptions, is_quit, render_once, run,
+    App, ControlFlow, MotionPolicy, RenderFrame, RunOptions, VectorProbe, is_quit, render_once, run,
 };
 use lunatui_term::{Event, KeyCode, Modifiers, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
@@ -108,6 +108,10 @@ impl App for Dashboard {
             changed = true;
         }
         changed || !self.model.reduced
+    }
+
+    fn vector_probe(&self) -> Option<VectorProbe> {
+        lunatui_look::vector_probe()
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
