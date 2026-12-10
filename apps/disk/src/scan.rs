@@ -312,7 +312,7 @@ impl Scanner {
         }
         let folder = &mut self.folders[id];
         folder.children = children;
-        if folder.parent == Some(0) {
+        if folder.parent == Some(0) && folder.counts.bytes != 0 {
             if self.events.len() == EVENT_LIMIT {
                 self.events.pop_front();
             }

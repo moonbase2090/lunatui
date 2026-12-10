@@ -16,6 +16,7 @@ use lunatui_widgets::{
 use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
 use crate::{DiskApp, State};
 
+const COLOR_STEPS: u16 = 8;
 const RAMP: [[u8; 3]; 5] = [
     [52, 201, 140],
     [56, 150, 140],
@@ -227,10 +228,13 @@ impl DiskApp {
             .dotted(false);
         for (index, &bytes) in (0_u16..).zip(&amounts) {
             let amount = mib(bytes);
-            bar = bar.part(amount, ramp(index, amounts.len()));
+            for step in 0..COLOR_STEPS {
+                let rank = index * COLOR_STEPS + step;
+                bar = bar.part(amount / f64::from(COLOR_STEPS), ramp(rank, amounts.len()));
+            }
             remainder -= amount;
         }
-        bar.part(remainder, ramp(1, 2)).render(area, cx);
+        bar.part(remainder, ramp(COLOR_STEPS, 2)).render(area, cx);
     }
 
     fn rankings(&self, counts: Counts, folders: Rect, files: Rect, cx: &mut RenderCx<'_>) {
@@ -346,35 +350,28 @@ impl DiskApp {
             ink,
             cx,
         );
-        if let Some(file) = inspected.files.first() {
-            let relative = file
-                .path
-                .strip_prefix(&inspected.path)
-                .unwrap_or(&file.path);
+        if let Some(&id) = inspected.children.first() {
+            let child = &browser.inventory.folders[id];
+            let child_name = child.path.file_name().unwrap_or(child.path.as_os_str());
             text(
                 format!(
-                    "Largest   {}  ·  {}",
-                    safe_label(&relative.to_string_lossy()),
-                    format_bytes(file.bytes)
+                    "Top subfolder   {}  ·  {}",
+                    safe_label(&child_name.to_string_lossy()),
+                    format_bytes(child.counts.bytes)
                 ),
                 row(area, 2),
                 muted,
                 cx,
             );
         }
-        if let Some(&id) = inspected.children.first() {
-            let child = &browser.inventory.folders[id];
-            let child_name = child.path.file_name().unwrap_or(child.path.as_os_str());
-            text(
-                format!(
-                    "Top folder   {}  ·  {}",
-                    safe_label(&child_name.to_string_lossy()),
-                    format_bytes(child.counts.bytes)
-                ),
-                row(area, 3),
-                muted,
-                cx,
-            );
+        let ranked = Rect::new(
+            area.x,
+            area.y + 4,
+            area.width,
+            area.height.saturating_sub(4),
+        );
+        if !inspected.files.is_empty() {
+            file_table(&inspected.files, &inspected.path, ranked, cx);
         }
     }
 
@@ -454,7 +451,7 @@ fn stats(counts: Counts, top: Option<&std::ffi::OsStr>, area: Rect, cx: &mut Ren
 }
 
 fn ramp(index: u16, count: usize) -> Color {
-    let steps = u16::try_from(count.saturating_sub(1).clamp(1, 15)).unwrap_or(15);
+    let steps = u16::try_from(count.saturating_sub(1).clamp(1, 15)).unwrap_or(15) * COLOR_STEPS;
     let position = index.min(steps) * 4;
     let segment = usize::from((position / steps).min(3));
     let part = position - u16::try_from(segment).unwrap_or(3) * steps;
@@ -536,7 +533,7 @@ fn folder_table(
                     row.push(braille_trend(&samples, TREND_CELLS, Some((0.0, max))));
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
-                let color = ramp(rank, window.total);
+                let color = ramp(rank.saturating_mul(COLOR_STEPS), window.total);
                 let selected = window.selected == Some(index);
                 let swatch = if selected {
                     cx.token(Token::Accent)
