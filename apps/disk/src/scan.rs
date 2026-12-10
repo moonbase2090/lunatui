@@ -4,6 +4,7 @@
 use std::cmp::Ordering;
 #[cfg(unix)]
 use std::collections::HashSet;
+use std::collections::VecDeque;
 use std::ffi::OsStr;
 use std::fs::{self, Metadata};
 use std::io;
@@ -14,7 +15,47 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const FILE_LIMIT: usize = 24;
-const PROGRESS_INTERVAL: Duration = Duration::from_millis(50);
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
+pub(super) const TREND_CELLS: u16 = 10;
+const TREND_SAMPLES: usize = TREND_CELLS as usize * 2;
+const EVENT_LIMIT: usize = 14;
+const SAMPLE_MS: u128 = 200;
+
+#[derive(Clone, Default)]
+pub(super) struct Activity(VecDeque<(u128, u64)>);
+
+impl Activity {
+    fn add(&mut self, tick: u128, bytes: u64) {
+        if let Some((last, total)) = self.0.back_mut()
+            && *last == tick
+        {
+            *total = total.saturating_add(bytes);
+            return;
+        }
+        if self.0.len() == TREND_SAMPLES {
+            self.0.pop_front();
+        }
+        self.0.push_back((tick, bytes));
+    }
+
+    pub(super) fn samples(&self) -> [f64; TREND_SAMPLES] {
+        let end = self.0.back().map_or(0, |&(tick, _)| tick);
+        let mut values = [0.0; TREND_SAMPLES];
+        for &(tick, bytes) in &self.0 {
+            if let Ok(offset) = usize::try_from(end - tick)
+                && offset < TREND_SAMPLES
+            {
+                values[TREND_SAMPLES - 1 - offset] = mib(bytes);
+            }
+        }
+        values
+    }
+}
+
+pub(super) fn mib(bytes: u64) -> f64 {
+    f64::from(u32::try_from(bytes >> 32).unwrap_or(u32::MAX)) * 4096.0
+        + f64::from(u32::try_from(bytes & u64::from(u32::MAX)).unwrap_or_default()) / 1_048_576.0
+}
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Counts {
@@ -24,12 +65,6 @@ pub(super) struct Counts {
 }
 
 impl Counts {
-    fn include(&mut self, other: Self) {
-        self.bytes = self.bytes.saturating_add(other.bytes);
-        self.files += other.files;
-        self.folders += other.folders;
-    }
-
     fn file(&mut self, bytes: u64) {
         self.bytes = self.bytes.saturating_add(bytes);
         self.files += 1;
@@ -40,6 +75,7 @@ impl Counts {
 pub(super) struct RankedFile {
     pub(super) bytes: u64,
     pub(super) path: Arc<Path>,
+    pub(super) found: Duration,
 }
 
 pub(super) struct Folder {
@@ -48,6 +84,7 @@ pub(super) struct Folder {
     pub(super) counts: Counts,
     pub(super) children: Vec<usize>,
     pub(super) files: Vec<RankedFile>,
+    pub(super) activity: Activity,
 }
 
 impl Folder {
@@ -58,20 +95,52 @@ impl Folder {
             counts: Counts::default(),
             children: Vec::new(),
             files: Vec::new(),
+            activity: Activity::default(),
         }
     }
 }
 
+pub(super) struct FolderRow {
+    pub(super) name: PathBuf,
+    pub(super) counts: Counts,
+    pub(super) activity: Activity,
+}
+
+impl From<&Folder> for FolderRow {
+    fn from(folder: &Folder) -> Self {
+        Self {
+            name: folder
+                .path
+                .file_name()
+                .map_or_else(PathBuf::new, PathBuf::from),
+            counts: folder.counts,
+            activity: folder.activity.clone(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct ScanEvent {
+    pub(super) elapsed: Duration,
+    pub(super) folder: PathBuf,
+    pub(super) counts: Counts,
+}
+
+#[derive(Default)]
 pub(super) struct Progress {
     pub(super) counts: Counts,
     pub(super) current: PathBuf,
     pub(super) unreadable: usize,
+    pub(super) folders: Vec<FolderRow>,
+    pub(super) files: Vec<RankedFile>,
+    pub(super) events: VecDeque<ScanEvent>,
 }
 
 pub(super) struct Inventory {
     pub(super) folders: Vec<Folder>,
     pub(super) unreadable: usize,
     pub(super) duration: Duration,
+    pub(super) events: VecDeque<ScanEvent>,
 }
 
 enum Visit {
@@ -82,7 +151,8 @@ enum Visit {
 struct Scanner {
     root: PathBuf,
     folders: Vec<Folder>,
-    counts: Counts,
+    started: Instant,
+    events: VecDeque<ScanEvent>,
     unreadable: usize,
     #[cfg(unix)]
     links: HashSet<(u64, u64)>,
@@ -97,7 +167,8 @@ pub(super) fn scan(
     let mut scanner = Scanner {
         root,
         folders: vec![Folder::new(PathBuf::new(), None)],
-        counts: Counts::default(),
+        started,
+        events: VecDeque::new(),
         unreadable: 0,
         #[cfg(unix)]
         links: HashSet::new(),
@@ -125,6 +196,7 @@ pub(super) fn scan(
         folders: scanner.folders,
         unreadable: scanner.unreadable,
         duration: started.elapsed(),
+        events: scanner.events,
     })
 }
 
@@ -146,11 +218,7 @@ impl Scanner {
         };
         for entry in entries {
             if last_progress.elapsed() >= PROGRESS_INTERVAL {
-                if !progress(Progress {
-                    counts: self.counts,
-                    current: current.clone(),
-                    unreadable: self.unreadable,
-                }) {
+                if !progress(self.snapshot(&current)) {
                     return Err(io::ErrorKind::Interrupted.into());
                 }
                 *last_progress = Instant::now();
@@ -160,7 +228,28 @@ impl Scanner {
                 Err(_) => self.unreadable += 1,
             }
         }
+        if id == 0 && !progress(self.snapshot(&current)) {
+            return Err(io::ErrorKind::Interrupted.into());
+        }
         Ok(())
+    }
+
+    fn snapshot(&self, current: &Path) -> Progress {
+        let root = &self.folders[0];
+        let mut children: Vec<_> = root.children.iter().map(|&id| &self.folders[id]).collect();
+        children.sort_unstable_by(|left, right| folder_rank(left, right));
+        Progress {
+            counts: root.counts,
+            current: current.to_owned(),
+            unreadable: self.unreadable,
+            folders: children
+                .into_iter()
+                .take(FILE_LIMIT)
+                .map(FolderRow::from)
+                .collect(),
+            files: root.files.clone(),
+            events: self.events.clone(),
+        }
     }
 
     fn entry(&mut self, id: usize, current: &Path, name: &OsStr, metadata: &Metadata) {
@@ -168,51 +257,84 @@ impl Scanner {
             let child = self.folders.len();
             self.folders.push(Folder::new(current.join(name), Some(id)));
             self.folders[id].children.push(child);
-            self.folders[id].counts.folders += 1;
-            self.counts.folders += 1;
+            let mut ancestor = Some(id);
+            while let Some(index) = ancestor {
+                let folder = &mut self.folders[index];
+                folder.counts.folders += 1;
+                ancestor = folder.parent;
+            }
         } else if metadata.is_file() {
             #[cfg(unix)]
             if metadata.nlink() > 1 && !self.links.insert((metadata.dev(), metadata.ino())) {
                 return;
             }
             let bytes = allocated_size(metadata);
-            let folder = &mut self.folders[id];
-            folder.counts.file(bytes);
-            self.counts.file(bytes);
-            if folder.files.len() < FILE_LIMIT
-                || folder.files.last().is_some_and(|file| bytes >= file.bytes)
-            {
-                insert_file(
-                    &mut folder.files,
-                    RankedFile {
-                        bytes,
-                        path: Arc::from(current.join(name)),
-                    },
-                );
+            let found = self.started.elapsed();
+            let tick = found.as_millis() / SAMPLE_MS;
+            let mut ancestor = Some(id);
+            while let Some(index) = ancestor {
+                let folder = &mut self.folders[index];
+                folder.counts.file(bytes);
+                folder.activity.add(tick, bytes);
+                ancestor = folder.parent;
+            }
+            let local = candidate(&self.folders[id].files, bytes);
+            let global = id != 0 && candidate(&self.folders[0].files, bytes);
+            if local || global {
+                let file = RankedFile {
+                    bytes,
+                    path: Arc::from(current.join(name)),
+                    found,
+                };
+                if global {
+                    insert_file(&mut self.folders[0].files, file.clone());
+                }
+                if local {
+                    insert_file(&mut self.folders[id].files, file);
+                }
             }
         }
     }
 
     fn finish(&mut self, id: usize) {
-        let mut folder =
-            std::mem::replace(&mut self.folders[id], Folder::new(PathBuf::new(), None));
-        folder.children.sort_unstable_by(|&left, &right| {
-            let left = &self.folders[left];
-            let right = &self.folders[right];
-            right
-                .counts
-                .bytes
-                .cmp(&left.counts.bytes)
-                .then_with(|| left.path.cmp(&right.path))
+        let mut children = std::mem::take(&mut self.folders[id].children);
+        children.sort_unstable_by(|&left, &right| {
+            folder_rank(&self.folders[left], &self.folders[right])
         });
-        for &child in &folder.children {
-            folder.counts.include(self.folders[child].counts);
-            for file in &self.folders[child].files {
-                insert_file(&mut folder.files, file.clone());
+        if id != 0 {
+            let mut files = std::mem::take(&mut self.folders[id].files);
+            for &child in &children {
+                for file in &self.folders[child].files {
+                    insert_file(&mut files, file.clone());
+                }
             }
+            self.folders[id].files = files;
         }
-        self.folders[id] = folder;
+        let folder = &mut self.folders[id];
+        folder.children = children;
+        if folder.parent == Some(0) {
+            if self.events.len() == EVENT_LIMIT {
+                self.events.pop_front();
+            }
+            self.events.push_back(ScanEvent {
+                elapsed: self.started.elapsed(),
+                folder: folder.path.clone(),
+                counts: folder.counts,
+            });
+        }
     }
+}
+
+fn folder_rank(left: &Folder, right: &Folder) -> Ordering {
+    right
+        .counts
+        .bytes
+        .cmp(&left.counts.bytes)
+        .then_with(|| left.path.cmp(&right.path))
+}
+
+fn candidate(files: &[RankedFile], bytes: u64) -> bool {
+    files.len() < FILE_LIMIT || files.last().is_some_and(|file| bytes >= file.bytes)
 }
 
 fn rank(left: &RankedFile, right: &RankedFile) -> Ordering {
