@@ -320,7 +320,7 @@ fn app_cells(
 ) -> (VecSource, Vec<Vec<Style>>) {
     let mut rows = VecSource::new();
     let mut looks: Vec<Vec<Style>> = Vec::new();
-    for &index in order.iter().take(visible) {
+    for (place, &index) in order.iter().take(visible).enumerate() {
         let row = &model.rows[index];
         let selected = index == model.selected;
         let name = row.name();
@@ -348,7 +348,7 @@ fn app_cells(
         let mut cells = vec![
             ink,
             style(MUTED, BACKGROUND),
-            if selected && load != Load::Nominal {
+            if place == 0 && is_app && load != Load::Nominal {
                 bold(load_color(load), BACKGROUND)
             } else {
                 ink

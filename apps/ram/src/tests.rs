@@ -333,3 +333,36 @@ fn selection_stays_on_the_same_app_when_ranks_change() {
     model.push(reading(12 * GIB, apps), "10:00:01");
     assert_eq!(model.rows[model.selected].name(), name);
 }
+
+#[test]
+fn only_the_largest_app_takes_the_load_colour_not_the_selected_row() {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    let apps = vec![app("big", 17 * GIB), app("small", GIB / 2)];
+    model.push(reading(18 * GIB - GIB / 4, apps), "10:00:00");
+    model.select(1);
+    let reds = |model: &Model| {
+        let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+        let mut grid = lunatui_core::Grid::new(120, 36);
+        let mut clusters = lunatui_core::ClusterTable::new();
+        {
+            let mut cx = lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme);
+            crate::view::draw(
+                &mut cx,
+                lunatui_core::Rect::new(0, 0, 120, 36),
+                model,
+                "10:00:00",
+            );
+        }
+        let find = |name: &str| (0..36).find(|y| grid.row_display(*y, &clusters).contains(name));
+        let (big, small) = (find("big").unwrap_or(0), find("small").unwrap_or(0));
+        let warm = |y: u16| {
+            (0..120).any(|x| {
+                grid.get(x, y)
+                    .is_some_and(|cell| cell.style().fg == lunatui_core::Color::Rgb(226, 98, 96))
+            })
+        };
+        (warm(big), warm(small))
+    };
+    assert_eq!(reds(&model), (true, false));
+}
