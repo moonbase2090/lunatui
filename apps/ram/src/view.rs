@@ -74,9 +74,19 @@ impl Look {
             .max(1);
         let mut spans = vec![(0.0, 0.0); model.rows.len()];
         let mut before = 0;
-        for row in order {
+        let places = order.len().max(1) as u64;
+        for (place, row) in order.into_iter().enumerate() {
             let amount = model.shown(&model.rows[row]) >> 20;
-            spans[row] = (fraction_of(before, sum), fraction_of(before + amount, sum));
+            let (rank_from, rank_to) = (
+                fraction_of(place as u64, places),
+                fraction_of(place as u64 + 1, places),
+            );
+            let (share_from, share_to) =
+                (fraction_of(before, sum), fraction_of(before + amount, sum));
+            spans[row] = (
+                f32::midpoint(rank_from, share_from),
+                f32::midpoint(rank_to, share_to),
+            );
             before += amount;
         }
         let phase = if model.reduced {
@@ -425,6 +435,17 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let name_width = inside.width.saturating_sub(fixed);
     let visible = usize::from(table_area.height.saturating_sub(1));
     let order = model.order();
+    if let Some(place) = order.iter().position(|row| *row == model.selected) {
+        Block::new().style(style(INK, SELECTED)).render(
+            Rect::new(
+                inside.x,
+                inside.y + 1 + u16::try_from(place).unwrap_or(0),
+                inside.width,
+                1,
+            ),
+            cx,
+        );
+    }
     let (rows, looks) = app_cells(model, &order, visible, load);
     Table::new(
         rows,

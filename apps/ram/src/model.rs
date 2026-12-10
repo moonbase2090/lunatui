@@ -15,7 +15,7 @@ pub(crate) const TOTAL_WINDOW_SECONDS: usize = 20;
 const EVENT_LIMIT: usize = 14;
 const GROWTH_EVENT_BYTES: u64 = 100 * 1024 * 1024;
 const APPEARS_EVENT_BYTES: u64 = 100 * 1024 * 1024;
-const EVENT_COOLDOWN_TICKS: u32 = 12;
+const EVENT_COOLDOWN_TICKS: u32 = 6;
 pub(crate) const HIGH_PERCENT: u32 = 85;
 pub(crate) const CRIT_PERCENT: u32 = 95;
 

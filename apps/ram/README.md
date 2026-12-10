@@ -13,6 +13,8 @@ Use ↑ and ↓ (or `k` and `j`) to select an app and `q` to quit. The inspect b
 describes the selected app: its process count, its largest process and how it moved over the last
 four seconds.
 
+`ram` runs on macOS and Linux. On any other system it exits at once with a message saying so.
+
 On macOS the totals come from `sysctl` and `vm_stat`, counting app memory, wired memory and
 compressed memory as used. On Linux they come from `/proc/meminfo`. Each app's figure is the
 resident size of its processes from `ps`, grouped by application bundle, so memory two processes

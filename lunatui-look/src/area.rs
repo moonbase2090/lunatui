@@ -37,7 +37,7 @@ impl<'a> Area<'a> {
             ground,
             scroll: None,
             phase: 0.0,
-            fill: 0.55,
+            fill: 0.3,
         }
     }
 
@@ -84,10 +84,10 @@ impl<'a> Area<'a> {
             for row in 0..area.height {
                 let from_bottom = area.height - 1 - row;
                 let y = area.y + row;
-                let tone = self.ramp.cycle(
-                    unit(f64::from(from_bottom) / rows * 0.5 + across * 0.5),
-                    self.phase,
-                );
+                let depth = 1.0 - f64::from(from_bottom) / rows;
+                let tone = self
+                    .ramp
+                    .cycle(unit(0.05 + 0.5 * (1.0 - depth)), self.phase * 0.5);
                 let cell = match (from_bottom + 1).cmp(&edge) {
                     Ordering::Less => (
                         " ",

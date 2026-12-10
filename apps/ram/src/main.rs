@@ -143,6 +143,12 @@ fn print_timing(samples: &mut [Duration]) {
 }
 
 fn main() -> io::Result<()> {
+    if cfg!(not(any(target_os = "macos", target_os = "linux"))) {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "ram reads memory on macOS and Linux only",
+        ));
+    }
     let mut snapshot = false;
     let mut timing = false;
     let mut cell = false;
