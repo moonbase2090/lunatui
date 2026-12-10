@@ -181,7 +181,7 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
     let mut grid = Grid::new(8, 4);
     let mut clusters = ClusterTable::new();
     render(&mut RenderCx::new(&mut grid, &mut clusters, &theme).image_sink(&mut sink));
-    assert!(sink.0.is_empty());
+    assert_eq!(sink.0.len(), 0);
     assert_eq!(grid.row_display(0, &clusters), "    ····");
     assert_eq!(grid.row_display(1, &clusters), "  ⣀⣤⣶⣿  ");
 

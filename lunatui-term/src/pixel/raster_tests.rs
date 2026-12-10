@@ -7,13 +7,18 @@ use lunatui_core::Rect;
 use lunatui_image::{ImageSink, ImageSource, PixelSize, VectorPackets};
 
 use super::{CellPixels, ImageKey, PixelLayer, PixelMode};
-use crate::caps::{Caps, GraphicsProtocol, Multiplexer};
+use crate::caps::{Caps, GraphicsProtocol, Multiplexer, Protocols};
 
 #[test]
 fn vector_packets_join_cell_updates_only_with_a_direct_capability() {
-    let mut caps = Caps::default();
-    caps.cell_pixels = CellPixels::new(8, 16);
-    caps.protocols.graphics = GraphicsProtocol::Kitty;
+    let mut caps = Caps {
+        cell_pixels: CellPixels::new(8, 16),
+        protocols: Protocols {
+            graphics: GraphicsProtocol::Kitty,
+            ..Protocols::default()
+        },
+        ..Caps::default()
+    };
     let area = Rect::new(3, 4, 8, 2);
     let mut encode = |id: std::num::NonZeroU32| {
         let id = id.get().to_be_bytes();

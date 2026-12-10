@@ -11,8 +11,7 @@ use lunatui_image::VectorPackets;
 const MAX_LIVE: usize = 64;
 const MAX_PUTS_PER_SECOND: usize = 480;
 const MAX_BYTES_PER_SECOND: usize = 8 * 1024 * 1024;
-// Round up one one-hundred-and-twentieth of a second.
-const PUT_INTERVAL: Duration = Duration::from_nanos(8_333_334);
+const PUT_INTERVAL: Duration = Duration::from_nanos(1_000_000_000_u64.div_ceil(120));
 
 #[derive(Clone, Debug)]
 struct Drawing {
@@ -176,7 +175,7 @@ mod tests {
         layer.begin(time + Duration::from_millis(4));
         assert!(layer.submit(area, &mut |id| encode(id, 20)));
         layer.finish(&mut out);
-        assert!(out.is_empty());
+        assert_eq!(out, [] as [u8; 0]);
 
         layer.begin(time + Duration::from_millis(17));
         assert!(layer.submit(area, &mut |id| encode(id, 20)));
@@ -187,7 +186,7 @@ mod tests {
         layer.begin(time + Duration::from_millis(30));
         assert!(layer.submit(area, &mut |id| encode(id, 20)));
         layer.finish(&mut out);
-        assert!(out.is_empty());
+        assert_eq!(out, [] as [u8; 0]);
 
         layer.begin(time + Duration::from_millis(34));
         layer.finish(&mut out);

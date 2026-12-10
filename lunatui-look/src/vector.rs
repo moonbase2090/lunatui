@@ -95,12 +95,8 @@ pub(crate) fn point(x: f64, y: f64) -> Pt {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "drawings fit a wire-sized pixel rectangle and positions are rounded to 24.8"
-)]
 fn fixed(pixel: f64) -> i32 {
-    (pixel * f64::from(ONE_PX)).round() as i32
+    i32::try_from(crate::cast::count((pixel * f64::from(ONE_PX)).round())).unwrap_or(i32::MAX)
 }
 
 pub(crate) fn fill(path: Vec<El>, paint: Paint) -> Draw {
@@ -125,8 +121,8 @@ pub(crate) fn rect(left: f64, right: f64, height: f64, paint: Paint) -> Draw {
 }
 
 pub(crate) fn series(width: u16, height: u16, mut level: impl FnMut(f64) -> f64) -> Vec<El> {
-    // 2,048 points leave room in one packet for the same outline as both a fill and a stroke.
-    let steps = width.clamp(2, 2_048);
+    const MAX_SERIES_POINTS: u16 = 2_048;
+    let steps = width.clamp(2, MAX_SERIES_POINTS);
     (0..steps)
         .map(|index| {
             let across = f64::from(index) / f64::from(steps - 1);
