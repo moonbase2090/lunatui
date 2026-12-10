@@ -149,6 +149,7 @@ allow = [
     "litrs",
     "lock_api",
     "log",
+    "lumen-vector-wire",
     "lru",
     "memchr",
     "miniz_oxide",
