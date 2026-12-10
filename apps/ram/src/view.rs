@@ -110,7 +110,7 @@ impl Look {
 
     fn color(&self, row: usize) -> Color {
         let (from, to) = self.spans.get(row).copied().unwrap_or((0.0, 0.0));
-        self.ramp.cycle(from + 0.3 * (to - from), self.phase)
+        lunatui_look::cycle(&self.ramp, from + 0.3 * (to - from), self.phase)
     }
 }
 

@@ -83,7 +83,8 @@ impl<'a> Spark<'a> {
             let cell = u32::from(x) * 2;
             let bits = fill(&LEFT, level(cell)) | fill(&RIGHT, level(cell + 1));
             let glyph = char::from_u32(0x2800 + bits).unwrap_or(' ');
-            let color = self.ramp.cycle(
+            let color = crate::cycle(
+                self.ramp,
                 crate::unit(f64::from(x) / f64::from(area.width.max(2) - 1)),
                 self.phase,
             );
