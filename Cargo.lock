@@ -1201,6 +1201,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunatui-disk"
+version = "0.1.49"
+dependencies = [
+ "lunatui",
+ "lunatui-core",
+ "lunatui-runtime",
+ "lunatui-term",
+ "lunatui-text",
+ "lunatui-theme",
+ "lunatui-widgets",
+ "tempfile",
+]
+
+[[package]]
 name = "lunatui-field"
 version = "0.1.49"
 dependencies = [

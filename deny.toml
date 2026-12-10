@@ -37,6 +37,7 @@ allow = [
     "lunatui-core",
     "lunatui-data-table",
     "lunatui-dialog",
+    "lunatui-disk",
     "lunatui-field",
     "lunatui-fonts",
     "lunatui-image",

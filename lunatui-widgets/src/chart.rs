@@ -42,6 +42,12 @@ pub enum GraphType {
     Line,
     /// A bar from the bottom of the plot up to each point, using eighth blocks in cell mode.
     Bar,
+    /// Each value held level until the next point, then a vertical rise or drop to it: the
+    /// outline of a step chart.
+    Step,
+    /// A step chart filled down to the bottom of the plot, so each value is a block as wide as
+    /// the gap to the next point (eighth blocks in cell mode). The last point is one column.
+    StepArea,
 }
 
 /// Where the legend sits inside the plot.
@@ -720,6 +726,8 @@ impl Chart<'_> {
                 GraphType::Scatter => "scatter",
                 GraphType::Line => "line",
                 GraphType::Bar => "bar",
+                GraphType::Step => "step",
+                GraphType::StepArea => "step_area",
             };
             let key = match dataset.name {
                 Some(name) => format!("{kind} {index} {name}"),
@@ -749,6 +757,7 @@ trait PlotTarget {
     fn point(&mut self, point: (f64, f64));
     fn segment(&mut self, from: (f64, f64), to: (f64, f64));
     fn bar(&mut self, point: (f64, f64));
+    fn span(&mut self, from_x: f64, to_x: f64, y: f64);
 }
 
 impl Dataset<'_> {
@@ -783,6 +792,32 @@ impl Dataset<'_> {
                     target.bar(point);
                 }
             }
+            GraphType::Step => {
+                let Some(mut before) = points.next() else {
+                    return;
+                };
+                let mut paired = false;
+                for after in points {
+                    let corner = (after.0, before.1);
+                    target.segment(before, corner);
+                    target.segment(corner, after);
+                    before = after;
+                    paired = true;
+                }
+                if !paired {
+                    target.point(before);
+                }
+            }
+            GraphType::StepArea => {
+                let Some(mut before) = points.next() else {
+                    return;
+                };
+                for after in points {
+                    target.span(before.0, after.0, before.1);
+                    before = after;
+                }
+                target.span(before.0, before.0, before.1);
+            }
         }
     }
 }
@@ -803,6 +838,35 @@ impl PlotTarget for CellPlot<'_> {
     fn segment(&mut self, from: (f64, f64), to: (f64, f64)) {
         self.raster
             .segment(self.window, self.marker, from, to, self.series);
+    }
+
+    fn span(&mut self, from_x: f64, to_x: f64, y: f64) {
+        let width = i64::from(self.raster.rect.width);
+        let height = i64::from(self.raster.rect.height);
+        let (left, right) = (
+            self.window.x[0].min(self.window.x[1]),
+            self.window.x[0].max(self.window.x[1]),
+        );
+        let (bottom, top) = (
+            self.window.y[0].min(self.window.y[1]),
+            self.window.y[0].max(self.window.y[1]),
+        );
+        let (from_x, to_x) = (from_x.clamp(left, right), to_x.clamp(left, right));
+        let y = y.clamp(bottom, top);
+        let first = self.window.column(from_x, width).clamp(0, width - 1);
+        let last = self.window.column(to_x, width).clamp(0, width - 1);
+        let (low, high) = if to_x <= from_x || first == last {
+            (first, first)
+        } else if first < last {
+            (first, last - 1)
+        } else {
+            (last + 1, first)
+        };
+        let ticks = self.window.ticks(y, height * 8).clamp(0, height * 8);
+        for column in low..=high {
+            self.raster
+                .eighths(u16::try_from(column).unwrap_or(0), ticks, self.series);
+        }
     }
 
     fn bar(&mut self, (x, y): (f64, f64)) {

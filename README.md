@@ -31,6 +31,13 @@ See the [review policy](REVIEW_POLICY.md) for PR classification, proof and merge
 
 Migration guide: [docs/porting-from-ratatui.md](docs/porting-from-ratatui.md). CI and manual sign-off: [docs/ci.md](docs/ci.md). Examples: [examples/README.md](examples/README.md).
 
+## Disk inventory
+
+`disk` scans your home directory and ranks folders and files by allocated space.
+Press Enter to open a folder from the completed scan. [Install and controls](apps/disk/README.md)
+
+![Terminal recording of a disk scan and folder navigation](docs/media/disk-dashboard.webp)
+
 ## Tokens dashboard
 
 `tokens` follows a session log on disk. The dashboard shows the context limit,
@@ -38,12 +45,12 @@ cached and fresh input, response and reasoning tokens, usage by turn, and
 recent session events.
 
 ```sh
-cargo install --path demos/tokens --locked
+cargo install --path apps/tokens --locked
 tokens
 ```
 
 To follow a particular JSONL file, pass its path to `tokens` or set
-`TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](demos/tokens/README.md).
+`TOKENS_SESSION_LOG`. Press `q` to quit. [Dashboard options](apps/tokens/README.md).
 
 <img src="docs/media/tokens-dashboard.webp" alt="Live context-window dashboard with a stacked capacity bar, token breakdown table, step chart and session events" width="1028">
 
@@ -84,6 +91,17 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Step charts
+
+`GraphType::Step` holds each value level until the next point and draws the
+outline; `GraphType::StepArea` fills it down to the axis. Both work in the cell
+and pixel renderers and with reversed axis bounds.
+
+<img src="docs/media/chart-step.webp" alt="A queue-depth step outline and a replica-count step area that move with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `CASE=chart-step scripts/record-showcase.sh`
+(120×36, 240 frames at 30 fps, truecolor, dark). [Still](docs/media/chart-step.png).
+
 ### TextArea
 
 A notes editor with line numbers, selection, incremental search and an undoable checklist edit. TextArea also supports Vim and Emacs keymaps and cursor-following scroll. Enable the off-by-default `text-area` feature.
@@ -117,6 +135,16 @@ Grouped requests, regional latency, build runs, and queue states keep equal-size
 <img src="docs/media/barchart.webp" alt="Matching cell and antialiased pixel BarChart scenes in a real Kitty terminal, including grouped requests, regional latency, build runs, queue states, and restoring pixels after a cell toggle" width="1028">
 
 Screenshots: [Requests](docs/media/barchart.png), [Regional latency](docs/media/barchart-latency.png). Recorded from a clean source tree at `1843c3a090394c864cb36252bb2c478278f1bbab` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_bar_chart FEATURES=image-presenter WIDTH=168 HEIGHT=36 FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:Right,18:b,21:b scripts/record-pixels.sh`: 168×36 cells, 2185×901 pixels, 30 fps, 24 seconds, lossless WebP 43,442 bytes. Eight steps hold for about 3 seconds each; restoring Pixels repeats the earlier Queue state exactly. All 720 source frames and all eight WebP frames match the seven inspected states. The stills are unmodified video frames at 1 and 7 seconds. No compositing or dropped frames.
+
+### StackedBar
+
+`StackedBar` splits one whole into colored parts, each as wide as its share, with
+edges that land to an eighth of a cell and a dotted tail for what is left.
+
+<img src="docs/media/stacked-bar.webp" alt="Five memory bars, each split into app, cache, buffers and shared parts that grow and shrink with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `WIDTH=70 HEIGHT=14 CASE=stacked-bar scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/stacked-bar.png).
 
 ### Gauge
 
@@ -173,6 +201,16 @@ A release pipelines screen with a boxed tab strip reordered by the pointer. Pres
 <img src="docs/media/tabs-drag.webp" alt="TabsDrag: a tab lifted off a boxed strip and dropped into a new position over builds, deploys and logs panes, in the dark theme" width="1028">
 
 Screenshot: [docs/media/tabs-drag.png](docs/media/tabs-drag.png). Recorded with `scripts/record-showcase.sh` (`CASE=tabs-drag`, 120×36 at 2x scale, `FRAMES=240`, dark, lossless animated WebP, about 12 seconds).
+
+### Trend text for table cells
+
+`braille_trend(values, cells, bounds)` returns a one-line history as Braille text,
+two samples per cell, to put in a table cell beside the current value.
+
+<img src="docs/media/braille-trend.webp" alt="A service latency table whose last column draws each service's recent history as a one-line Braille trend that moves with the data in the dark theme" width="1028">
+
+Recorded from the real function with `WIDTH=60 HEIGHT=12 CASE=table-trend scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/braille-trend.png).
 
 ### Table sorting, selection and resizing
 

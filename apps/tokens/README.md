@@ -4,7 +4,7 @@ Build and install the dashboard from the workspace. The installed command is
 `tokens` on macOS and Linux.
 
 ```sh
-cargo install --path demos/tokens --locked
+cargo install --path apps/tokens --locked
 tokens
 ```
 

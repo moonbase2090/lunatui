@@ -77,7 +77,12 @@ mod markdown_view;
 #[cfg(feature = "mermaid")]
 mod mermaid;
 mod named_control;
-#[cfg(any(feature = "line-gauge", feature = "progress"))]
+#[cfg(any(
+    feature = "line-gauge",
+    feature = "progress",
+    feature = "sparkline",
+    feature = "stacked-bar"
+))]
 mod nearest_step;
 #[cfg(feature = "nested-menu")]
 mod nested_menu;
@@ -127,6 +132,8 @@ mod sparkline;
 mod spinner;
 mod spinner_preset;
 mod split;
+#[cfg(feature = "stacked-bar")]
+mod stacked_bar;
 #[cfg(feature = "widget-state")]
 mod state;
 mod status_bar;
@@ -267,7 +274,7 @@ pub use slider::Slider;
 #[cfg(feature = "sparkline")]
 pub use sparkline::{
     BarSet, Baseline, NINE_LEVELS, RenderDirection, Sparkline, SparklineBar, SparklineValue,
-    THREE_LEVELS,
+    THREE_LEVELS, braille_trend,
 };
 pub use spinner::{Spinner, SpinnerPattern};
 pub use spinner_preset::SpinnerPreset;
@@ -277,6 +284,8 @@ pub use split::{
     Divider, DividerId, PaneArea, PaneId, SplitAxis, SplitControls, SplitDrag, SplitLayout,
     SplitTree,
 };
+#[cfg(feature = "stacked-bar")]
+pub use stacked_bar::StackedBar;
 #[cfg(feature = "widget-state")]
 pub use state::WidgetState;
 pub use status_bar::StatusBar;
