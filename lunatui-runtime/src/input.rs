@@ -322,7 +322,7 @@ impl Input {
         Ok(Some(events))
     }
 
-    #[cfg(any(unix, windows))]
+    #[cfg(all(any(unix, windows), feature = "app"))]
     pub(crate) fn next_frame_timeout(
         &mut self,
         timeout: Duration,
@@ -363,7 +363,7 @@ impl Input {
         Ok(Some(events))
     }
 
-    #[cfg(any(unix, windows))]
+    #[cfg(all(any(unix, windows), feature = "app"))]
     pub(crate) const fn is_finished(&self) -> bool {
         self.finished
     }

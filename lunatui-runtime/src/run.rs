@@ -71,6 +71,51 @@ impl FrameState {
     }
 }
 
+#[cfg(any(unix, windows))]
+struct AppPolling {
+    interval: Duration,
+    deadline: Duration,
+}
+
+#[cfg(any(unix, windows))]
+impl AppPolling {
+    fn new(interval: Duration) -> Option<Self> {
+        (!interval.is_zero()).then_some(Self {
+            interval,
+            deadline: interval,
+        })
+    }
+
+    fn tick(&mut self, now: Duration, app: &mut impl App, scheduler: &mut Scheduler) {
+        if now >= self.deadline {
+            self.deadline = now.saturating_add(self.interval);
+            if app.poll() {
+                scheduler.on_input();
+            }
+        }
+    }
+}
+
+#[cfg(any(unix, windows))]
+enum InputWait {
+    Events(Vec<Event>),
+    TimedOut,
+    Closed,
+}
+
+#[cfg(any(unix, windows))]
+fn wait_for_input(input: &mut Input, wait: Option<Duration>) -> io::Result<InputWait> {
+    let next = match wait {
+        Some(wait) => input.next_frame_timeout(wait)?,
+        None => input.next_frame()?,
+    };
+    Ok(match next {
+        Some(events) => InputWait::Events(events),
+        None if input.is_finished() => InputWait::Closed,
+        None => InputWait::TimedOut,
+    })
+}
+
 /// Runs `app` in the alternate screen until it returns [`ControlFlow::Break`] or input ends.
 ///
 /// Requires an interactive terminal on stdin and stdout.
@@ -153,16 +198,12 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
     let mut sched = Scheduler::idle();
     sched.on_input();
     let epoch = Instant::now();
-    let poll_interval = options.poll_interval.filter(|interval| !interval.is_zero());
-    let mut next_poll = poll_interval;
+    let mut polling = options.poll_interval.and_then(AppPolling::new);
     let mut quit = false;
     while !quit {
         let now = epoch.elapsed();
-        if next_poll.is_some_and(|deadline| deadline <= now) {
-            next_poll = poll_interval.map(|period| now.saturating_add(period));
-            if app.poll() {
-                sched.on_input();
-            }
+        if let Some(polling) = polling.as_mut() {
+            polling.tick(now, &mut app, &mut sched);
         }
         #[cfg(all(feature = "image-presenter", unix))]
         if let (Some(native), Some(preparation)) =
@@ -296,7 +337,9 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
                 sched.after_present(present_start, present_done.saturating_sub(present_start));
             }
             SchedulePoll::SleepUntil(deadline) => {
-                let deadline = next_poll.map_or(deadline, |poll| deadline.min(poll));
+                let deadline = polling
+                    .as_ref()
+                    .map_or(deadline, |polling| deadline.min(polling.deadline));
                 let wait = deadline.saturating_sub(now);
                 #[cfg(all(feature = "image-presenter", unix))]
                 let wait = if native_session.is_some() {
@@ -319,7 +362,9 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
             continue;
         }
 
-        let wait = next_poll.map(|deadline| deadline.saturating_sub(epoch.elapsed()));
+        let wait = polling
+            .as_ref()
+            .map(|polling| polling.deadline.saturating_sub(epoch.elapsed()));
         #[cfg(all(feature = "image-presenter", unix))]
         let wait = if native_session.is_some() {
             Some(wait.map_or(Duration::from_millis(100), |wait| {
@@ -328,14 +373,10 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
         } else {
             wait
         };
-        let next_input = match wait {
-            Some(wait) => input.next_frame_timeout(wait)?,
-            None => input.next_frame()?,
-        };
-        match next_input {
-            None if input.is_finished() => break,
-            None => {}
-            Some(events) => {
+        match wait_for_input(&mut input, wait)? {
+            InputWait::Closed => break,
+            InputWait::TimedOut => {}
+            InputWait::Events(events) => {
                 quit |= dispatch(&mut app, events, &mut area, &mut frames);
                 sched.on_input();
             }
@@ -740,6 +781,75 @@ mod tests {
     use super::{FrameState, render_once, render_present};
     use crate::app::{App, ControlFlow};
     use crate::options::RunOptions;
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn external_polling_draws_only_when_source_changes() -> Result<(), &'static str> {
+        use std::time::Duration;
+
+        use super::AppPolling;
+        use crate::sched::{SchedulePoll, Scheduler};
+
+        #[derive(Default)]
+        struct Source {
+            polls: u32,
+        }
+
+        impl App for Source {
+            fn update(&mut self, _: &Event) -> ControlFlow {
+                ControlFlow::Continue
+            }
+
+            fn poll(&mut self) -> bool {
+                self.polls += 1;
+                self.polls == 2
+            }
+
+            fn render(&mut self, _: &mut Grid, _: Rect, _: &mut ClusterTable) {}
+        }
+
+        let mut source = Source::default();
+        let mut scheduler = Scheduler::idle();
+        let interval = Duration::from_millis(30);
+        let mut polling =
+            AppPolling::new(interval).ok_or("nonzero interval must enable polling")?;
+
+        for (elapsed, expected_polls, expected_schedule) in [
+            (0, 0, SchedulePoll::WaitInput),
+            (29, 0, SchedulePoll::WaitInput),
+            (30, 1, SchedulePoll::WaitInput),
+            (59, 1, SchedulePoll::WaitInput),
+            (60, 2, SchedulePoll::Render),
+            (89, 2, SchedulePoll::WaitInput),
+            (90, 3, SchedulePoll::WaitInput),
+        ] {
+            let now = Duration::from_millis(elapsed);
+            polling.tick(now, &mut source, &mut scheduler);
+            assert_eq!(source.polls, expected_polls);
+            assert_eq!(scheduler.poll(now, false), expected_schedule);
+            if expected_schedule == SchedulePoll::Render {
+                scheduler.after_present(now, Duration::ZERO);
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn zero_interval_leaves_external_polling_disabled() {
+        assert!(super::AppPolling::new(std::time::Duration::ZERO).is_none());
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn external_polling_wait_exits_on_end_of_input() -> std::io::Result<()> {
+        use std::{io, time::Duration};
+
+        let mut input = crate::Input::from_reader(io::empty())?;
+        let event = super::wait_for_input(&mut input, Some(Duration::from_secs(1)))?;
+        assert!(matches!(event, super::InputWait::Closed));
+        Ok(())
+    }
 
     struct Hello;
 
