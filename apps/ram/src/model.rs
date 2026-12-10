@@ -4,8 +4,6 @@
 use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
 
-use lunatui_runtime::{Ease, Transition};
-
 use crate::sample::{AppUse, Reading};
 
 pub(crate) const SAMPLES_PER_SECOND: f64 = 2.0;
@@ -110,8 +108,8 @@ pub(crate) struct Model {
     pub(crate) now: Duration,
     pub(crate) reduced: bool,
     sampled: Duration,
-    glide: HashMap<String, Transition>,
-    warn: Option<Transition>,
+    glide: HashMap<String, Glide>,
+    warn: Option<Glide>,
     known: HashMap<String, u64>,
     last_event: HashMap<String, u32>,
 }
@@ -180,15 +178,15 @@ impl Model {
         self.selected_name = rows.get(self.selected).map(|row| row.name().to_owned());
         self.retarget(&rows, reading.used);
         let warn = match load {
-            Load::Nominal => 0.0,
-            Load::High => 1.0,
-            Load::Crit => 2.0,
+            Load::Nominal => 0,
+            Load::High => 1000,
+            Load::Crit => 2000,
         };
         let now = self.now;
         let duration = if self.reduced { Duration::ZERO } else { GLIDE };
-        let moving = self.warn.get_or_insert(Transition::at_rest(warn));
-        if (moving.target() - warn).abs() > f32::EPSILON {
-            moving.retarget(now, warn, duration, Ease::OutCubic);
+        let moving = self.warn.get_or_insert(Glide::at_rest(warn));
+        if moving.to != warn {
+            moving.retarget(now, warn, duration);
         }
         self.sampled = self.now;
         self.rows = rows;
@@ -196,7 +194,9 @@ impl Model {
     }
 
     pub(crate) fn warning(&self) -> f32 {
-        self.warn.map_or(0.0, |warn| warn.value(self.now))
+        self.warn.map_or(0.0, |warn| {
+            f32::from(u16::try_from(warn.value(self.now)).unwrap_or(0)) / 1000.0
+        })
     }
 
     pub(crate) fn set_time(&mut self, now: Duration) {
@@ -213,13 +213,12 @@ impl Model {
             GLIDE
         };
         let aim = |model: &mut Self, key: &str, bytes: u64| {
-            let target = glide_units(bytes);
             let at = model.now;
             let glide = model
                 .glide
                 .entry(key.to_owned())
-                .or_insert_with(|| Transition::at_rest(0.0));
-            glide.retarget(at, target, duration, Ease::OutCubic);
+                .or_insert_with(|| Glide::at_rest(0));
+            glide.retarget(at, bytes, duration);
         };
         for row in rows {
             aim(self, row.name(), row.bytes());
@@ -240,8 +239,7 @@ impl Model {
     }
 
     fn glided(&self, key: &str) -> Option<u64> {
-        let value = self.glide.get(key)?.value(self.now).max(0.0);
-        Some(bytes_of(value))
+        Some(self.glide.get(key)?.value(self.now))
     }
 
     pub(crate) fn sample_fraction(&self) -> f64 {
@@ -382,19 +380,44 @@ fn gb_text(bytes: u64) -> String {
     format!("{:.1} GB", gigabytes(bytes))
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a glide value is a mebibyte count that fits an f32 mantissa closely enough to draw"
-)]
-fn glide_units(bytes: u64) -> f32 {
-    mib(bytes) as f32
+#[derive(Clone, Copy, Debug)]
+struct Glide {
+    from: u64,
+    to: u64,
+    start: Duration,
+    length: Duration,
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "the value is clamped to zero or more and is a mebibyte count well inside u64"
-)]
-fn bytes_of(value: f32) -> u64 {
-    (f64::from(value.max(0.0)) * 1_048_576.0) as u64
+impl Glide {
+    const fn at_rest(value: u64) -> Self {
+        Self {
+            from: value,
+            to: value,
+            start: Duration::ZERO,
+            length: Duration::ZERO,
+        }
+    }
+
+    fn value(&self, now: Duration) -> u64 {
+        let length = self.length.as_millis();
+        if length == 0 {
+            return self.to;
+        }
+        let done = now.saturating_sub(self.start).as_millis().min(length);
+        let left = i128::try_from(length - done).unwrap_or(0);
+        let whole = i128::try_from(length).unwrap_or(1);
+        let eased = whole * whole * whole - left * left * left;
+        let (from, to) = (i128::from(self.from), i128::from(self.to));
+        let at = from + (to - from) * eased / (whole * whole * whole);
+        u64::try_from(at).unwrap_or(0)
+    }
+
+    fn retarget(&mut self, now: Duration, to: u64, length: Duration) {
+        *self = Self {
+            from: self.value(now),
+            to,
+            start: now,
+            length,
+        };
+    }
 }

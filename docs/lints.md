@@ -26,8 +26,6 @@ Changes to this file need MB2090 sign-off (`.github/CODEOWNERS`).
 | `lunatui-look/src/cast.rs`, `index`, `count`, `single` | `clippy::cast_possible_truncation` | Turn a non-negative chart position or cell count into an index, or narrow a unit fraction to f32 to pick a colour | Look painters |
 | `lunatui-look/src/cast.rs`, `index`, `count` | `clippy::cast_sign_loss` | The value is clamped at zero before the cast, so it cannot wrap | Look painters |
 | `lunatui-look/src/cast.rs`, `wide` | `clippy::cast_precision_loss` | A sample position far below 2^52 becomes f64 exactly | Look painters |
-| `apps/ram/src/model.rs`, `glide_units`, `bytes_of` | `clippy::cast_possible_truncation` | Narrow a mebibyte count to the f32 a glide animates and turn it back into bytes | Ram dashboard |
-| `apps/ram/src/model.rs`, `bytes_of` | `clippy::cast_sign_loss` | The value is clamped at zero before the cast, so it cannot wrap | Ram dashboard |
 | `lunatui-widgets/src/pie_chart/pixel.rs`, `scalar` | `clippy::cast_possible_truncation` | Convert finite, bounded chart coordinates to tiny-skia's f32 coordinates | Pixel PieChart |
 | `examples/widget_preview.rs`, `pie_scene` module | `dead_code` | The cell preview uses only Cells; the shared scene's Hidden and Native variants are used by the live comparison example | Native pie legends (#276) |
 | `lunatui-widgets/src/chart/pixel.rs`, `scalar` | `clippy::cast_possible_truncation` | Convert finite, clipped chart coordinates bounded to 4096 pixels to tiny-skia's f32 coordinates | Pixel Chart |
