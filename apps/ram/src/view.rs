@@ -94,11 +94,15 @@ fn header(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
     text(
         cx,
         Rect::new(area.x, area.y, area.width, 1),
-        &format!(
-            "MEMORY  /  {} · {:.0} GB",
-            model.machine,
-            gigabytes(total).round()
-        ),
+        &if model.machine.is_empty() {
+            format!("MEMORY  /  {:.0} GB", gigabytes(total).round())
+        } else {
+            format!(
+                "MEMORY  /  {} · {:.0} GB",
+                model.machine,
+                gigabytes(total).round()
+            )
+        },
         bold(INK, BACKGROUND),
     );
     let word = format!("● {}", load.word().to_uppercase());

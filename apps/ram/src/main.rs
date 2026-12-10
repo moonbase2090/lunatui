@@ -137,13 +137,15 @@ fn main() -> io::Result<()> {
     let mut snapshot = false;
     let mut timing = false;
     let mut cell = false;
+    let mut no_machine = false;
     for arg in std::env::args().skip(1) {
         match arg.as_str() {
             "-h" | "--help" => {
-                println!("Usage: ram [--cell] [--snapshot] [--timing]");
+                println!("Usage: ram [--cell] [--no-machine] [--snapshot] [--timing]");
                 return Ok(());
             }
             "--cell" => cell = true,
+            "--no-machine" => no_machine = true,
             "--snapshot" => snapshot = true,
             "--timing" => timing = true,
             _ => {
@@ -157,7 +159,11 @@ fn main() -> io::Result<()> {
     let offset = sample::utc_offset_seconds();
     let timings = timing.then(|| Rc::new(RefCell::new(Vec::new())));
     let mut app = Dashboard {
-        model: Model::new(sample::machine()),
+        model: Model::new(if no_machine {
+            String::new()
+        } else {
+            sample::machine()
+        }),
         theme: Theme::with_overrides(
             Variant::Dark,
             &[
