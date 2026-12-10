@@ -14,6 +14,8 @@ Esc or Backspace to return to its parent, and q to quit. Navigation uses the com
 The scan counts allocated file blocks on macOS and Linux. It skips symlinks and counts a hard-linked
 file once. The scan status shows the number of unreadable entries when there are any.
 
+Use `disk --cell` to skip the terminal graphics probe and draw with terminal cells only, as `ram --cell` does.
+
 Use `disk --metrics` to print the scan duration and app render timing after quitting. The frame
 sample includes app-side preparation and widget drawing while scanning. Terminal encoding,
 transport, and presentation happen outside that measurement.
