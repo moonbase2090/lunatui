@@ -1,0 +1,19 @@
+[package]
+name = "lunatui-look"
+description = "Gradient bars, sparklines and area charts that share one colour ramp, for dashboards"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+lunatui-core = { version = "0.1.49", path = "../lunatui-core", features = ["render-color"] }
+lunatui-widgets = { version = "0.1.49", path = "../lunatui-widgets", default-features = false }
+
+[dev-dependencies]
+lunatui-theme = { version = "0.1.49", path = "../lunatui-theme" }

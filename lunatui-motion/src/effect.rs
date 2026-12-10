@@ -1,11 +1,15 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use std::time::Duration;
+use alloc::vec::Vec;
+use core::time::Duration;
 
 use lunatui_core::{Attrs, Color, Grid, Rect, Style, oklab};
 
-use crate::anim::{Ease, MotionPolicy};
+use crate::ease::Ease;
+use crate::motion::MotionPolicy;
+use crate::stagger::BorderDraw;
+use crate::wipe::Wipe;
 
 /// Resolves the colors an effect needs into RGB.
 ///
@@ -73,6 +77,7 @@ enum Kind {
     Sweep(Direction, f32),
     Slide(Direction),
     HslShift([f32; 3]),
+    Outline(BorderDraw),
     Group(Vec<Effect>),
 }
 
@@ -138,6 +143,13 @@ impl Effect {
         ease: Ease,
     ) -> Self {
         Self::leaf(Kind::HslShift([hue, saturation, lightness]), duration, ease)
+    }
+
+    /// Hides the cells on the area's edge in drawing order, last-drawn first; at full
+    /// strength the whole edge is hidden. Reversed, it draws the border in along `draw`.
+    #[must_use]
+    pub fn outline(draw: BorderDraw, duration: Duration, ease: Ease) -> Self {
+        Self::leaf(Kind::Outline(draw), duration, ease)
     }
 
     /// Runs `effects` one after another; each starts when the previous one ends.
@@ -345,6 +357,13 @@ fn restyle(grid: &mut Grid, area: Rect, kind: &Kind, strength: f32, palette: &Pa
                         }
                         memo.get(style, hidden, || hide(style, hidden, palette))
                     }
+                    Kind::Outline(draw) => {
+                        let drawn_at = draw.position(area.width, area.height, column, row)?;
+                        if drawn_at < 1.0 - strength {
+                            return None;
+                        }
+                        memo.get(style, 1.0, || hide(style, 1.0, palette))
+                    }
                     Kind::HslShift(shift) => memo.get(style, strength, || {
                         hsl_shift(style, *shift, strength, palette)
                     }),
@@ -486,7 +505,7 @@ fn round_to_cells(value: f32) -> u16 {
 fn hsl_shift(style: Style, shift: [f32; 3], strength: f32, palette: &Palette<'_>) -> Style {
     let apply = |rgb: [u8; 3]| {
         let [hue, saturation, lightness] = to_hsl(rgb);
-        let hue = (hue + shift[0] * strength).rem_euclid(360.0);
+        let hue = wrap(hue + shift[0] * strength, 360.0);
         let saturation = (saturation + shift[1] * strength).clamp(0.0, 1.0);
         let lightness = (lightness + shift[2] * strength).clamp(0.0, 1.0);
         let [red, green, blue] = from_hsl([hue, saturation, lightness]);
@@ -510,7 +529,7 @@ fn to_hsl(rgb: [u8; 3]) -> [f32; 3] {
     }
     let saturation = spread / (1.0 - (2.0 * lightness - 1.0).abs());
     let sector = if (high - red).abs() <= f32::EPSILON {
-        ((green - blue) / spread).rem_euclid(6.0)
+        wrap((green - blue) / spread, 6.0)
     } else if (high - green).abs() <= f32::EPSILON {
         (blue - red) / spread + 2.0
     } else {
@@ -523,7 +542,7 @@ fn from_hsl(hsl: [f32; 3]) -> [u8; 3] {
     let [hue, saturation, lightness] = hsl;
     let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
     let sector = hue / 60.0;
-    let second = chroma * (1.0 - (sector.rem_euclid(2.0) - 1.0).abs());
+    let second = chroma * (1.0 - (wrap(sector, 2.0) - 1.0).abs());
     let (red, green, blue) = match sector {
         s if s < 1.0 => (chroma, second, 0.0),
         s if s < 2.0 => (second, chroma, 0.0),
@@ -543,4 +562,79 @@ fn unit_to_byte(unit: f32) -> u8 {
         byte += 1;
     }
     byte
+}
+
+fn wrap(value: f32, modulus: f32) -> f32 {
+    let rest = libm::fmodf(value, modulus);
+    if rest < 0.0 { rest + modulus } else { rest }
+}
+
+/// Paints a wipe from the `old` screen to the new one already drawn in `grid`, inside `area`.
+///
+/// Both grids are the same size. Where the wipe has not reached, the old cell shows; behind
+/// it, the new cell; along its soft edge the colors blend in `OKLab` and the glyph comes from
+/// whichever screen covers more of the cell.
+pub fn wipe_between(
+    old: &Grid,
+    grid: &mut Grid,
+    area: Rect,
+    wipe: Wipe,
+    progress: f32,
+    palette: &Palette<'_>,
+) {
+    let area = clip(clip(area, grid), old);
+    blend_between(old, grid, area, palette, |column, row| {
+        wipe.coverage(progress, area.width, area.height, column, row)
+    });
+}
+
+/// Paints a cross-fade from the `old` screen to the new one already drawn in `grid`: every
+/// cell blends its colors by `progress` and swaps its glyph halfway.
+pub fn crossfade(old: &Grid, grid: &mut Grid, area: Rect, progress: f32, palette: &Palette<'_>) {
+    let area = clip(clip(area, grid), old);
+    let progress = if progress.is_nan() {
+        0.0
+    } else {
+        progress.clamp(0.0, 1.0)
+    };
+    blend_between(old, grid, area, palette, |_, _| progress);
+}
+
+fn blend_between(
+    old: &Grid,
+    grid: &mut Grid,
+    area: Rect,
+    palette: &Palette<'_>,
+    coverage: impl Fn(u16, u16) -> f32,
+) {
+    for row in 0..area.height {
+        let y = area.y + row;
+        for column in 0..area.width {
+            let x = area.x + column;
+            let shown = coverage(column, row);
+            if shown >= 1.0 {
+                continue;
+            }
+            let (Some(before), Some(after)) = (old.get(x, y), grid.get(x, y)) else {
+                continue;
+            };
+            if shown < 0.5 {
+                grid.blit(old, Rect::new(x, y, 1, 1), x, y);
+            }
+            if shown <= 0.0 {
+                continue;
+            }
+            let (from, to) = (before.style(), after.style());
+            let style = Style {
+                fg: mix(palette.rgb(from.fg, true), palette.rgb(to.fg, true), shown),
+                bg: mix(
+                    palette.rgb(from.bg, false),
+                    palette.rgb(to.bg, false),
+                    shown,
+                ),
+                attrs: if shown < 0.5 { from.attrs } else { to.attrs },
+            };
+            grid.set_style(Rect::new(x, y, 1, 1), style);
+        }
+    }
 }
