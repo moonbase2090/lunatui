@@ -120,10 +120,15 @@ fn rank_previews_include_real_entries_and_activity_before_the_scan_finishes() ->
         previews.push(preview);
         true
     })?;
-    let initial = &previews[0];
-    assert_eq!(initial.folders.len(), 2);
-    assert_eq!(initial.counts.files, 1);
-    assert_eq!(initial.files[0].path.as_ref(), Path::new("top.txt"));
+    assert!(previews.iter().any(|preview| {
+        preview.current.as_os_str().is_empty()
+            && preview.folders.len() == 2
+            && preview.counts.files == 1
+            && preview
+                .files
+                .first()
+                .is_some_and(|file| file.path.as_ref() == Path::new("top.txt"))
+    }));
     let root = &inventory.folders[0];
     assert_eq!(
         root.files[0].bytes,

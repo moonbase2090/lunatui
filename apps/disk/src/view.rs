@@ -146,9 +146,15 @@ impl DiskApp {
             State::Ready(browser) => {
                 let folder = &browser.inventory.folders[browser.folder];
                 let &id = folder.children.first()?;
-                browser.inventory.folders[id].path.file_name()
+                let largest = &browser.inventory.folders[id];
+                (largest.counts.bytes != 0)
+                    .then(|| largest.path.file_name())
+                    .flatten()
             }
-            State::Scanning(scanning) => Some(scanning.progress.folders.first()?.name.as_os_str()),
+            State::Scanning(scanning) => {
+                let largest = scanning.progress.folders.first()?;
+                (largest.counts.bytes != 0).then_some(largest.name.as_os_str())
+            }
             State::Failed(_) => None,
         }
     }
@@ -201,7 +207,7 @@ impl DiskApp {
                         .take(16)
                         .map(|folder| folder.counts.bytes),
                 );
-                if counts.bytes == 0 {
+                if amounts.iter().all(|&bytes| bytes == 0) {
                     let tick = u32::try_from(scanning.started.elapsed().as_millis() / 24)
                         .unwrap_or(u32::MAX);
                     ProgressBar::new()
