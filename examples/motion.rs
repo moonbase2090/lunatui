@@ -282,40 +282,60 @@ impl Tour {
             .delayed(ms(250))
             .with_policy(self.policy)
             .progress(elapsed);
-        text(
+        put(
             grid,
+            clusters,
             header.x + 3,
             header.y + 1,
             "orbital telemetry",
-            mix(NIGHT, INK, title),
-            NIGHT,
-            true,
-            clusters,
+            pen(mix(NIGHT, INK, title), NIGHT).bold(),
         );
         let sub = "live board · lunatui-motion";
         let sub_x = (header.x + header.width).saturating_sub(sub.chars().count() as u16 + 3);
-        text(
+        put(
             grid,
+            clusters,
             sub_x,
             header.y + 1,
             sub,
-            mix(NIGHT, MUTED, title),
-            NIGHT,
-            false,
-            clusters,
+            pen(mix(NIGHT, MUTED, title), NIGHT),
         );
         Effect::outline(BorderDraw::FromTop, ms(700), Ease::OutCubic)
             .reversed()
             .with_policy(self.policy)
             .render(elapsed, grid, header, &palette);
+        let top = header.y + 4;
+        self.cards(grid, area, clusters, now, elapsed, top);
+        let lower = top + 6;
+        let height = area.height.saturating_sub(lower + 1);
+        let left = Rect::new(
+            area.x + 1,
+            lower,
+            area.width.saturating_sub(2) * 9 / 20,
+            height,
+        );
+        self.bars(grid, left, clusters, now, elapsed, phase);
+        let right_x = left.x + left.width + 2;
+        let right_width = (area.x + area.width).saturating_sub(right_x + 1);
+        let right = Rect::new(right_x, lower, right_width, height);
+        self.throughput(grid, right, clusters, now, elapsed, phase);
+    }
 
+    fn cards(
+        &self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        now: Duration,
+        elapsed: Duration,
+        top: u16,
+    ) {
         // Four cards, staggered: each slides up two rows while fading in, then counts.
         let cards = Stagger::new(
             ms(110),
             Timing::new(ms(520), Ease::OutCubic).delayed(ms(300)),
         )
         .with_policy(self.policy);
-        let top = header.y + 4;
         let gap = 2;
         let width = (area.width.saturating_sub(2 + gap * 3)) / 4;
         for (index, (label, decimals)) in STATS.iter().enumerate() {
@@ -337,38 +357,32 @@ impl Tour {
             );
             // A two-cell accent strip on the left edge.
             for row in 1..4 {
-                text(
+                put(
                     grid,
+                    clusters,
                     x + 1,
                     card.y + row,
                     "▎",
-                    mix(PANEL, accent, p),
-                    mix(NIGHT, PANEL, p),
-                    false,
-                    clusters,
+                    pen(mix(PANEL, accent, p), mix(NIGHT, PANEL, p)),
                 );
             }
-            text(
+            put(
                 grid,
+                clusters,
                 x + 3,
                 card.y + 1,
                 label,
-                mix(PANEL, MUTED, p),
-                mix(NIGHT, PANEL, p),
-                false,
-                clusters,
+                pen(mix(PANEL, MUTED, p), mix(NIGHT, PANEL, p)),
             );
             let value = self.stats.get(&index, now).unwrap_or_default();
             let shown = Grouped::new(value, *decimals).to_string();
-            text(
+            put(
                 grid,
+                clusters,
                 x + 3,
                 card.y + 2,
                 &shown,
-                mix(PANEL, INK, p),
-                mix(NIGHT, PANEL, p),
-                true,
-                clusters,
+                pen(mix(PANEL, INK, p), mix(NIGHT, PANEL, p)).bold(),
             );
             let trend = self.stats.value(&index).map_or(0.0, |v| v.velocity(now));
             let (arrow, tone) = if trend > 0.5 {
@@ -378,41 +392,39 @@ impl Tour {
             } else {
                 ("● steady", MUTED)
             };
-            text(
+            put(
                 grid,
+                clusters,
                 x + 3,
                 card.y + 3,
                 arrow,
-                mix(PANEL, tone, p),
-                mix(NIGHT, PANEL, p),
-                false,
-                clusters,
+                pen(mix(PANEL, tone, p), mix(NIGHT, PANEL, p)),
             );
         }
+    }
 
+    fn bars(
+        &self,
+        grid: &mut Grid,
+        left: Rect,
+        clusters: &mut ClusterTable,
+        now: Duration,
+        elapsed: Duration,
+        phase: f32,
+    ) {
         // Ranked bars on the left: widths glide, rows trade places when ranks change.
-        let lower = top + 6;
-        let height = area.height.saturating_sub(lower + 1);
-        let left = Rect::new(
-            area.x + 1,
-            lower,
-            area.width.saturating_sub(2) * 9 / 20,
-            height,
-        );
         let rows = Stagger::new(
             ms(60),
             Timing::new(ms(480), Ease::OutCubic).delayed(ms(700)),
         )
         .with_policy(self.policy);
-        text(
+        put(
             grid,
+            clusters,
             left.x + 1,
             left.y,
             "load by service",
-            MUTED,
-            NIGHT,
-            false,
-            clusters,
+            pen(MUTED, NIGHT),
         );
         let label_width = 9;
         let bar_x = left.x + 1 + label_width;
@@ -425,15 +437,13 @@ impl Tour {
             }
             let reveal = rows.progress(index, elapsed);
             let value = self.bars.get(&index, now).unwrap_or_default() * f64::from(reveal);
-            text(
+            put(
                 grid,
+                clusters,
                 left.x + 1,
                 y,
                 &format!("{service:<8}"),
-                mix(NIGHT, INK, reveal),
-                NIGHT,
-                false,
-                clusters,
+                pen(mix(NIGHT, INK, reveal), NIGHT),
             );
             hbar(
                 grid,
@@ -446,35 +456,34 @@ impl Tour {
                 clusters,
             );
             let pct = format!("{:>3.0}%", value * 100.0);
-            text(
+            put(
                 grid,
+                clusters,
                 bar_x + bar_width + 1,
                 y,
                 &pct,
-                mix(NIGHT, MUTED, reveal),
-                NIGHT,
-                false,
-                clusters,
+                pen(mix(NIGHT, MUTED, reveal), NIGHT),
             );
         }
+    }
 
+    fn throughput(
+        &mut self,
+        grid: &mut Grid,
+        right: Rect,
+        clusters: &mut ClusterTable,
+        now: Duration,
+        elapsed: Duration,
+        phase: f32,
+    ) {
         // Area chart on the right, scrolling through samples in sub-sample steps.
-        let right_x = left.x + left.width + 2;
-        let right = Rect::new(
-            right_x,
-            lower,
-            (area.x + area.width).saturating_sub(right_x + 1),
-            height,
-        );
-        text(
+        put(
             grid,
+            clusters,
             right.x,
             right.y,
             "throughput",
-            MUTED,
-            NIGHT,
-            false,
-            clusters,
+            pen(MUTED, NIGHT),
         );
         let chart_area = Rect::new(
             right.x,
@@ -510,15 +519,13 @@ impl Tour {
         let palette = Palette::new(INK, NIGHT);
         let header = Rect::new(area.x + 1, area.y, area.width.saturating_sub(2), 3);
         frame(grid, header, RIM, NIGHT, clusters);
-        text(
+        put(
             grid,
+            clusters,
             header.x + 3,
             header.y + 1,
             "easing, raced",
-            INK,
-            NIGHT,
-            true,
-            clusters,
+            pen(INK, NIGHT).bold(),
         );
         Effect::outline(BorderDraw::Clockwise, ms(600), Ease::OutQuart)
             .reversed()
@@ -543,26 +550,22 @@ impl Tour {
             if reveal <= 0.0 {
                 continue;
             }
-            text(
+            put(
                 grid,
+                clusters,
                 area.x + 2,
                 y,
                 name,
-                mix(NIGHT, INK, reveal),
-                NIGHT,
-                false,
-                clusters,
+                pen(mix(NIGHT, INK, reveal), NIGHT),
             );
             let line: String = "─".repeat(usize::from(track));
-            text(
+            put(
                 grid,
+                clusters,
                 track_x,
                 y,
                 &line,
-                mix(NIGHT, RIM, reveal),
-                NIGHT,
-                false,
-                clusters,
+                pen(mix(NIGHT, RIM, reveal), NIGHT),
             );
             let raw = ease.apply(t);
             let progress = if forward { raw } else { 1.0 - raw };
@@ -581,18 +584,33 @@ impl Tour {
                 };
                 let fade = 1.0 - f32::from(back) / 10.0;
                 let glyph = if back == 0 { "●" } else { "━" };
-                text(
+                put(
                     grid,
+                    clusters,
                     track_x + x,
                     y,
                     glyph,
-                    mix(NIGHT, color, fade * reveal),
-                    NIGHT,
-                    back == 0,
-                    clusters,
+                    pen(mix(NIGHT, color, fade * reveal), NIGHT).bold_if(back == 0),
                 );
             }
         }
+        self.bands(grid, area, clusters, now, elapsed, &rows, track_x, track);
+    }
+}
+
+impl Tour {
+    #[expect(clippy::too_many_arguments, reason = "one drawing pass of the example")]
+    fn bands(
+        &self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        now: Duration,
+        elapsed: Duration,
+        rows: &Stagger,
+        track_x: u16,
+        track: u16,
+    ) {
         // Gradient bands flowing under the race: OKLCH, OKLab and a warm ramp.
         let band_y = area.y + 4 + RACE.len() as u16 * 2;
         let bands = [
@@ -607,29 +625,18 @@ impl Tour {
                 break;
             }
             let reveal = rows.progress(RACE.len() + offset, elapsed);
-            text(
+            put(
                 grid,
+                clusters,
                 area.x + 2,
                 y,
                 name,
-                mix(NIGHT, MUTED, reveal),
-                NIGHT,
-                false,
-                clusters,
+                pen(mix(NIGHT, MUTED, reveal), NIGHT),
             );
             for column in 0..track {
                 let at = f32::from(column) / f32::from(track.max(2) - 1);
                 let color = mix(NIGHT, ramp.cycle(at, phase), reveal);
-                text(
-                    grid,
-                    track_x + column,
-                    y,
-                    "█",
-                    color,
-                    NIGHT,
-                    false,
-                    clusters,
-                );
+                put(grid, clusters, track_x + column, y, "█", pen(color, NIGHT));
             }
         }
     }
@@ -641,26 +648,39 @@ fn wave(index: u64) -> f64 {
     (base + 0.06 * (noise(index) - 0.5)).clamp(0.04, 0.96)
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "small drawing helper for the example"
-)]
-fn text(
-    grid: &mut Grid,
-    x: u16,
-    y: u16,
-    value: &str,
+/// Colors and weight for a run of text.
+#[derive(Clone, Copy)]
+struct Pen {
     fg: [u8; 3],
     bg: [u8; 3],
     bold: bool,
-    clusters: &mut ClusterTable,
-) {
+}
+
+const fn pen(fg: [u8; 3], bg: [u8; 3]) -> Pen {
+    Pen {
+        fg,
+        bg,
+        bold: false,
+    }
+}
+
+impl Pen {
+    const fn bold(self) -> Self {
+        Self { bold: true, ..self }
+    }
+
+    const fn bold_if(self, bold: bool) -> Self {
+        Self { bold, ..self }
+    }
+}
+
+fn put(grid: &mut Grid, clusters: &mut ClusterTable, x: u16, y: u16, value: &str, pen: Pen) {
     let style = Style::new()
-        .fg(rgb(fg))
-        .bg(rgb(bg))
-        .with_attrs(Attrs::new().set_bold(bold));
+        .fg(rgb(pen.fg))
+        .bg(rgb(pen.bg))
+        .with_attrs(Attrs::new().set_bold(pen.bold));
     grid.put_str(x, y, style, value, clusters);
-    if bold {
+    if pen.bold {
         let width = u16::try_from(value.chars().count()).unwrap_or(0);
         grid.set_style(Rect::new(x, y, width, 1), style);
     }
