@@ -197,7 +197,7 @@ fn folder_navigation_starts_on_the_first_render_after_idle() {
     motion.frame(first, false);
     assert!(motion.folder() <= f32::EPSILON);
     motion.frame(first + Duration::from_millis(80), false);
-    assert!((0.0..1.0).contains(&motion.folder()));
+    assert!(motion.folder() > 0.0 && motion.folder() < 1.0);
     motion.frame(first + Duration::from_millis(180), false);
     assert!(motion.folder() >= 1.0);
     assert!(!motion.active());
@@ -235,12 +235,12 @@ fn rank_and_share_follow_the_folder_when_rankings_change() {
     assert!(
         motion
             .row_rank(1)
-            .is_some_and(|rank| (0.0..1.0).contains(&rank))
+            .is_some_and(|rank| rank > 0.0 && rank < 1.0)
     );
     assert!(
         motion
             .row_share(1)
-            .is_some_and(|share| (0.4..0.6).contains(&share))
+            .is_some_and(|share| share > 0.4 && share < 0.6)
     );
     motion.frame(change + Duration::from_millis(180), false);
     assert!(!motion.active());
