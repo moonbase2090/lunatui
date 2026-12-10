@@ -177,9 +177,13 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
         .nth(1)
         .copied()
         .unwrap_or(categories);
-    let mut columns = vec![Constraint::Fill(1), Constraint::Length(10)];
-    let mut labels = vec!["Category", "Tokens"];
-    let mut alignments = vec![Alignment::Left, Alignment::Right];
+    let mut columns = vec![
+        Constraint::Length(2),
+        Constraint::Fill(1),
+        Constraint::Length(10),
+    ];
+    let mut labels = vec!["", "Category", "Tokens"];
+    let mut alignments = vec![Alignment::Left, Alignment::Left, Alignment::Right];
     if show_share {
         columns.push(Constraint::Length(8));
         labels.push("Window");
@@ -191,7 +195,7 @@ fn draw_breakdown(cx: &mut RenderCx<'_>, area: Rect, session: &Session) {
 
     let mut rows = VecSource::new();
     for (index, (label, used)) in LABELS.into_iter().zip(categories).enumerate() {
-        let mut row = vec![format!("▪ {label}"), Count(used).to_string()];
+        let mut row = vec!["▪".to_owned(), label.to_owned(), Count(used).to_string()];
         if show_share {
             row.push(sample.model_context_window.map_or_else(
                 || "—".to_owned(),
