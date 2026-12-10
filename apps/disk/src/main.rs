@@ -299,17 +299,19 @@ impl App for DiskApp {
     }
 }
 
-const USAGE: &str = "Usage: disk [--metrics] [directory]";
+const USAGE: &str = "Usage: disk [--cell] [--metrics] [directory]";
 
 fn main() -> io::Result<()> {
     let mut root = None;
     let mut measure = false;
+    let mut cell = false;
     for arg in std::env::args_os().skip(1) {
         match arg.to_str() {
             Some("--help" | "-h") => {
                 println!("{USAGE}");
                 return Ok(());
             }
+            Some("--cell") => cell = true,
             Some("--metrics") => measure = true,
             Some(option) if option.starts_with('-') => {
                 return Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE));
@@ -344,7 +346,7 @@ fn main() -> io::Result<()> {
         theme: view::theme(),
         measurements: measurements.clone(),
     };
-    run(app, RunOptions::new(width, height))?;
+    run(app, RunOptions::new(width, height).pixels(!cell))?;
     if let Some(measurements) = measurements {
         measurements.borrow_mut().print();
     }
