@@ -18,7 +18,6 @@ use lunatui::{App, ControlFlow, RunOptions, is_quit, run};
 use lunatui_core::{ClusterTable, Grid, Rect};
 use lunatui_runtime::RenderFrame;
 use lunatui_term::{Event, KeyCode, terminal_size};
-use lunatui_text::VecSource;
 use lunatui_theme::Theme;
 use lunatui_widgets::RenderCx;
 
@@ -44,11 +43,7 @@ impl Scanning {
     fn new(root: PathBuf) -> Self {
         Self {
             source: ScanSource::Pending(root),
-            progress: Progress {
-                counts: Counts::default(),
-                current: PathBuf::new(),
-                unreadable: 0,
-            },
+            progress: Progress::default(),
             started: Instant::now(),
         }
     }
@@ -98,73 +93,27 @@ struct Browser {
     inventory: Inventory,
     folder: usize,
     selection: usize,
-    folders: VecSource,
-    files: VecSource,
 }
 
 impl Browser {
     fn new(inventory: Inventory) -> Self {
-        let mut browser = Self {
+        Self {
             inventory,
             folder: 0,
             selection: 0,
-            folders: VecSource::new(),
-            files: VecSource::new(),
-        };
-        browser.open(0, None);
-        browser
+        }
     }
 
     fn open(&mut self, id: usize, selected_child: Option<usize>) {
         self.folder = id;
-        let folder = &self.inventory.folders[id];
         self.selection = selected_child
             .and_then(|child| {
-                folder
+                self.inventory.folders[id]
                     .children
                     .iter()
                     .position(|&candidate| candidate == child)
             })
             .unwrap_or(0);
-        self.folders = VecSource::from_rows(
-            folder
-                .children
-                .iter()
-                .map(|&child| {
-                    let child = &self.inventory.folders[child];
-                    let share = u128::from(child.counts.bytes) * 100
-                        / u128::from(folder.counts.bytes.max(1));
-                    vec![
-                        view::safe_label(
-                            &child
-                                .path
-                                .file_name()
-                                .unwrap_or(child.path.as_os_str())
-                                .to_string_lossy(),
-                        ),
-                        view::format_bytes(child.counts.bytes),
-                        format!("{share}%"),
-                        child.counts.files.to_string(),
-                    ]
-                })
-                .collect(),
-        );
-        self.files = VecSource::from_rows(
-            folder
-                .files
-                .iter()
-                .map(|file| {
-                    let path = file.path.strip_prefix(&folder.path).unwrap_or(&file.path);
-                    let name = path.file_name().unwrap_or(path.as_os_str());
-                    let location = path.parent().unwrap_or_else(|| std::path::Path::new(""));
-                    vec![
-                        view::safe_label(&name.to_string_lossy()),
-                        format!("  {}", view::safe_label(&location.to_string_lossy())),
-                        view::format_bytes(file.bytes),
-                    ]
-                })
-                .collect(),
-        );
     }
 
     fn key(&mut self, code: KeyCode) {

@@ -3,14 +3,14 @@
 
 use lunatui_core::{Attrs, Color, Rect, Style};
 use lunatui_layout::{Constraint, Layout};
+use lunatui_look::{Area, GradientBar, Ramp, Spark, fade_color};
 use lunatui_widgets::{
-    Alignment, Axis, Block, BorderType, Chart, Dataset, GraphType, LineGauge, Marker, Padding,
-    Paragraph, RenderCx, StackedBar, Table, VecSource, Widget, braille_trend,
+    Alignment, Block, BorderType, LineGauge, Padding, Paragraph, RenderCx, Table, VecSource, Widget,
 };
 
 use crate::model::{
-    CRIT_PERCENT as CRIT, EventKind, HIGH_PERCENT as HIGH, Load, Model, Row, TOTAL_WINDOW_SECONDS,
-    gigabytes, mib,
+    APP_WINDOW_SECONDS, CRIT_PERCENT as CRIT, EventKind, HIGH_PERCENT as HIGH, Load, Model, Row,
+    TOTAL_WINDOW_SECONDS, gigabytes, mib,
 };
 
 pub(crate) const BACKGROUND: Color = Color::Rgb(5, 15, 14);
@@ -20,21 +20,9 @@ const MUTED: Color = Color::Rgb(112, 143, 135);
 const GREEN: Color = Color::Rgb(52, 201, 140);
 const YELLOW: Color = Color::Rgb(214, 204, 100);
 const RED: Color = Color::Rgb(226, 98, 96);
-const RAMP: [Color; 12] = [
-    Color::Rgb(52, 201, 140),
-    Color::Rgb(44, 168, 118),
-    Color::Rgb(54, 190, 130),
-    Color::Rgb(56, 140, 140),
-    Color::Rgb(66, 120, 150),
-    Color::Rgb(70, 88, 130),
-    Color::Rgb(96, 118, 130),
-    Color::Rgb(84, 100, 106),
-    Color::Rgb(66, 86, 88),
-    Color::Rgb(54, 72, 74),
-    Color::Rgb(46, 62, 64),
-    Color::Rgb(38, 52, 54),
-];
-const TREND_CELLS: u16 = 10;
+const COOL: [[u8; 3]; 4] = [[56, 150, 140], [70, 110, 150], [80, 96, 112], [54, 64, 68]];
+pub(crate) const SELECTED: Color = Color::Rgb(14, 32, 30);
+const TREND_CELLS: u16 = 12;
 
 fn style(fg: Color, bg: Color) -> Style {
     Style::new().fg(fg).bg(bg)
@@ -56,11 +44,79 @@ fn load_color(load: Load) -> Color {
     }
 }
 
-fn row_color(index: usize, row: &Row, load: Load) -> Color {
-    if index == 0 && load != Load::Nominal && matches!(row, Row::App(_)) {
-        return load_color(load);
+const SWAY: f32 = 0.7;
+const SWING: f32 = 0.09;
+
+struct Look {
+    ramp: Ramp,
+    phase: f32,
+    spans: Vec<(f32, f32)>,
+}
+
+impl Look {
+    fn new(model: &Model) -> Self {
+        let warning = model.warning().clamp(0.0, 2.0);
+        let first = if warning <= 1.0 {
+            fade_color(GREEN, YELLOW, warning)
+        } else {
+            fade_color(YELLOW, RED, warning - 1.0)
+        };
+        let [r, g, b] = match first {
+            Color::Rgb(r, g, b) => [r, g, b],
+            _ => [52, 201, 140],
+        };
+        let mut stops = vec![[r, g, b]];
+        stops.extend_from_slice(&COOL);
+        let order = model.order();
+        let sum: u64 = order
+            .iter()
+            .map(|row| model.shown(&model.rows[*row]) >> 20)
+            .sum::<u64>()
+            .max(1);
+        let mut spans = vec![(0.0, 0.0); model.rows.len()];
+        let mut before = 0;
+        let places = order.len().max(1) as u64;
+        for (place, row) in order.into_iter().enumerate() {
+            let amount = model.shown(&model.rows[row]) >> 20;
+            let (rank_from, rank_to) = (
+                fraction_of(place as u64, places),
+                fraction_of(place as u64 + 1, places),
+            );
+            let (share_from, share_to) =
+                (fraction_of(before, sum), fraction_of(before + amount, sum));
+            spans[row] = (
+                f32::midpoint(rank_from, share_from),
+                f32::midpoint(rank_to, share_to),
+            );
+            before += amount;
+        }
+        let phase = if model.reduced {
+            0.0
+        } else {
+            SWING * (1.0 - (model.now.as_secs_f32() * SWAY).cos())
+        };
+        Self {
+            ramp: Ramp::new(&stops),
+            phase,
+            spans,
+        }
     }
-    RAMP[index.min(RAMP.len() - 1)]
+
+    fn middle(&self, row: usize) -> f32 {
+        self.spans
+            .get(row)
+            .map_or(0.0, |(from, to)| f32::midpoint(*from, *to))
+    }
+
+    fn color(&self, row: usize) -> Color {
+        let (from, to) = self.spans.get(row).copied().unwrap_or((0.0, 0.0));
+        self.ramp.cycle(from + 0.3 * (to - from), self.phase)
+    }
+}
+
+fn fraction_of(part: u64, whole: u64) -> f32 {
+    let permille = (part.saturating_mul(1000) / whole.max(1)).min(1000);
+    f32::from(u16::try_from(permille).unwrap_or(1000)) / 1000.0
 }
 
 fn panel(cx: &mut RenderCx<'_>, area: Rect, title: &str) -> Rect {
@@ -121,18 +177,19 @@ fn stats(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
         return;
     };
     let load = model.load.unwrap_or(Load::Nominal);
-    let used_ratio = mib(reading.used) / mib(reading.total).max(1.0);
+    let used = model.shown_used();
+    let used_ratio = mib(used) / mib(reading.total).max(1.0);
     let top = model.rows.iter().find_map(|row| match row {
-        Row::App(app) => Some(app),
+        Row::App(app) => Some((app, model.shown(row))),
         _ => None,
     });
     let top_text = top.map_or_else(
         || "—".to_owned(),
-        |app| {
+        |(app, bytes)| {
             format!(
                 "{} {:.0}% of used",
                 app.name,
-                100.0 * mib(app.bytes) / mib(reading.used).max(1.0)
+                100.0 * mib(bytes) / mib(used).max(1.0)
             )
         },
     );
@@ -141,17 +198,14 @@ fn stats(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
             "USED",
             format!(
                 "{:.1} GB of {:.0}",
-                gigabytes(reading.used),
+                gigabytes(used),
                 gigabytes(reading.total)
             ),
             INK,
         ),
         (
             "FREE",
-            format!(
-                "{:.1} GB",
-                gigabytes(reading.total.saturating_sub(reading.used))
-            ),
+            format!("{:.1} GB", gigabytes(reading.total.saturating_sub(used))),
             INK,
         ),
         (
@@ -184,11 +238,10 @@ fn stats(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
     }
 }
 
-fn capacity(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
+fn capacity(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let Some(reading) = model.latest.as_ref() else {
         return;
     };
-    let load = model.load.unwrap_or(Load::Nominal);
     text(
         cx,
         Rect::new(area.x, area.y, area.width, 1),
@@ -203,10 +256,17 @@ fn capacity(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
         &label,
         style(MUTED, BACKGROUND),
     );
-    let bar = model.rows.iter().enumerate().fold(
-        StackedBar::new(mib(reading.total)).empty_style(style(EDGE, BACKGROUND)),
-        |bar, (index, row)| bar.part(mib(model.shown(row)), row_color(index, row, load)),
-    );
+    let mut bar = GradientBar::new(&look.ramp, mib(reading.total), BACKGROUND)
+        .phase(look.phase)
+        .tail(EDGE);
+    let order = model.order();
+    for (place, row) in order.iter().enumerate() {
+        let (from, to) = look.spans[*row];
+        bar = bar.part(mib(model.shown(&model.rows[*row])), from, to);
+        if place + 1 < order.len() {
+            bar = bar.gap(mib(reading.total) / 900.0, BACKGROUND);
+        }
+    }
     bar.render(
         Rect::new(
             area.x,
@@ -252,29 +312,20 @@ fn delta_text(delta: Option<i128>) -> (String, Color) {
     }
 }
 
-fn app_cells(model: &Model, visible: usize, load: Load) -> (VecSource, Vec<Vec<Style>>) {
+fn app_cells(
+    model: &Model,
+    order: &[usize],
+    visible: usize,
+    load: Load,
+) -> (VecSource, Vec<Vec<Style>>) {
     let mut rows = VecSource::new();
     let mut looks: Vec<Vec<Style>> = Vec::new();
-    for (index, row) in model.rows.iter().take(visible).enumerate() {
+    for (place, &index) in order.iter().take(visible).enumerate() {
+        let row = &model.rows[index];
         let selected = index == model.selected;
         let name = row.name();
-        let series = model.series(name);
-        let low = series.iter().copied().fold(f64::INFINITY, f64::min);
-        let high = series.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let is_app = matches!(row, Row::App(_));
-        let trend = if series.len() > 1 && is_app {
-            format!(
-                "  {}",
-                braille_trend(
-                    &series,
-                    TREND_CELLS,
-                    Some((low, low + (high - low).max(16.0))),
-                )
-            )
-        } else {
-            String::new()
-        };
-        let share = 100.0 * mib(row.bytes()) / mib(model.denominator).max(1.0);
+        let share = 100.0 * mib(model.shown(row)) / mib(model.denominator).max(1.0);
         let (delta, delta_color) = if is_app {
             delta_text(model.delta(name))
         } else {
@@ -283,10 +334,10 @@ fn app_cells(model: &Model, visible: usize, load: Load) -> (VecSource, Vec<Vec<S
         rows.push_row(vec![
             format!("{} ■ {name}", if selected { "▌" } else { " " }),
             String::new(),
-            gb(row.bytes()),
+            gb(model.shown(row)),
             format!("{share:.0}%"),
             String::new(),
-            trend,
+            String::new(),
             delta,
         ]);
         let ink = if selected {
@@ -294,10 +345,10 @@ fn app_cells(model: &Model, visible: usize, load: Load) -> (VecSource, Vec<Vec<S
         } else {
             style(INK, BACKGROUND)
         };
-        looks.push(vec![
+        let mut cells = vec![
             ink,
             style(MUTED, BACKGROUND),
-            if selected && load != Load::Nominal {
+            if place == 0 && is_app && load != Load::Nominal {
                 bold(load_color(load), BACKGROUND)
             } else {
                 ink
@@ -306,7 +357,13 @@ fn app_cells(model: &Model, visible: usize, load: Load) -> (VecSource, Vec<Vec<S
             style(MUTED, BACKGROUND),
             style(GREEN, BACKGROUND),
             style(delta_color, BACKGROUND),
-        ]);
+        ];
+        if selected {
+            for cell in &mut cells {
+                *cell = cell.bg(SELECTED);
+            }
+        }
+        looks.push(cells);
     }
     (rows, looks)
 }
@@ -316,42 +373,58 @@ fn app_bars(
     inside: Rect,
     columns: (u16, u16),
     model: &Model,
-    visible: usize,
+    look: &Look,
+    order: &[usize],
 ) {
     let (name_width, bar_width) = columns;
-    let load = model.load.unwrap_or(Load::Nominal);
     let largest = model
         .rows
         .iter()
         .map(|row| model.shown(row))
         .max()
         .unwrap_or(1);
-    for (index, row) in model.rows.iter().take(visible).enumerate() {
-        let y = inside.y + 1 + u16::try_from(index).unwrap_or(0);
-        let swatch = row_color(index, row, load);
+    let spark_x = inside.x + name_width + bar_width + 9 + 7 + 2;
+    let slide = model.sample_fraction();
+    for (place, &index) in order.iter().enumerate() {
+        let row = &model.rows[index];
+        let y = inside.y + 1 + u16::try_from(place).unwrap_or(0);
+        let swatch = look.color(index);
+        let ground = if index == model.selected {
+            SELECTED
+        } else {
+            BACKGROUND
+        };
         text(
             cx,
             Rect::new(inside.x + 2, y, 1, 1),
             "■",
-            style(swatch, BACKGROUND),
+            style(swatch, ground),
         );
         if bar_width > 1 {
             LineGauge::new(fraction(model.shown(row), largest))
                 .pixels(false)
-                .filled_style(style(swatch, BACKGROUND))
-                .unfilled_style(style(EDGE, BACKGROUND))
+                .filled_style(style(swatch, ground))
+                .unfilled_style(style(EDGE, ground))
                 .render(
                     Rect::new(inside.x + name_width + 1, y, bar_width - 2, 1),
                     cx,
                 );
         }
+        let series = model.series(row.name());
+        if series.len() > 2 {
+            Spark::new(&look.ramp, &series, ground)
+                .least_span(16.0)
+                .scroll(slide)
+                .phase(look.phase + look.middle(index))
+                .render(Rect::new(spark_x, y, TREND_CELLS, 1), cx);
+        }
     }
 }
 
-fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
+fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let inside = panel(cx, area, "Apps by memory");
     let load = model.load.unwrap_or(Load::Nominal);
-    let inspect = 4.min(inside.height / 3);
+    let inspect = 6.min(inside.height / 3);
     let rows_height = u16::try_from(model.rows.len() + 1).unwrap_or(u16::MAX);
     let table_area = Rect::new(
         inside.x,
@@ -359,11 +432,27 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
         inside.width,
         rows_height.min(inside.height.saturating_sub(inspect + 1)),
     );
-    let bar_width = 11.min(inside.width / 4);
-    let fixed = bar_width + 9 + 7 + 2 + TREND_CELLS + 2 + 8;
+    let bar_width = 9.min(inside.width / 4);
+    let fixed = bar_width + 9 + 7 + 2 + TREND_CELLS + 1 + 7;
     let name_width = inside.width.saturating_sub(fixed);
     let visible = usize::from(table_area.height.saturating_sub(1));
-    let (rows, looks) = app_cells(model, visible, load);
+    let order = model.order();
+    if let Some(place) = order
+        .iter()
+        .take(visible)
+        .position(|row| *row == model.selected)
+    {
+        Block::new().style(style(INK, SELECTED)).render(
+            Rect::new(
+                inside.x,
+                inside.y + 1 + u16::try_from(place).unwrap_or(0),
+                inside.width,
+                1,
+            ),
+            cx,
+        );
+    }
+    let (rows, looks) = app_cells(model, &order, visible, load);
     Table::new(
         rows,
         vec![
@@ -372,8 +461,8 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
             Constraint::Length(9),
             Constraint::Length(7),
             Constraint::Length(2),
-            Constraint::Length(TREND_CELLS + 2),
-            Constraint::Length(8),
+            Constraint::Length(TREND_CELLS + 1),
+            Constraint::Length(7),
         ],
     )
     .header(
@@ -398,7 +487,14 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
             .unwrap_or_default()
     })
     .render(table_area, cx);
-    app_bars(cx, inside, (name_width, bar_width), model, visible);
+    app_bars(
+        cx,
+        inside,
+        (name_width, bar_width),
+        model,
+        look,
+        &order[..visible.min(order.len())],
+    );
     if inspect >= 2 {
         inspector(
             cx,
@@ -457,6 +553,21 @@ fn inspector(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
                 YELLOW,
                 cx,
             );
+            let each = app.bytes / u64::from(app.processes.max(1));
+            line(4, "AVERAGE", &format!("{} per process", gb(each)), INK, cx);
+            let series = model.series(&app.name);
+            let peak = series.iter().copied().fold(0.0, f64::max);
+            line(
+                5,
+                "PEAK",
+                &format!(
+                    "{:.2} GB over the last {} s",
+                    peak / 1024.0,
+                    APP_WINDOW_SECONDS
+                ),
+                INK,
+                cx,
+            );
             let change = model.delta(&app.name).unwrap_or(0);
             let seconds = model.seconds_covered(&app.name);
             let word = if change >= 50 * 1024 * 1024 {
@@ -495,54 +606,60 @@ fn inspector(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
     }
 }
 
-fn totals(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
+fn totals(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let inside = panel(
         cx,
         area,
         &format!("Total memory · last {TOTAL_WINDOW_SECONDS} s"),
     );
-    let points: Vec<(f64, f64)> = model.total.iter().copied().collect();
-    let (Some(&(first, _)), Some(&(last, _))) = (points.first(), points.last()) else {
+    let values: Vec<f64> = model.total.iter().map(|point| point.1).collect();
+    if values.len() < 3 || inside.height < 4 || inside.width < 12 {
         return;
-    };
+    }
     let total = model
         .latest
         .as_ref()
         .map_or(1.0, |reading| gigabytes(reading.total).max(1.0));
-    let low_used = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
-    let high_used = points.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    let low_used = values.iter().copied().fold(f64::INFINITY, f64::min);
+    let high_used = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let floor = (low_used - 1.0).floor().max(0.0);
     let ceiling = (high_used + 1.0).ceil().min(total).max(floor + 2.0);
-    let end = last.max(first + 1.0);
-    let ceiling_label = format!("{ceiling:.0}");
-    let floor_label = format!("{floor:.0}");
-    let half_label = format!("{:.0}", f64::midpoint(floor, ceiling));
-    let sets = [
-        Dataset::new(&points)
-            .marker(Marker::Block)
-            .style(style(Color::Rgb(22, 78, 62), BACKGROUND))
-            .graph_type(GraphType::StepArea),
-        Dataset::new(&points)
-            .marker(Marker::Block)
-            .style(style(GREEN, BACKGROUND))
-            .graph_type(GraphType::Step),
-    ];
-    Chart::new(&sets)
-        .pixels(false)
-        .background(style(INK, BACKGROUND))
-        .x_axis(
-            Axis::new()
-                .bounds([first, end])
-                .labels(&["-20 s", "now"])
-                .style(style(MUTED, BACKGROUND)),
-        )
-        .y_axis(
-            Axis::new()
-                .bounds([floor, ceiling])
-                .labels(&[&floor_label, &half_label, &ceiling_label])
-                .style(style(MUTED, BACKGROUND)),
-        )
-        .render(inside, cx);
+    let gutter = 4;
+    let plot = Rect::new(
+        inside.x + gutter,
+        inside.y,
+        inside.width - gutter,
+        inside.height - 1,
+    );
+    for (y, value) in [
+        (plot.y, ceiling),
+        (plot.y + plot.height / 2, f64::midpoint(floor, ceiling)),
+        (plot.y + plot.height - 1, floor),
+    ] {
+        text(
+            cx,
+            Rect::new(inside.x, y, gutter, 1),
+            &format!("{value:.0}"),
+            style(MUTED, BACKGROUND),
+        );
+    }
+    Area::new(&look.ramp, &values, (floor, ceiling), BACKGROUND)
+        .scroll(model.sample_fraction())
+        .phase(look.phase)
+        .render(plot, cx);
+    let label_y = inside.y + inside.height - 1;
+    text(
+        cx,
+        Rect::new(plot.x, label_y, 5, 1),
+        "-20 s",
+        style(MUTED, BACKGROUND),
+    );
+    text(
+        cx,
+        Rect::new(plot.x + plot.width - 3, label_y, 3, 1),
+        "now",
+        style(MUTED, BACKGROUND),
+    );
 }
 
 fn events(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
@@ -556,6 +673,9 @@ fn events(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
         let y = inside.y + u16::try_from(index).unwrap_or(0);
         let (mark, color) = match event.kind {
             EventKind::Growth => ("▲", YELLOW),
+            EventKind::Shrink => ("▼", GREEN),
+            EventKind::Start => ("+", GREEN),
+            EventKind::Quit => ("×", MUTED),
             EventKind::Level => ("●", YELLOW),
         };
         text(
@@ -579,47 +699,98 @@ fn events(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
     }
 }
 
-pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, model: &Model, clock: &str) {
-    Block::new().style(style(INK, BACKGROUND)).render(area, cx);
-    let area = Rect::new(
-        area.x + 2.min(area.width / 20),
-        area.y,
-        area.width.saturating_sub(4.min(area.width / 10)),
-        area.height,
-    );
+pub(crate) struct Plan {
+    pub(crate) top: Rect,
+    pub(crate) strip: Rect,
+    pub(crate) bar: Rect,
+    pub(crate) apps: Rect,
+    pub(crate) chart: Option<Rect>,
+    pub(crate) events: Option<Rect>,
+    pub(crate) footer: Rect,
+}
+
+pub(crate) fn plan(area: Rect, model: &Model) -> Option<Plan> {
+    let wanted = u16::try_from(model.rows.len()).unwrap_or(12) + 1 + 6 + 2;
+    let spare = area.height.saturating_sub(2 + 3 + 4 + 1 + wanted).min(3);
+    let gap = |index: u16| Constraint::Length(u16::from(spare > index));
     let outer = Layout::vertical([
         Constraint::Length(2),
+        gap(0),
         Constraint::Length(3),
+        gap(1),
         Constraint::Length(4),
+        gap(2),
         Constraint::Fill(1),
         Constraint::Length(1),
     ])
     .split(area);
-    let [top, strip, bar, body, footer] = outer.segments.as_slice() else {
+    let [top, _, strip, _, bar, _, body, footer] = outer.segments.as_slice() else {
+        return None;
+    };
+    let wide = area.width >= 90;
+    if !wide {
+        return Some(Plan {
+            top: *top,
+            strip: *strip,
+            bar: *bar,
+            apps: *body,
+            chart: None,
+            events: None,
+            footer: *footer,
+        });
+    }
+    let columns = Layout::horizontal([Constraint::Fill(7), Constraint::Fill(4)]).split(*body);
+    let [left, right] = columns.segments.as_slice() else {
+        return None;
+    };
+    let stack = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
+    let [chart, log] = stack.segments.as_slice() else {
+        return None;
+    };
+    Some(Plan {
+        top: *top,
+        strip: *strip,
+        bar: *bar,
+        apps: *left,
+        chart: Some(*chart),
+        events: Some(*log),
+        footer: *footer,
+    })
+}
+
+pub(crate) fn content(area: Rect) -> Rect {
+    Rect::new(
+        area.x + 2.min(area.width / 20),
+        area.y,
+        area.width.saturating_sub(4.min(area.width / 10)),
+        area.height,
+    )
+}
+
+pub(crate) fn draw(cx: &mut RenderCx<'_>, area: Rect, model: &Model, clock: &str) {
+    Block::new().style(style(INK, BACKGROUND)).render(area, cx);
+    let area = content(area);
+    let Some(plan) = plan(area, model) else {
         return;
     };
-    header(cx, *top, model);
-    stats(cx, *strip, model);
-    capacity(cx, *bar, model);
-    if area.width >= 90 {
-        let columns = Layout::horizontal([Constraint::Fill(6), Constraint::Fill(4)]).split(*body);
-        if let [left, right] = columns.segments.as_slice() {
-            apps(cx, *left, model);
-            let stack = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
-            if let [chart, log] = stack.segments.as_slice() {
-                totals(cx, *chart, model);
-                events(cx, *log, model);
-            }
-        }
-    } else {
-        apps(cx, *body, model);
+    let look = Look::new(model);
+    header(cx, plan.top, model);
+    stats(cx, plan.strip, model);
+    capacity(cx, plan.bar, model, &look);
+    apps(cx, plan.apps, model, &look);
+    if let Some(chart) = plan.chart {
+        totals(cx, chart, model, &look);
     }
+    if let Some(log) = plan.events {
+        events(cx, log, model);
+    }
+    let footer = plan.footer;
     let note = if model.unavailable {
         "memory unavailable · retrying"
     } else {
         "↑↓ select   q quit"
     };
-    text(cx, *footer, note, style(MUTED, BACKGROUND));
+    text(cx, footer, note, style(MUTED, BACKGROUND));
     let width = u16::try_from(clock.len()).unwrap_or(0);
     text(
         cx,

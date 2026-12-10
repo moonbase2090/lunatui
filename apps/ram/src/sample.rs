@@ -103,7 +103,12 @@ pub(crate) fn app_name(command: &str) -> String {
         return name.to_owned();
     }
     let base = command.rsplit('/').next().unwrap_or(command);
-    base.trim_start_matches('-').to_owned()
+    let base = base.trim_start_matches('-');
+    let parts: Vec<&str> = base.split('.').collect();
+    if parts.len() >= 3 && matches!(parts[0], "com" | "org" | "io" | "net") {
+        return parts[2].to_owned();
+    }
+    base.to_owned()
 }
 
 pub(crate) fn parse_ps(text: &str) -> Vec<AppUse> {
