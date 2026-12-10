@@ -44,7 +44,8 @@ fn load_color(load: Load) -> Color {
     }
 }
 
-const DRIFT: f32 = 0.045;
+const SWAY: f32 = 0.7;
+const SWING: f32 = 0.09;
 
 struct Look {
     ramp: Ramp,
@@ -92,7 +93,7 @@ impl Look {
         let phase = if model.reduced {
             0.0
         } else {
-            model.now.as_secs_f32() * DRIFT
+            SWING * (1.0 - (model.now.as_secs_f32() * SWAY).cos())
         };
         Self {
             ramp: Ramp::new(&stops),
@@ -108,7 +109,8 @@ impl Look {
     }
 
     fn color(&self, row: usize) -> Color {
-        self.ramp.cycle(self.middle(row), self.phase)
+        let (from, to) = self.spans.get(row).copied().unwrap_or((0.0, 0.0));
+        self.ramp.cycle(from + 0.3 * (to - from), self.phase)
     }
 }
 
