@@ -17,7 +17,8 @@ use std::time::{Duration, Instant};
 
 use lunatui::{App, ControlFlow, RunOptions, is_quit, run};
 use lunatui_core::{ClusterTable, Grid, Rect};
-use lunatui_runtime::{MotionPolicy, RenderFrame};
+use lunatui_motion::MotionPolicy;
+use lunatui_runtime::RenderFrame;
 use lunatui_term::{Event, KeyCode, terminal_size};
 use lunatui_theme::Theme;
 use lunatui_widgets::RenderCx;
@@ -150,6 +151,7 @@ enum State {
 struct Measurements {
     scan: Option<(Counts, usize, Duration)>,
     frames: Vec<u128>,
+    skipped_slots: u64,
 }
 
 impl Measurements {
@@ -186,8 +188,13 @@ struct DiskApp {
 impl DiskApp {
     fn prepare(&mut self) -> Option<Instant> {
         let now = Instant::now();
-        self.motion.frame(now);
+        let skipped = self
+            .motion
+            .frame(now, matches!(self.state, State::Scanning(_)));
         let started = self.measurements.as_ref().map(|_| now);
+        if let (State::Scanning(_), Some(measurements)) = (&self.state, &self.measurements) {
+            measurements.borrow_mut().skipped_slots += skipped;
+        }
         let result = if let State::Scanning(scanning) = &mut self.state {
             scanning.update()
         } else {
@@ -264,7 +271,8 @@ impl App for DiskApp {
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
         let started = self.prepare();
-        self.paint(area, &mut RenderCx::new(grid, clusters, &self.theme));
+        let edges = self.paint(area, &mut RenderCx::new(grid, clusters, &self.theme));
+        view::reveal_edges(grid, edges);
         self.record(started);
     }
 
@@ -275,7 +283,8 @@ impl App for DiskApp {
         let mut context = RenderCx::new(grid, clusters, &self.theme)
             .render_mode(mode)
             .image_sink(images);
-        self.paint(area, &mut context);
+        let edges = self.paint(area, &mut context);
+        view::reveal_edges(grid, edges);
         self.record(started);
     }
 }

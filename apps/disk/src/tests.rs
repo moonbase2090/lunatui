@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use lunatui::render_once;
-use lunatui_runtime::MotionPolicy;
+use lunatui_motion::MotionPolicy;
 use lunatui_term::{Event, KeyCode, KeyEvent};
 
 use super::{App, Browser, DiskApp, Motion, Scanning, State, scan, view};
@@ -104,13 +104,14 @@ fn the_first_frame_shows_the_scan_even_for_an_empty_folder() -> io::Result<()> {
     let fixture = tempfile::tempdir()?;
     let mut app = DiskApp {
         root_label: "~".to_owned(),
-        motion: Motion::new(MotionPolicy::new(true)),
+        motion: Motion::new(MotionPolicy::new(false)),
         theme: view::theme(),
         state: State::Scanning(Scanning::new(fixture.path().to_owned())),
         measurements: None,
     };
-    let (grid, clusters) = render_once(&mut app, 110, 28);
+    let (grid, clusters) = render_once(&mut app, 130, 38);
     assert!(grid.row_display(5, &clusters).contains("Scanning ~"));
+    assert!((0..38).any(|row| grid.row_display(row, &clusters).contains("Reading folders")));
     assert!(app.needs_animation_frames());
     Ok(())
 }
@@ -163,20 +164,20 @@ fn counts_ease_from_the_current_value_and_reduced_motion_snaps() {
         folders: 15,
     };
     let mut motion = Motion::new(MotionPolicy::new(false));
-    motion.frame(start);
+    motion.frame(start, false);
     motion.retarget_counts(first);
     assert_eq!(motion.counts().files, 0);
-    motion.frame(start + Duration::from_millis(80));
+    motion.frame(start + Duration::from_millis(80), false);
     let drawn = motion.counts().files;
     assert!((1..50).contains(&drawn));
     motion.retarget_counts(next);
     assert_eq!(motion.counts().files, drawn);
-    motion.frame(start + Duration::from_millis(500));
+    motion.frame(start + Duration::from_millis(500), false);
     assert_eq!(motion.counts().files, next.files);
     assert!(!motion.active());
 
     let mut reduced = Motion::new(MotionPolicy::new(true));
-    reduced.frame(start);
+    reduced.frame(start, false);
     reduced.retarget_counts(next);
     assert_eq!(reduced.counts().files, next.files);
     assert!(!reduced.active());

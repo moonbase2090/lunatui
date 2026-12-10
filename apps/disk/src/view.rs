@@ -5,18 +5,20 @@ use std::collections::VecDeque;
 use std::path::Path;
 use std::time::Duration;
 
-use lunatui_core::{Attrs, Color, Rect, Style, oklab::lerp_rgb};
+use lunatui_core::{Attrs, Color, Grid, Rect, Style};
+use lunatui_look::{GradientBar, Ramp, Spark, fade_color};
+use lunatui_motion::effect::{Effect, Palette};
+use lunatui_motion::{BorderDraw, Ease, slide_offset};
 use lunatui_text::VecSource;
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{
     Alignment, Block, BorderType, Constraint, Padding, Paragraph, ProgressBar, RenderCx, Spinner,
-    StackedBar, Table, Widget, braille_trend,
+    Table, Widget,
 };
 
 use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
 use crate::{DiskApp, Motion, State};
 
-const COLOR_STEPS: u16 = 8;
 const METER_COLUMN: usize = 3;
 const RAMP: [[u8; 3]; 5] = [
     [52, 201, 140],
@@ -65,13 +67,7 @@ impl Reveal {
     }
 
     fn color(self, color: Color, phase: f32) -> Color {
-        match (self.background, color) {
-            (Color::Rgb(r0, g0, b0), Color::Rgb(r1, g1, b1)) => {
-                let [r, g, b] = lerp_rgb([r0, g0, b0], [r1, g1, b1], phase);
-                Color::Rgb(r, g, b)
-            }
-            _ => color,
-        }
+        fade_color(self.background, color, phase)
     }
 
     fn ink(self, color: Color) -> Color {
@@ -83,7 +79,7 @@ impl Reveal {
     }
 
     fn arrive(self, area: Rect) -> Rect {
-        let shift = u16::from(self.phase < 0.45) + u16::from(self.phase < 0.12);
+        let shift = slide_offset(self.phase, 2);
         let shift = shift.min(area.height.saturating_sub(4));
         Rect::new(
             area.x,
@@ -94,8 +90,21 @@ impl Reveal {
     }
 }
 
+type PanelEdges = [Option<(Rect, f32)>; 4];
+
+pub(super) fn reveal_edges(grid: &mut Grid, edges: PanelEdges) {
+    let palette = Palette::new([213, 232, 226], [5, 15, 14]);
+    let edge =
+        Effect::outline(BorderDraw::FromTop, Duration::from_secs(1), Ease::Linear).reversed();
+    for (area, progress) in edges.into_iter().flatten() {
+        if progress < 1.0 {
+            edge.render(Duration::from_secs_f32(progress), grid, area, &palette);
+        }
+    }
+}
+
 impl DiskApp {
-    pub(super) fn paint(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    pub(super) fn paint(&self, area: Rect, cx: &mut RenderCx<'_>) -> PanelEdges {
         Block::default()
             .style(look(cx, Token::TextPrimary))
             .render(area, cx);
@@ -120,7 +129,7 @@ impl DiskApp {
             &path,
             column(
                 row(body, 0),
-                7 + u16::from(breadcrumb.phase < 0.55),
+                7 + slide_offset(breadcrumb.phase, 2),
                 body.width,
             ),
             breadcrumb.style(muted),
@@ -141,7 +150,7 @@ impl DiskApp {
             );
             self.scan_status(row(body, 2), cx);
             text("q  Quit", row(body, 3), muted, cx);
-            return;
+            return [None; 4];
         }
 
         stats(
@@ -159,7 +168,7 @@ impl DiskApp {
         }
         self.usage(counts, shown, bar_area, cx);
 
-        self.panels(
+        let edges = self.panels(
             counts,
             Rect::new(body.x, body.y + 9, body.width, body.height - 10),
             cx,
@@ -173,9 +182,10 @@ impl DiskApp {
             muted,
             cx,
         );
+        edges
     }
 
-    fn panels(&self, counts: Counts, panes: Rect, cx: &mut RenderCx<'_>) {
+    fn panels(&self, counts: Counts, panes: Rect, cx: &mut RenderCx<'_>) -> PanelEdges {
         let (left, right) = split(panes);
         let expanded = panes.width >= 94 && panes.height >= 15;
         let rank_height = if expanded {
@@ -190,10 +200,11 @@ impl DiskApp {
             right
         };
         let ranks = Reveal::new(self.motion.band(1).min(self.motion.folder()), cx);
-        let folders = panel("FOLDERS BY SIZE", left_rank, ranks, cx);
-        let files = panel("LARGEST FILES", right_rank, ranks, cx);
+        let (folders, folder_edge) = panel("FOLDERS BY SIZE", left_rank, ranks, cx);
+        let (files, file_edge) = panel("LARGEST FILES", right_rank, ranks, cx);
         self.rankings(counts, folders, files, ranks, cx);
 
+        let mut edges = [folder_edge, file_edge, None, None];
         if expanded {
             let lower = |area: Rect| {
                 Rect::new(
@@ -205,9 +216,14 @@ impl DiskApp {
             };
             let detail = Reveal::new(self.motion.band(2).min(self.motion.folder()), cx);
             let events = Reveal::new(self.motion.band(3), cx);
-            self.inspect(panel("FOLDER DETAILS", lower(left), detail, cx), detail, cx);
-            self.events(panel("SCAN LOG", lower(right), events, cx), events, cx);
+            let (details, detail_edge) = panel("FOLDER DETAILS", lower(left), detail, cx);
+            let (log, log_edge) = panel("SCAN LOG", lower(right), events, cx);
+            self.inspect(details, detail, cx);
+            self.events(log, events, cx);
+            edges[2] = detail_edge;
+            edges[3] = log_edge;
         }
+        edges
     }
 
     fn largest_folder(&self) -> Option<&std::ffi::OsStr> {
@@ -231,8 +247,7 @@ impl DiskApp {
     fn scan_status(&self, area: Rect, cx: &mut RenderCx<'_>) {
         match &self.state {
             State::Scanning(scanning) => {
-                let tick =
-                    u32::try_from(scanning.started.elapsed().as_millis() / 80).unwrap_or(u32::MAX);
+                let tick = self.scan_tick(scanning.started.elapsed(), 80);
                 let green = look(cx, Token::Accent);
                 Spinner::new(tick)
                     .style(green)
@@ -264,6 +279,13 @@ impl DiskApp {
         }
     }
 
+    fn scan_tick(&self, elapsed: Duration, period_ms: u128) -> u32 {
+        if self.motion.is_reduced() {
+            return 0;
+        }
+        u32::try_from(elapsed.as_millis() / period_ms).unwrap_or(u32::MAX)
+    }
+
     fn usage(&self, counts: Counts, shown: Counts, area: Rect, cx: &mut RenderCx<'_>) {
         let mut amounts = Vec::new();
         let motion = match &self.state {
@@ -281,8 +303,7 @@ impl DiskApp {
                         .map(|folder| (folder.id, folder.counts.bytes)),
                 );
                 if amounts.iter().all(|&(_, bytes)| bytes == 0) {
-                    let tick = u32::try_from(scanning.started.elapsed().as_millis() / 24)
-                        .unwrap_or(u32::MAX);
+                    let tick = self.scan_tick(scanning.started.elapsed(), 24);
                     ProgressBar::new()
                         .indeterminate(tick.saturating_mul(2))
                         .style(look(cx, Token::Accent))
@@ -303,21 +324,22 @@ impl DiskApp {
         let total = mib(counts.bytes);
         let fill = (mib(shown.bytes) / total.max(f64::MIN_POSITIVE)).min(1.0);
         let mut remainder = total * fill;
-        let mut bar = StackedBar::new(total)
-            .empty_style(look(cx, Token::Border).bg(cx.token(Token::Border)))
-            .dotted(false);
+        let ramp = Ramp::new(&RAMP);
+        let phase = self.motion.gradient_phase();
+        let mut bar = GradientBar::new(&ramp, total, cx.token(Token::Surface0))
+            .tail(cx.token(Token::Border))
+            .phase(phase);
         for (index, &(id, bytes)) in (0_u16..).zip(&amounts) {
             let amount = motion
                 .and_then(|motion| motion.row_share(id))
                 .map_or_else(|| mib(bytes) * fill, |share| total * share);
             let amount = amount.min(remainder.max(0.0));
-            for step in 0..COLOR_STEPS {
-                let rank = index * COLOR_STEPS + step;
-                bar = bar.part(amount / f64::from(COLOR_STEPS), ramp(rank, amounts.len()));
-            }
+            let from = color_position(index, amounts.len());
+            let to = color_position(index + 1, amounts.len());
+            bar = bar.part(amount, from, to);
             remainder -= amount;
         }
-        bar.part(remainder, ramp(COLOR_STEPS, 2)).render(area, cx);
+        bar.part(remainder, 1.0, 1.0).render(area, cx);
     }
 
     fn rankings(
@@ -340,6 +362,7 @@ impl DiskApp {
                         offset: 0,
                         total: preview.folders.len(),
                         motion: Some(&self.motion),
+                        sampling: (!self.motion.is_reduced()).then(|| scanning.started.elapsed()),
                     },
                     folders,
                     reveal,
@@ -384,6 +407,7 @@ impl DiskApp {
                         offset: start,
                         total: folder.children.len(),
                         motion: (browser.folder == 0 && start == 0).then_some(&self.motion),
+                        sampling: None,
                     },
                     folders,
                     reveal,
@@ -557,14 +581,9 @@ fn stats(
     }
 }
 
-fn ramp(index: u16, count: usize) -> Color {
-    let steps = u16::try_from(count.saturating_sub(1).clamp(1, 15)).unwrap_or(15) * COLOR_STEPS;
-    let position = index.min(steps) * 4;
-    let segment = usize::from((position / steps).min(3));
-    let part = position - u16::try_from(segment).unwrap_or(3) * steps;
-    let progress = f32::from(part) / f32::from(steps);
-    let [r, g, b] = lerp_rgb(RAMP[segment], RAMP[segment + 1], progress);
-    Color::Rgb(r, g, b)
+fn color_position(index: u16, count: usize) -> f32 {
+    let last = u16::try_from(count.saturating_sub(1).clamp(1, 15)).unwrap_or(15);
+    f32::from(index.min(last)) / f32::from(last)
 }
 
 #[derive(Clone, Copy)]
@@ -573,6 +592,7 @@ struct FolderWindow<'a> {
     offset: usize,
     total: usize,
     motion: Option<&'a Motion>,
+    sampling: Option<Duration>,
 }
 
 fn folder_table(
@@ -591,7 +611,8 @@ fn folder_table(
     let selected = folders
         .iter()
         .position(|folder| Some(folder.id) == window.selected);
-    let mut swatches = Vec::with_capacity(folders.len());
+    let ramp = Ramp::new(&RAMP);
+    let phase = window.motion.map_or(0.0, Motion::gradient_phase);
     let mut styles = Vec::with_capacity(folders.len());
     let source = VecSource::from_rows(
         folders
@@ -613,13 +634,10 @@ fn folder_table(
                     folder.counts.files.to_string(),
                 ];
                 if trends {
-                    let samples = folder.activity.samples();
-                    let max = samples.iter().copied().fold(16.0_f64, f64::max);
-                    row.push(braille_trend(&samples, TREND_CELLS, Some((0.0, max))));
+                    row.push(String::new());
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
-                let color = reveal.ink(ramp(rank.saturating_mul(COLOR_STEPS), window.total));
-                swatches.push(color);
+                let color = reveal.ink(ramp.cycle(color_position(rank, window.total), phase));
                 let mut row_styles = folder_styles(selected == Some(index), color, reveal, cx);
                 if meters {
                     row.insert(METER_COLUMN, String::new());
@@ -662,16 +680,17 @@ fn folder_table(
     } else {
         headings.render(area, cx);
     }
-    if meters {
-        let meter = table.column_areas(area)[METER_COLUMN];
-        let track = reveal.ink(cx.token(Token::Border));
-        for ((folder, swatch), position) in folders.iter().zip(swatches).zip(positions).rev() {
-            let share = window
-                .motion
-                .and_then(|motion| motion.row_share(folder.id))
-                .unwrap_or_else(|| mib(folder.counts.bytes) / mib(counts.bytes.max(1)));
-            folder_meter(share, swatch, track, row(meter, position), cx);
-        }
+    if trends {
+        let charts = FolderCharts {
+            ramp: &ramp,
+            phase,
+            window,
+            bytes: counts.bytes,
+            reveal,
+            meter: meters.then(|| table.column_areas(area)[METER_COLUMN]),
+            trend: table.column_areas(area)[columns.len() - 1],
+        };
+        charts.render(folders, positions, cx);
     }
 }
 
@@ -698,7 +717,7 @@ fn folder_positions(folders: &[FolderRow], motion: Option<&Motion>, visible: u16
         let rank = motion.and_then(|motion| motion.row_rank(folder.id));
         let preferred = rank.map_or(index, |rank| {
             (0..visible)
-                .find(|&slot| rank < f32::from(slot) + 0.5)
+                .find(|&slot| rank < f64::from(slot) + 0.5)
                 .unwrap_or(visible.saturating_sub(1))
         });
         let nearest = if positions.contains(&(preferred + 1)) {
@@ -735,13 +754,54 @@ fn folder_columns(trends: bool, meters: bool) -> Vec<(Constraint, &'static str, 
     columns
 }
 
-fn folder_meter(share: f64, color: Color, track: Color, area: Rect, cx: &mut RenderCx<'_>) {
-    let rect = column(area, 2, area.width.saturating_sub(3));
-    StackedBar::new(1.0)
-        .part(share, color)
-        .empty_style(Style::new().bg(track))
-        .dotted(false)
-        .render(rect, cx);
+struct FolderCharts<'a> {
+    ramp: &'a Ramp,
+    phase: f32,
+    window: FolderWindow<'a>,
+    bytes: u64,
+    reveal: Reveal,
+    meter: Option<Rect>,
+    trend: Rect,
+}
+
+impl FolderCharts<'_> {
+    fn render(&self, folders: &[FolderRow], positions: Vec<u16>, cx: &mut RenderCx<'_>) {
+        let track = self.reveal.ink(cx.token(Token::Border));
+        for (index, (folder, position)) in folders.iter().zip(positions).enumerate().rev() {
+            let ground = if self.window.selected == Some(folder.id) {
+                self.reveal.ink(cx.token(Token::Surface1))
+            } else {
+                cx.token(Token::Surface0)
+            };
+            let (samples, scroll) = self.window.sampling.map_or_else(
+                || (folder.activity.samples(), 1.0),
+                |elapsed| folder.activity.sliding_samples(elapsed),
+            );
+            Spark::new(self.ramp, &samples, ground)
+                .least_span(16.0)
+                .scroll(scroll)
+                .phase(self.phase)
+                .render(column(row(self.trend, position), 2, TREND_CELLS), cx);
+            if let Some(meter) = self.meter {
+                let share = self
+                    .window
+                    .motion
+                    .and_then(|motion| motion.row_share(folder.id))
+                    .unwrap_or_else(|| mib(folder.counts.bytes) / mib(self.bytes.max(1)));
+                let rank = u16::try_from(self.window.offset + index).unwrap_or(u16::MAX);
+                let from = color_position(rank, self.window.total);
+                let to = color_position(rank.saturating_add(1), self.window.total);
+                GradientBar::new(self.ramp, 1.0, ground)
+                    .part(share, from, to)
+                    .phase(self.phase)
+                    .tail(track)
+                    .render(
+                        column(row(meter, position), 2, meter.width.saturating_sub(3)),
+                        cx,
+                    );
+            }
+        }
+    }
 }
 
 fn file_table(
@@ -798,7 +858,12 @@ fn file_table(
         .render(area, cx);
 }
 
-fn panel(title: &str, area: Rect, reveal: Reveal, cx: &mut RenderCx<'_>) -> Rect {
+fn panel(
+    title: &str,
+    area: Rect,
+    reveal: Reveal,
+    cx: &mut RenderCx<'_>,
+) -> (Rect, Option<(Rect, f32)>) {
     let area = reveal.arrive(area);
     let edge = look(cx, Token::Border);
     let border = Block::bordered()
@@ -813,7 +878,10 @@ fn panel(title: &str, area: Rect, reveal: Reveal, cx: &mut RenderCx<'_>) -> Rect
         })
         .title(format!(" {title} "));
     border.render(area, cx);
-    border.inner(area)
+    (
+        border.inner(area),
+        (reveal.phase < 1.0).then_some((area, reveal.phase)),
+    )
 }
 
 fn split(area: Rect) -> (Rect, Rect) {

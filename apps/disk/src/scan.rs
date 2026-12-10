@@ -20,7 +20,7 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
 pub(super) const TREND_CELLS: u16 = 10;
 const TREND_SAMPLES: usize = TREND_CELLS as usize * 2;
 const EVENT_LIMIT: usize = 14;
-const SAMPLE_MS: u128 = 200;
+const SAMPLE_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Default)]
 pub(super) struct Activity(VecDeque<(u128, u64)>);
@@ -40,10 +40,22 @@ impl Activity {
     }
 
     pub(super) fn samples(&self) -> [f64; TREND_SAMPLES] {
-        let end = self.0.back().map_or(0, |&(tick, _)| tick);
+        self.samples_ending(self.0.back().map_or(0, |&(tick, _)| tick))
+    }
+
+    pub(super) fn sliding_samples(&self, elapsed: Duration) -> ([f64; TREND_SAMPLES], f64) {
+        let period = SAMPLE_INTERVAL.as_millis();
+        let end = elapsed.as_millis() / period;
+        let scroll =
+            (elapsed.as_secs_f64() % SAMPLE_INTERVAL.as_secs_f64()) / SAMPLE_INTERVAL.as_secs_f64();
+        (self.samples_ending(end), scroll)
+    }
+
+    fn samples_ending(&self, end: u128) -> [f64; TREND_SAMPLES] {
         let mut values = [0.0; TREND_SAMPLES];
         for &(tick, bytes) in &self.0 {
-            if let Ok(offset) = usize::try_from(end - tick)
+            if let Some(relative) = end.checked_sub(tick)
+                && let Ok(offset) = usize::try_from(relative)
                 && offset < TREND_SAMPLES
             {
                 values[TREND_SAMPLES - 1 - offset] = mib(bytes);
@@ -275,7 +287,7 @@ impl Scanner {
             }
             let bytes = allocated_size(metadata);
             let found = self.started.elapsed();
-            let tick = found.as_millis() / SAMPLE_MS;
+            let tick = found.as_millis() / SAMPLE_INTERVAL.as_millis();
             let mut ancestor = Some(id);
             while let Some(index) = ancestor {
                 let folder = &mut self.folders[index];
