@@ -169,9 +169,10 @@ impl Measurements {
             self.frames.sort_unstable();
             let n = self.frames.len();
             eprintln!(
-                "frames={n} median_us={} p95_us={}",
+                "frames={n} median_us={} p95_us={} skipped_clock_slots={}",
                 self.frames[n.div_ceil(2) - 1],
-                self.frames[(n * 95).div_ceil(100) - 1]
+                self.frames[(n * 95).div_ceil(100) - 1],
+                self.skipped_slots,
             );
         }
     }
