@@ -5,28 +5,14 @@
 
 #[cfg(feature = "app")]
 mod agent;
-mod anim;
 #[cfg(feature = "app")]
 mod app;
 #[cfg(feature = "app")]
 mod change;
 mod chart_mode;
 #[cfg(feature = "effects")]
-/// Composable cell effects: fade, dissolve, sweep, slide and HSL shift.
-///
-/// An [`effect::Effect`] is a pure function of elapsed time. Render the widgets into a
-/// grid as usual, then call [`effect::Effect::render`] with the time since the effect
-/// started. The same elapsed time always produces the same cells, so frames are
-/// reproducible and a golden diff is exact. Combinators run effects in
-/// [`effect::Effect::sequence`] or [`effect::Effect::parallel`].
-///
-/// Every leaf has a strength that runs from 0 (the grid untouched) to 1 (fully
-/// applied) along its delay, duration and easing. [`effect::Effect::reversed`] flips
-/// the strength, which turns a fade-out into a fade-in. Colors blend in `OKLab`. A
-/// cell is rewritten only while the strength is above zero, so theme tokens and
-/// the focus and disabled colors a widget chose survive until an effect needs
-/// their RGB value.
-pub mod effect;
+/// Composable cell effects; see [`lunatui_motion::effect`].
+pub use lunatui_motion::effect;
 #[cfg(feature = "app")]
 mod focus;
 #[cfg(feature = "image-presenter")]
@@ -55,11 +41,6 @@ pub use agent::{
     ControlValue, Permission, PlanId, PlanStatus, Request, Selector, Snapshot, Source, Step,
     Subscription, Ticket,
 };
-pub use anim::{Clock, Ease, Spring, Tween};
-#[cfg(feature = "motion")]
-pub use anim::{
-    DampedSpring, EMPHASIS, FramePacer, MAX_DURATION, MICRO, MotionPolicy, STANDARD, Transition,
-};
 #[cfg(feature = "app")]
 pub use app::{App, ControlFlow, is_quit};
 #[cfg(feature = "app")]
@@ -82,6 +63,12 @@ pub use interact::{
 };
 #[cfg(feature = "app")]
 pub use layer::{Layer, LayerEvent, LayerId, LayerSlot, LayerStack, PressRoute};
+/// Frame clock, easing, retargetable values, staggers, gradients and wipes.
+pub use lunatui_motion as motion;
+pub use lunatui_motion::{
+    Clock, DampedSpring, EMPHASIS, Ease, FramePacer, MAX_DURATION, MICRO, MotionPolicy, STANDARD,
+    Spring, Transition, Tween,
+};
 pub use mode::{Capabilities, GraphiteCaps, ModePolicy, RenderMode};
 #[cfg(all(feature = "app", any(unix, windows)))]
 pub use options::RunOptions;

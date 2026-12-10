@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use std::time::Duration;
+use core::time::Duration;
 
-use super::ease::Ease;
+use crate::ease::Ease;
 
 /// Micro motion: hover and focus (design standard §3).
 pub const MICRO: Duration = Duration::from_millis(80);
@@ -14,9 +14,10 @@ pub const STANDARD: Duration = Duration::from_millis(160);
 /// Emphasis motion: open and close.
 pub const EMPHASIS: Duration = Duration::from_millis(240);
 
-/// No animation lasts longer than this.
+/// No control state change lasts longer than this; see [`MotionPolicy::duration`].
 pub const MAX_DURATION: Duration = Duration::from_millis(300);
 
+#[cfg(feature = "std")]
 const REDUCED_MOTION_VAR: &str = "LUNATUI_REDUCED_MOTION";
 const SETTLE_CELLS: f32 = 0.125;
 const FRAME_BUDGET: Duration = Duration::from_millis(16);
@@ -39,6 +40,7 @@ impl MotionPolicy {
     }
 
     /// Reads `LUNATUI_REDUCED_MOTION`: set to anything but empty, `0` or `false` means reduced.
+    #[cfg(feature = "std")]
     #[must_use]
     pub fn from_env() -> Self {
         Self::from_value(std::env::var(REDUCED_MOTION_VAR).ok().as_deref())
@@ -59,14 +61,30 @@ impl MotionPolicy {
         self.reduced
     }
 
-    /// The duration to animate over: zero when reduced, otherwise `requested` capped at
-    /// [`MAX_DURATION`].
+    /// The duration for a control's state change: zero when reduced, otherwise `requested`
+    /// capped at [`MAX_DURATION`].
+    ///
+    /// The cap keeps hover, focus and toggle feedback short. Motion that is part of the
+    /// content, such as a reveal, a count-up or a scene transition, uses
+    /// [`span`](Self::span), which has no cap.
     #[must_use]
     pub fn duration(self, requested: Duration) -> Duration {
         if self.reduced {
             Duration::ZERO
         } else {
             requested.min(MAX_DURATION)
+        }
+    }
+}
+
+impl MotionPolicy {
+    /// The duration for content motion: zero when reduced, otherwise `requested` unchanged.
+    #[must_use]
+    pub const fn span(self, requested: Duration) -> Duration {
+        if self.reduced {
+            Duration::ZERO
+        } else {
+            requested
         }
     }
 }
@@ -139,7 +157,7 @@ impl Transition {
     /// Whether the value is still changing at `now`, so the app keeps scheduling frames.
     #[must_use]
     pub fn is_running(&self, now: Duration) -> bool {
-        self.from.partial_cmp(&self.to) != Some(std::cmp::Ordering::Equal)
+        self.from.partial_cmp(&self.to) != Some(core::cmp::Ordering::Equal)
             && now.saturating_sub(self.start) < self.duration
     }
 }
@@ -162,12 +180,12 @@ impl DampedSpring {
     pub fn new(initial: f32, stiffness: f32, damping: f32, mass: f32) -> Self {
         let valid = stiffness > 0.0 && mass > 0.0;
         let omega = if valid {
-            (stiffness / mass).sqrt()
+            libm::sqrtf(stiffness / mass)
         } else {
             0.0
         };
         let zeta = if valid {
-            damping.max(0.0) / (2.0 * (stiffness * mass).sqrt())
+            damping.max(0.0) / (2.0 * libm::sqrtf(stiffness * mass))
         } else {
             1.0
         };
@@ -235,9 +253,9 @@ impl DampedSpring {
         let offset = self.value - self.target;
         let speed = self.velocity;
         let (next_offset, next_speed) = if zeta < 1.0 - 1e-4 {
-            let damped = omega * (1.0 - zeta * zeta).sqrt();
-            let decay = (-zeta * omega * secs).exp();
-            let (sin, cos) = (damped * secs).sin_cos();
+            let damped = omega * libm::sqrtf(1.0 - zeta * zeta);
+            let decay = libm::expf(-zeta * omega * secs);
+            let (sin, cos) = (libm::sinf(damped * secs), libm::cosf(damped * secs));
             let sin_gain = (speed + zeta * omega * offset) / damped;
             (
                 decay * (offset * cos + sin_gain * sin),
@@ -247,19 +265,19 @@ impl DampedSpring {
             )
         } else if zeta <= 1.0 + 1e-4 {
             let slope = speed + omega * offset;
-            let decay = (-omega * secs).exp();
+            let decay = libm::expf(-omega * secs);
             (
                 (offset + slope * secs) * decay,
                 (slope - omega * (offset + slope * secs)) * decay,
             )
         } else {
-            let root = ((zeta - 1.0) * (zeta + 1.0)).sqrt();
+            let root = libm::sqrtf((zeta - 1.0) * (zeta + 1.0));
             let fast = -omega * (zeta + root);
             let slow = -omega / (zeta + root);
             let slow_gain = (speed - fast * offset) / (slow - fast);
             let fast_gain = (slow * offset - speed) / (slow - fast);
-            let slow_decay = (slow * secs).exp();
-            let fast_decay = (fast * secs).exp();
+            let slow_decay = libm::expf(slow * secs);
+            let fast_decay = libm::expf(fast * secs);
             (
                 slow_gain * slow_decay + fast_gain * fast_decay,
                 slow_gain * slow * slow_decay + fast_gain * fast * fast_decay,

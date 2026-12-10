@@ -40,7 +40,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-sources = ["benches/src/widget_suite/effects.rs", "lunatui-runtime/src/effect.rs",
+sources = ["benches/src/widget_suite/effects.rs", "lunatui-motion/src/effect.rs",
            "examples/widget_preview.rs"]
 manifest = {
     "source_sha256": {source: digest(ROOT / source) for source in sources},

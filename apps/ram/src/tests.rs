@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use crate::model::{EventKind, Load, Model, Row};
+use std::time::Duration;
+
+use crate::model::{EventKind, GLIDE, Load, Model, Row};
 use crate::sample::{AppUse, Pages, Reading, app_name, parse_meminfo, parse_ps, parse_vm_stat};
 
 const VM_STAT: &str = "Mach Virtual Memory Statistics: (page size of 16384 bytes)
@@ -181,29 +183,186 @@ fn an_app_that_disappears_loses_its_history_and_selection_stays_in_range() {
 }
 
 #[test]
-fn a_new_sample_moves_the_bars_from_the_old_value_to_the_new_one() {
+fn a_new_sample_glides_the_bars_from_the_old_value_to_the_new_one() {
     let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
     model.push(
         reading(4 * GIB, vec![app("Safari", 1000 * MIB)]),
         "00:00:00",
     );
-    assert!(!model.moving(), "the first sample has nothing to move from");
+    assert_eq!(model.shown(&model.rows[0]), 1000 * MIB);
+    model.reduced = false;
+    model.set_time(Duration::from_secs(1));
     model.push(
         reading(4 * GIB, vec![app("Safari", 2000 * MIB)]),
         "00:00:01",
     );
-    assert!(model.moving());
-    let row = &model.rows[0];
-    assert_eq!(model.shown(row), 1000 * MIB);
-    model.tween_to(500);
-    assert_eq!(model.shown(&model.rows[0]), 1500 * MIB);
-    model.tween_to(100);
-    let early = model.shown(&model.rows[0]);
+    assert_eq!(model.shown(&model.rows[0]), 1000 * MIB);
+    model.set_time(Duration::from_millis(1000) + GLIDE / 2);
+    let middle = model.shown(&model.rows[0]);
     assert!(
-        early > 1000 * MIB && early < 1100 * MIB,
-        "eases in: {early}"
+        middle > 1500 * MIB && middle < 2000 * MIB,
+        "eases out: {middle}"
     );
-    model.tween_to(1000);
+    model.set_time(Duration::from_millis(1000) + GLIDE);
     assert_eq!(model.shown(&model.rows[0]), 2000 * MIB);
-    assert!(!model.moving());
+}
+
+#[test]
+fn rows_reorder_where_their_glides_cross_and_selection_follows_the_screen_order() {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    model.push(
+        reading(4 * GIB, vec![app("A", 2000 * MIB), app("B", 1000 * MIB)]),
+        "00:00:00",
+    );
+    let name = |model: &Model, at: usize| model.rows[model.order()[at]].name().to_owned();
+    assert_eq!((name(&model, 0), name(&model, 1)), ("A".into(), "B".into()));
+    model.reduced = false;
+    model.set_time(Duration::from_secs(1));
+    model.push(
+        reading(4 * GIB, vec![app("A", 1000 * MIB), app("B", 3000 * MIB)]),
+        "00:00:01",
+    );
+    assert_eq!(name(&model, 0), "A", "still ahead until the values cross");
+    model.set_time(Duration::from_secs(1) + GLIDE);
+    assert_eq!((name(&model, 0), name(&model, 1)), ("B".into(), "A".into()));
+    assert_eq!(
+        model.rows[model.selected].name(),
+        "A",
+        "selection stays on A"
+    );
+    model.select(-1);
+    assert_eq!(model.rows[model.selected].name(), "B");
+}
+
+#[test]
+fn reverse_dns_helpers_use_their_product_name() {
+    assert_eq!(
+        app_name("/usr/libexec/com.apple.Virtualization.VirtualMachine"),
+        "Virtualization"
+    );
+    assert_eq!(app_name("/usr/local/bin/node"), "node");
+}
+
+#[test]
+fn shrinking_starting_and_quitting_apps_become_events_once_per_cooldown() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(reading(10 * GIB, vec![app("Slack", GIB)]), "10:00:00");
+    model.push(
+        reading(10 * GIB, vec![app("Slack", GIB / 2), app("Figma", GIB / 2)]),
+        "10:00:01",
+    );
+    let seen: Vec<_> = model
+        .events
+        .iter()
+        .map(|e| (e.kind, e.text.as_str()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (EventKind::Start, "Figma started · 0.5 GB"),
+            (EventKind::Shrink, "Slack -0.5 GB"),
+        ]
+    );
+    model.push(
+        reading(10 * GIB, vec![app("Slack", GIB / 4), app("Figma", GIB / 2)]),
+        "10:00:02",
+    );
+    assert_eq!(model.events.len(), 2);
+    model.push(reading(10 * GIB, vec![app("Slack", GIB / 4)]), "10:00:03");
+    assert_eq!(model.events[0].kind, EventKind::Quit);
+    assert_eq!(model.events[0].text, "Figma quit · freed 0.5 GB");
+}
+
+fn crowded() -> Model {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    let apps = (0..12_u64)
+        .map(|n| app(&format!("app{n:02}"), (13 - n) * GIB / 4))
+        .collect();
+    model.push(reading(12 * GIB, apps), "10:00:00");
+    model
+}
+
+fn selected_cells(model: &Model, width: u16, height: u16) -> usize {
+    let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+    let mut grid = lunatui_core::Grid::new(width, height);
+    let mut clusters = lunatui_core::ClusterTable::new();
+    {
+        let mut cx = lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme);
+        crate::view::draw(
+            &mut cx,
+            lunatui_core::Rect::new(0, 0, width, height),
+            model,
+            "10:00:00",
+        );
+    }
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
+        .filter(|(x, y)| {
+            grid.get(*x, *y)
+                .is_some_and(|cell| cell.style().bg == crate::view::SELECTED)
+        })
+        .count()
+}
+
+#[test]
+fn a_selected_row_below_a_short_table_paints_no_highlight_band() {
+    let mut model = crowded();
+    assert!(
+        selected_cells(&model, 120, 36) > 0,
+        "the top row is shown selected"
+    );
+    model.select(11);
+    assert_eq!(selected_cells(&model, 120, 24), 0);
+    assert!(
+        selected_cells(&model, 120, 36) > 0,
+        "a tall screen shows the last row"
+    );
+}
+
+#[test]
+fn selection_stays_on_the_same_app_when_ranks_change() {
+    let mut model = crowded();
+    model.select(2);
+    let name = model.rows[model.selected].name().to_owned();
+    let apps = (0..12_u64)
+        .map(|n| app(&format!("app{n:02}"), (n + 1) * GIB / 4))
+        .collect();
+    model.push(reading(12 * GIB, apps), "10:00:01");
+    assert_eq!(model.rows[model.selected].name(), name);
+}
+
+#[test]
+fn only_the_largest_app_takes_the_load_colour_not_the_selected_row() {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    let apps = vec![app("big", 17 * GIB), app("small", GIB / 2)];
+    model.push(reading(18 * GIB - GIB / 4, apps), "10:00:00");
+    model.select(1);
+    let reds = |model: &Model| {
+        let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+        let mut grid = lunatui_core::Grid::new(120, 36);
+        let mut clusters = lunatui_core::ClusterTable::new();
+        {
+            let mut cx = lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme);
+            crate::view::draw(
+                &mut cx,
+                lunatui_core::Rect::new(0, 0, 120, 36),
+                model,
+                "10:00:00",
+            );
+        }
+        let find = |name: &str| (0..36).find(|y| grid.row_display(*y, &clusters).contains(name));
+        let (big, small) = (find("big").unwrap_or(0), find("small").unwrap_or(0));
+        let warm = |y: u16| {
+            (0..120).any(|x| {
+                grid.get(x, y)
+                    .is_some_and(|cell| cell.style().fg == lunatui_core::Color::Rgb(226, 98, 96))
+            })
+        };
+        (warm(big), warm(small))
+    };
+    assert_eq!(reds(&model), (true, false));
 }
