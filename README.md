@@ -57,6 +57,12 @@ To follow a particular JSONL file, pass its path to `tokens` or set
 The recording shows the terminal output as the dashboard reads real session
 events. Use `tokens --timing` to print median and p95 widget draw times on exit.
 
+## Memory dashboard
+
+`ram` shows how much memory is in use and which apps hold it: a capacity bar split by app with high and critical markers, a table with share bars and braille trends, and a 20 second step chart of the total. [Install and controls](apps/ram/README.md)
+
+![Terminal recording of the memory dashboard as a large allocation takes it from nominal to critical and back](docs/media/ram-dashboard.webp)
+
 ## Widget gallery
 
 Still frames and short recordings of real widget output, in the dark theme. Native pixel demos use the real terminal recorder; cell demos use `scripts/record-showcase.sh`.

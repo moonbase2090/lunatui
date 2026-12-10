@@ -1,0 +1,209 @@
+// Copyright (c) 2026 Moonbase 2090 LLC
+// SPDX-License-Identifier: MIT
+
+use crate::model::{EventKind, Load, Model, Row};
+use crate::sample::{AppUse, Pages, Reading, app_name, parse_meminfo, parse_ps, parse_vm_stat};
+
+const VM_STAT: &str = "Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                    53224.
+Pages active:                                 559072.
+Pages wired down:                             273118.
+Pages purgeable:                                5917.
+Anonymous pages:                              778378.
+Pages occupied by compressor:                 847655.
+";
+
+const GIB: u64 = 1 << 30;
+const MIB: u64 = 1 << 20;
+
+fn app(name: &str, bytes: u64) -> AppUse {
+    AppUse {
+        name: name.to_owned(),
+        bytes,
+        processes: 1,
+        largest: bytes,
+    }
+}
+
+fn reading(used: u64, apps: Vec<AppUse>) -> Reading {
+    Reading {
+        total: 18 * GIB,
+        used,
+        apps,
+    }
+}
+
+#[test]
+fn vm_stat_counts_app_wired_and_compressed_pages_as_used() {
+    let pages = parse_vm_stat(VM_STAT);
+    assert_eq!(pages.map(|p| p.size), Some(16384));
+    assert_eq!(
+        pages.map(Pages::used_bytes),
+        Some((778_378 - 5_917 + 273_118 + 847_655) * 16384)
+    );
+    assert!(parse_vm_stat("not vm_stat output").is_none());
+    assert!(
+        parse_vm_stat("Mach Virtual Memory Statistics: (page size of 16384 bytes)\n").is_none()
+    );
+}
+
+#[test]
+fn meminfo_reports_total_and_used_from_available() {
+    let text = "MemTotal:       16384000 kB\nMemFree: 100 kB\nMemAvailable:    4096000 kB\n";
+    assert_eq!(
+        parse_meminfo(text),
+        Some((16_384_000 * 1024, 12_288_000 * 1024))
+    );
+    assert_eq!(parse_meminfo("MemTotal: 1 kB\n"), None);
+}
+
+#[test]
+fn processes_group_under_their_application_bundle() {
+    assert_eq!(
+        app_name(
+            "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Helper (GPU).app/Contents/MacOS/Google Chrome Helper (GPU)"
+        ),
+        "Google Chrome"
+    );
+    assert_eq!(
+        app_name("/Applications/Docker.app/Contents/MacOS/com.docker.backend"),
+        "Docker"
+    );
+    assert_eq!(app_name("/usr/libexec/logd"), "logd");
+    assert_eq!(app_name("-zsh"), "zsh");
+}
+
+#[test]
+fn ps_output_sums_resident_size_per_app_including_helpers_and_skips_bad_lines() {
+    let text = " 1000 /Applications/Slack.app/Contents/MacOS/Slack\n 3000 /Applications/Slack.app/Contents/Frameworks/Slack Helper.app/Contents/MacOS/Slack Helper\n   0 /sbin/zero\ngarbage\n 500 /bin/sh\n";
+    let apps = parse_ps(text);
+    let slack = apps.iter().find(|a| a.name == "Slack");
+    assert_eq!(
+        slack.map(|a| (a.bytes, a.processes, a.largest)),
+        Some((4000 * 1024, 2, 3000 * 1024))
+    );
+    assert_eq!(apps[0].name, "Slack");
+    assert_eq!(apps.len(), 2);
+    assert!(apps.iter().all(|a| a.name != "zero" && a.name != "garbage"));
+}
+
+#[test]
+fn load_levels_follow_the_thresholds() {
+    assert_eq!(Load::of(0.84), Load::Nominal);
+    assert_eq!(Load::of(0.85), Load::High);
+    assert_eq!(Load::of(0.949), Load::High);
+    assert_eq!(Load::of(0.95), Load::Crit);
+}
+
+#[test]
+fn rows_list_the_top_apps_then_other_and_the_unaccounted_system_share() {
+    let mut model = Model::new("mac".to_owned());
+    let apps: Vec<AppUse> = (0..13)
+        .map(|n| app(&format!("app{n:02}"), (13 - n) * GIB / 4))
+        .collect();
+    let sum: u64 = apps.iter().map(|a| a.bytes).sum();
+    model.push(reading(sum + 2 * GIB, apps), "10:00:00");
+    assert_eq!(model.rows.len(), 12);
+    assert_eq!(model.rows[0].name(), "app00");
+    assert!(matches!(model.rows[10], Row::Other(_)));
+    assert_eq!(model.rows[11], Row::System(2 * GIB));
+    let other: u64 = (10..13).map(|n| (13 - n) * GIB / 4).sum();
+    assert_eq!(model.rows[10].bytes(), other);
+}
+
+#[test]
+fn memory_shared_beyond_the_used_total_never_makes_system_negative() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(reading(GIB, vec![app("a", 2 * GIB)]), "10:00:00");
+    assert_eq!(model.rows.len(), 1);
+    assert_eq!(model.denominator, 2 * GIB);
+}
+
+#[test]
+fn a_jump_in_an_app_and_a_change_of_load_become_events() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(reading(10 * GIB, vec![app("Chrome", 2 * GIB)]), "10:00:00");
+    assert!(model.events.is_empty());
+    model.push(
+        reading(16 * GIB, vec![app("Chrome", 4 * GIB + GIB / 4)]),
+        "10:00:01",
+    );
+    let kinds: Vec<_> = model
+        .events
+        .iter()
+        .map(|e| (e.kind, e.text.as_str()))
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            (EventKind::Level, "load nominal → high"),
+            (EventKind::Growth, "Chrome +2.2 GB"),
+        ]
+    );
+    assert_eq!(model.events[0].at, "10:00:01");
+    model.push(
+        reading(16 * GIB, vec![app("Chrome", 4 * GIB + GIB / 4)]),
+        "10:00:02",
+    );
+    assert_eq!(model.events.len(), 2);
+}
+
+#[test]
+fn history_keeps_four_seconds_per_app_and_twenty_for_the_total() {
+    let mut model = Model::new("mac".to_owned());
+    for n in 0..60_u64 {
+        model.push(
+            reading(GIB + n * 1024, vec![app("a", GIB + n * 1024 * 1024)]),
+            "10:00:00",
+        );
+    }
+    assert_eq!(model.series("a").len(), 8);
+    assert_eq!(model.total.len(), 40);
+    assert_eq!(model.delta("a"), Some(7 * 1024 * 1024));
+    assert!((model.seconds_covered("a") - 3.5).abs() < 1e-9);
+    assert_eq!(model.total.back().map(|p| p.0), Some(30.0));
+}
+
+#[test]
+fn an_app_that_disappears_loses_its_history_and_selection_stays_in_range() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(
+        reading(2 * GIB, vec![app("a", GIB), app("b", GIB / 2)]),
+        "10:00:00",
+    );
+    model.select(5);
+    assert_eq!(model.selected, model.rows.len() - 1);
+    model.push(reading(GIB, vec![app("a", GIB)]), "10:00:01");
+    assert_eq!(model.series("b"), Vec::<f64>::new());
+    assert!(model.selected < model.rows.len());
+    model.select(-9);
+    assert_eq!(model.selected, 0);
+}
+
+#[test]
+fn a_new_sample_moves_the_bars_from_the_old_value_to_the_new_one() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(
+        reading(4 * GIB, vec![app("Safari", 1000 * MIB)]),
+        "00:00:00",
+    );
+    assert!(!model.moving(), "the first sample has nothing to move from");
+    model.push(
+        reading(4 * GIB, vec![app("Safari", 2000 * MIB)]),
+        "00:00:01",
+    );
+    assert!(model.moving());
+    let row = &model.rows[0];
+    assert_eq!(model.shown(row), 1000 * MIB);
+    model.tween_to(500);
+    assert_eq!(model.shown(&model.rows[0]), 1500 * MIB);
+    model.tween_to(100);
+    let early = model.shown(&model.rows[0]);
+    assert!(
+        early > 1000 * MIB && early < 1100 * MIB,
+        "eases in: {early}"
+    );
+    model.tween_to(1000);
+    assert_eq!(model.shown(&model.rows[0]), 2000 * MIB);
+    assert!(!model.moving());
+}
