@@ -53,6 +53,7 @@ mod mermaid_showcase;
 mod pie_scene;
 mod progress_scene;
 mod spark_scene;
+mod stacked_scene;
 mod step_scene;
 mod timeline_showcase;
 mod trend_scene;
@@ -334,6 +335,11 @@ const PREVIEWS: &[Preview] = &[
         name: "chart-step",
         native: chart_step_native,
         baseline: chart_step_baseline,
+    },
+    Preview {
+        name: "stacked-bar",
+        native: stacked_bar_native,
+        baseline: stacked_bar_baseline,
     },
     Preview {
         name: "table-trend",
@@ -6692,6 +6698,22 @@ fn chart_step_native(
 }
 
 fn chart_step_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn stacked_bar_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let surface = theme.resolve(Token::Surface0);
+    let text = theme.resolve(Token::TextPrimary);
+    grid.fill(area, Style::new().fg(text).bg(surface), ' ', clusters);
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    stacked_scene::draw(&mut cx, area, tick);
+}
+
+fn stacked_bar_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
 
 fn table_trend_native(
     grid: &mut Grid,

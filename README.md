@@ -110,6 +110,16 @@ Grouped requests, regional latency, build runs, and queue states keep equal-size
 
 Screenshots: [Requests](docs/media/barchart.png), [Regional latency](docs/media/barchart-latency.png). Recorded from a clean source tree at `1843c3a090394c864cb36252bb2c478278f1bbab` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_bar_chart FEATURES=image-presenter WIDTH=168 HEIGHT=36 FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:Right,18:b,21:b scripts/record-pixels.sh`: 168×36 cells, 2185×901 pixels, 30 fps, 24 seconds, lossless WebP 43,442 bytes. Eight steps hold for about 3 seconds each; restoring Pixels repeats the earlier Queue state exactly. All 720 source frames and all eight WebP frames match the seven inspected states. The stills are unmodified video frames at 1 and 7 seconds. No compositing or dropped frames.
 
+### StackedBar
+
+`StackedBar` splits one whole into colored parts, each as wide as its share, with
+edges that land to an eighth of a cell and a dotted tail for what is left.
+
+<img src="docs/media/stacked-bar.webp" alt="Five memory bars, each split into app, cache, buffers and shared parts that grow and shrink with the data in the dark theme" width="1028">
+
+Recorded from the real widget with `WIDTH=70 HEIGHT=14 CASE=stacked-bar scripts/record-showcase.sh`
+(240 frames at 30 fps, truecolor, dark). [Still](docs/media/stacked-bar.png).
+
 ### Gauge
 
 The complete deployment board keeps equal-size Cells and antialiased Pixels views of the same rollout stage, with all three cards, seven tasks, event history and status text. The native fill uses the continuous ratio; `.pixels(false)` keeps the original whole-cell or eighth-block renderer. Try `cargo run --release -p lunatui --example pixel_gauge`: arrows change stages, `u` advances the sample, and `b` switches the right pane to cells and back.
