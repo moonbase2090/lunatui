@@ -1,9 +1,15 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
+use core::num::NonZeroU32;
+
+use lumen_vector_wire::{
+    Action, CellRect, Draw, El, Frame, Paint, Place, Pt, Scan, decode, scan_envelope,
+};
 use lunatui_core::{ClusterTable, Color, Grid, Rect};
+use lunatui_image::{ImageRequest, ImageSink, PixelSize, VectorPackets};
 use lunatui_theme::{Theme, Variant};
-use lunatui_widgets::RenderCx;
+use lunatui_widgets::{ChartCapabilities, ChartRenderConfig, ChartRenderMode, RenderCx};
 
 use crate::{Area, GradientBar, Ramp, Spark, fade_rect, wipe};
 
@@ -118,4 +124,140 @@ fn fading_and_wiping_move_cells_to_the_ground() {
     fade_rect(&mut grid, Rect::new(0, 0, 8, 1), GROUND, 1.0);
     assert_eq!(grid.get(0, 0).map(|cell| cell.style().bg), Some(GROUND));
     assert_ne!(full, Some(GROUND));
+}
+
+#[derive(Default)]
+struct VectorCapture(Vec<VectorPackets>);
+
+impl ImageSink for VectorCapture {
+    fn supports_pixels(&self) -> bool {
+        false
+    }
+
+    fn vector_target(&self, area: Rect) -> Option<PixelSize> {
+        PixelSize::new(u32::from(area.width) * 8, u32::from(area.height) * 16)
+    }
+
+    fn submit_vector(
+        &mut self,
+        _area: Rect,
+        encode: &mut dyn FnMut(NonZeroU32) -> Option<VectorPackets>,
+    ) -> bool {
+        let Some(packets) = encode(NonZeroU32::MIN) else {
+            return false;
+        };
+        self.0.push(packets);
+        true
+    }
+
+    fn submit(&mut self, _request: ImageRequest<'_>) -> bool {
+        false
+    }
+}
+
+fn decoded(packet: &[u8]) -> Result<Frame, Box<dyn std::error::Error>> {
+    let Scan::Frame { consumed, payload } = scan_envelope(packet) else {
+        return Err("missing vector envelope".into());
+    };
+    assert_eq!(consumed, packet.len());
+    Ok(decode(payload)?)
+}
+
+#[test]
+fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fallback()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut sink = VectorCapture::default();
+    let ramp = ramp();
+    let note = GradientBar::new(&ramp, 8.0, GROUND).part(4.0, 0.0, 1.0);
+    let values = [0.0, 1.0, 2.0, 3.0];
+    let spark = Spark::new(&ramp, &values, GROUND);
+    let area = Area::new(&ramp, &values, (0.0, 3.0), GROUND);
+    let render = |cx: &mut RenderCx<'_>| {
+        note.render(Rect::new(0, 0, 8, 1), cx);
+        spark.render(Rect::new(2, 1, 4, 1), cx);
+        area.render(Rect::new(0, 2, 8, 2), cx);
+    };
+    let theme = Theme::builtin(Variant::Dark);
+    let mut grid = Grid::new(8, 4);
+    let mut clusters = ClusterTable::new();
+    render(&mut RenderCx::new(&mut grid, &mut clusters, &theme).image_sink(&mut sink));
+    assert!(sink.0.is_empty());
+    assert_eq!(grid.row_display(0, &clusters), "    ····");
+    assert_eq!(grid.row_display(1, &clusters), "  ⣀⣤⣶⣿  ");
+
+    let charts = ChartRenderConfig::new(
+        ChartRenderMode::Auto,
+        ChartCapabilities::default().with_lumen_vector(true),
+    );
+    render(
+        &mut RenderCx::new(&mut grid, &mut clusters, &theme)
+            .image_sink(&mut sink)
+            .chart_render_config(charts),
+    );
+    let [bar, spark, area] = sink.0.as_slice() else {
+        return Err("expected one drawing for each painter".into());
+    };
+    let Action::Put(bar_frame) = decoded(&bar.put)?.action else {
+        return Err("bar is not a put".into());
+    };
+    assert_eq!(bar_frame.place, Place::Grid);
+    assert_eq!(bar_frame.size_px, (64, 16));
+    let [
+        Draw::Fill {
+            path,
+            paint: Paint::Linear { stops, .. },
+            ..
+        },
+    ] = bar_frame.ops.as_slice()
+    else {
+        return Err("bar needs one gradient fill".into());
+    };
+    assert_eq!(path.get(1), Some(&El::Line(Pt { x: 32 * 256, y: 0 })));
+    assert_eq!(
+        stops.iter().map(|stop| stop.offset).collect::<Vec<_>>(),
+        [0, 21_845, 43_690, 65_535]
+    );
+    assert_eq!(
+        stops.first().map(|stop| stop.rgba),
+        Some([0, 200, 100, 255])
+    );
+    assert_eq!(stops.last().map(|stop| stop.rgba), Some([60, 60, 60, 255]));
+
+    let Action::Put(spark_frame) = decoded(&spark.put)?.action else {
+        return Err("spark is not a put".into());
+    };
+    assert_eq!(
+        spark_frame.cells,
+        CellRect {
+            col: 2,
+            row: 1,
+            cols: 4,
+            rows: 1
+        }
+    );
+    let [Draw::Stroke { path, .. }] = spark_frame.ops.as_slice() else {
+        return Err("spark needs one stroke".into());
+    };
+    assert_eq!(path.first(), Some(&El::Move(Pt { x: 128, y: 3_968 })));
+    assert_eq!(path.last(), Some(&El::Line(Pt { x: 8_064, y: 128 })));
+
+    let Action::Put(area_frame) = decoded(&area.put)?.action else {
+        return Err("area is not a put".into());
+    };
+    assert_eq!(area_frame.size_px, (64, 32));
+    assert!(matches!(
+        area_frame.ops.as_slice(),
+        [Draw::Fill { .. }, Draw::Stroke { .. }]
+    ));
+    for packet in [bar, spark, area] {
+        assert_eq!(
+            decoded(&packet.delete)?,
+            Frame {
+                id: decoded(&packet.put)?.id,
+                action: Action::Delete
+            }
+        );
+    }
+    assert_eq!(grid.row_display(1, &clusters), "        ");
+    Ok(())
 }

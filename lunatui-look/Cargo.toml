@@ -13,7 +13,9 @@ workspace = true
 
 [dependencies]
 lunatui-core = { version = "0.1.49", path = "../lunatui-core", features = ["render-color"] }
-lunatui-widgets = { version = "0.1.49", path = "../lunatui-widgets", default-features = false }
+lunatui-image = { version = "0.1.49", path = "../lunatui-image" }
+lunatui-widgets = { version = "0.1.49", path = "../lunatui-widgets", default-features = false, features = ["image"] }
+lumen-vector-wire = { git = "https://github.com/moonbase2090/lumen", rev = "5de528185524acda7cbbd9562d66e9bfc084f42e" }
 
 [dev-dependencies]
 lunatui-theme = { version = "0.1.49", path = "../lunatui-theme" }

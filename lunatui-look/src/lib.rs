@@ -9,6 +9,7 @@ mod cast;
 mod fade;
 mod ramp;
 mod spark;
+mod vector;
 
 pub use area::Area;
 pub use bar::GradientBar;

@@ -277,4 +277,4 @@ allow = [
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/moonbase2090/graphite"]
+allow-git = ["https://github.com/moonbase2090/graphite", "https://github.com/moonbase2090/lumen"]

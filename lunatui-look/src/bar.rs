@@ -4,7 +4,7 @@
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, cast, unit};
+use crate::{Ramp, cast, unit, vector};
 
 const EIGHTHS: [&str; 8] = ["▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"];
 
@@ -103,18 +103,17 @@ impl<'a> GradientBar<'a> {
         edges
     }
 
-    fn color(&self, part: usize, x: u16, start: u32, end: u32, width: u16) -> Color {
+    fn shade(&self, part: usize, fraction: f32) -> Color {
         let Part {
             from, to, solid, ..
         } = self.parts[part];
-        if let Some(color) = solid {
-            return color;
-        }
+        solid.unwrap_or_else(|| self.ramp.cycle(from + (to - from) * fraction, self.phase))
+    }
+
+    fn color(&self, part: usize, x: u16, start: u32, end: u32) -> Color {
         let span = f64::from(end.saturating_sub(start).max(1));
         let here = f64::from(u32::from(x) * 8 + 4) - f64::from(start);
-        let t = from + (to - from) * unit(here / span);
-        let _ = width;
-        self.ramp.cycle(t, self.phase)
+        self.shade(part, unit(here / span))
     }
 
     /// Draws the bar across every row of `area`.
@@ -130,6 +129,42 @@ impl<'a> GradientBar<'a> {
             starts.push(begin);
             begin = edge.0;
         }
+        if !edges.is_empty()
+            && vector::draw(cx, area, "Gradient bar", |width, height| {
+                let scale = f64::from(width) / f64::from(steps);
+                edges
+                    .iter()
+                    .zip(&starts)
+                    .map(|(&(end, part), &start)| {
+                        let left = f64::from(start) * scale;
+                        let right = f64::from(end) * scale;
+                        let paint = match self.parts[part].solid {
+                            Some(color) => vector::solid(color),
+                            None => vector::gradient(
+                                vector::point(left, 0.0),
+                                vector::point(right, 0.0),
+                                |at| self.shade(part, at),
+                            ),
+                        }?;
+                        Some(vector::rect(left, right, f64::from(height), paint))
+                    })
+                    .collect()
+            })
+        {
+            cx.fill(area, Style::new().bg(self.ground), ' ');
+            let tail = u16::try_from(begin.div_ceil(8)).unwrap_or(area.width);
+            for x in tail..area.width {
+                for row in 0..area.height {
+                    cx.put_str(
+                        area.x + x,
+                        area.y + row,
+                        "·",
+                        Style::new().fg(self.tail).bg(self.ground),
+                    );
+                }
+            }
+            return;
+        }
         for x in 0..area.width {
             let cell_start = u32::from(x) * 8;
             let cell_end = cell_start + 8;
@@ -138,12 +173,12 @@ impl<'a> GradientBar<'a> {
                 None => (Style::new().fg(self.tail).bg(self.ground), "·"),
                 Some(index) => {
                     let (edge, part) = edges[index];
-                    let here = self.color(part, x, starts[index], edge, area.width);
+                    let here = self.color(part, x, starts[index], edge);
                     if edge >= cell_end {
                         (Style::new().bg(here), " ")
                     } else {
                         let behind = edges.get(index + 1).map_or(self.ground, |next| {
-                            self.color(next.1, x, starts[index + 1], next.0, area.width)
+                            self.color(next.1, x, starts[index + 1], next.0)
                         });
                         let covered = usize::try_from(edge - cell_start).unwrap_or(1);
                         (
