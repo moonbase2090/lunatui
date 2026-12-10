@@ -4,7 +4,7 @@
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, cast, interpolate};
+use crate::{Ramp, cast, interpolate, vector};
 
 /// A one-row sparkline of braille dots, two samples per cell, coloured along a [`Ramp`].
 ///
@@ -72,16 +72,31 @@ impl<'a> Spark<'a> {
         let last = cast::wide(self.values.len() - 1);
         let columns = u32::from(area.width) * 2;
         let steps = f64::from(columns.saturating_sub(1).max(1));
-        let level = |column: u32| {
-            let across = f64::from(column) / steps;
+        let level = |across: f64| {
             let at = self.scroll.map_or(across * last, |slide| {
                 (slide.clamp(0.0, 1.0) + across * (last - 1.0).max(0.0)).min(last)
             });
-            dots((interpolate(self.values, at) - low) / span)
+            (interpolate(self.values, at) - low) / span
         };
+        let row = Rect::new(area.x, area.y, area.width, 1);
+        if vector::draw(cx, row, "Sparkline", |width, height| {
+            let paint = vector::gradient(
+                vector::point(0.0, 0.0),
+                vector::point(f64::from(width), 0.0),
+                |at| self.ramp.cycle(at, self.phase),
+            )?;
+            Some(vec![vector::stroke(
+                vector::series(width, height, level),
+                paint,
+            )])
+        }) {
+            cx.fill(row, Style::new().bg(self.ground), ' ');
+            return;
+        }
         for x in 0..area.width {
             let cell = u32::from(x) * 2;
-            let bits = fill(&LEFT, level(cell)) | fill(&RIGHT, level(cell + 1));
+            let bits = fill(&LEFT, dots(level(f64::from(cell) / steps)))
+                | fill(&RIGHT, dots(level(f64::from(cell + 1) / steps)));
             let glyph = char::from_u32(0x2800 + bits).unwrap_or(' ');
             let color = self.ramp.cycle(
                 crate::unit(f64::from(x) / f64::from(area.width.max(2) - 1)),

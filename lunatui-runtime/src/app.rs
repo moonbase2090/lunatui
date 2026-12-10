@@ -3,6 +3,7 @@
 
 use lunatui_core::{ClusterTable, Color, Grid, Rect};
 use lunatui_term::{Event, KeyCode, Modifiers};
+use std::ops::Range;
 
 #[cfg(feature = "image-presenter")]
 use crate::frame::RenderFrame;
@@ -16,10 +17,24 @@ pub enum ControlFlow {
     Break,
 }
 
+/// Supplies the vector wire codec for the terminal's startup capability exchange.
+pub struct VectorProbe {
+    /// The complete, terminated capability query.
+    pub query: Vec<u8>,
+    /// Finds a valid capability reply inside input while preserving unrelated bytes.
+    pub reply: fn(&[u8]) -> Option<Range<usize>>,
+}
+
 /// Application state and rendering for [`run`](crate::run::run).
 pub trait App {
     /// Handle one input event. Return [`ControlFlow::Break`] to quit (for example on `q`).
     fn update(&mut self, event: &Event) -> ControlFlow;
+
+    /// Provides the vector startup protocol for an application with vector drawings.
+    /// Without a successful reply, charts retain their existing fallback.
+    fn vector_probe(&self) -> Option<VectorProbe> {
+        None
+    }
 
     /// Polls external data at the cadence set by
     /// [`RunOptions::poll_interval`](crate::RunOptions::poll_interval).

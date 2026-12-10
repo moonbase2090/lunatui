@@ -42,7 +42,7 @@ pub use agent::{
     Subscription, Ticket,
 };
 #[cfg(feature = "app")]
-pub use app::{App, ControlFlow, is_quit};
+pub use app::{App, ControlFlow, VectorProbe, is_quit};
 #[cfg(feature = "app")]
 pub use change::{Change, ChangeContext, ChangeDetails, ChangeReason, ChangeSource};
 pub use chart_mode::{ChartCapabilities, ChartRenderConfig, ChartRenderMode, ChartRenderState};

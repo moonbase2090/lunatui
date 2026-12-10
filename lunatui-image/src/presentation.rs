@@ -145,6 +145,15 @@ impl PixelTarget {
     }
 }
 
+/// Complete terminal packets for one vector drawing and its removal.
+#[derive(Debug)]
+pub struct VectorPackets {
+    /// Show or atomically replace the drawing.
+    pub put: Vec<u8>,
+    /// Remove the drawing with the same identity.
+    pub delete: Vec<u8>,
+}
+
 /// Receives image requests during the same widget render pass as their cell fallback.
 pub trait ImageSink {
     /// True when this frame can present images using a pixel protocol.
@@ -164,6 +173,25 @@ pub trait ImageSink {
     /// uploads, while image generation and lifetime remain owned by the presenter.
     /// Custom sinks can decline this operation and retain the widget's cell fallback.
     fn submit_raster(&mut self, _source: &ImageSource, _area: Rect, _depth: i32) -> bool {
+        false
+    }
+
+    /// Measured size of a vector drawing at `area`, when the terminal supports vector frames.
+    fn vector_target(&self, _area: Rect) -> Option<PixelSize> {
+        None
+    }
+
+    /// Updates a drawing at `area`, using the stable identity supplied to the encoder.
+    ///
+    /// The encoder returns the complete put and delete packets or declines
+    /// the drawing. A true result means the drawing is presented or its last version is
+    /// retained under the terminal's rate limit. Submit every visible drawing each frame.
+    /// The presenter deletes drawings omitted from the frame.
+    fn submit_vector(
+        &mut self,
+        _area: Rect,
+        _encode: &mut dyn FnMut(NonZeroU32) -> Option<VectorPackets>,
+    ) -> bool {
         false
     }
 
