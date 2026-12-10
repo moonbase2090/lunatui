@@ -1338,6 +1338,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunatui-tokens-demo"
+version = "0.1.49"
+dependencies = [
+ "lunatui-core",
+ "lunatui-layout",
+ "lunatui-runtime",
+ "lunatui-term",
+ "lunatui-theme",
+ "lunatui-widgets",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "lunatui-ui-tokens"
 version = "0.1.49"
 dependencies = [

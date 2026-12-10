@@ -49,6 +49,7 @@ allow = [
     "lunatui-test",
     "lunatui-text",
     "lunatui-theme",
+    "lunatui-tokens-demo",
     "lunatui-ui-tokens",
     "lunatui-widgets",
     "lunatui-web",
