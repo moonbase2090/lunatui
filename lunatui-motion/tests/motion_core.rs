@@ -406,3 +406,94 @@ fn grouped_handles_huge_and_rounding_values() {
     assert_eq!(Grouped::new(f64::INFINITY, 0).to_string(), "inf");
     assert_eq!(Grouped::new(-1_234.5, 1).to_string(), "-1,234.5");
 }
+
+#[test]
+fn adjacent_nan_samples_do_not_panic() {
+    for smooth in [
+        lunatui_motion::Smooth::Monotone,
+        lunatui_motion::Smooth::Linear,
+    ] {
+        let mut series =
+            lunatui_motion::Series::new(4, Timing::new(ms(500), Ease::Linear)).smooth(smooth);
+        series.extend([1.0, f64::NAN, f64::NAN, 4.0]);
+        let mut out = Vec::new();
+        series.resample(ms(0), 7, &mut out);
+        assert_eq!(out.len(), 7);
+        assert!((out[0] - 1.0).abs() < 1e-9, "{smooth:?}: {out:?}");
+        assert!((out[6] - 4.0).abs() < 1e-9, "{smooth:?}: {out:?}");
+        assert!(out[2].is_nan() && out[3].is_nan(), "{smooth:?}: {out:?}");
+    }
+}
+
+#[test]
+fn a_nan_sample_leaves_the_far_segments_finite() {
+    let mut series = lunatui_motion::Series::new(6, Timing::new(ms(500), Ease::Linear));
+    series.extend([0.0, 1.0, 2.0, f64::NAN, 4.0, 5.0]);
+    let mut out = Vec::new();
+    series.resample(ms(0), 11, &mut out);
+    assert!(out[..5].iter().all(|point| point.is_finite()), "{out:?}");
+    assert!(out[8..].iter().all(|point| point.is_finite()), "{out:?}");
+    assert_eq!(out[4], 2.0);
+    assert!((out[1] - 0.5).abs() < 0.05, "{out:?}");
+}
+
+#[test]
+fn monotone_smoothing_is_flat_at_a_peak() {
+    let mut series = lunatui_motion::Series::new(3, Timing::new(ms(500), Ease::Linear));
+    series.extend([0.0, 1.0, 0.5]);
+    let mut out = Vec::new();
+    series.resample(ms(0), 41, &mut out);
+    let peak = out[20];
+    assert!((peak - 1.0).abs() < 1e-9, "{out:?}");
+    let at_top = out.iter().filter(|point| **point > 1.0 - 1e-6).count();
+    assert_eq!(
+        at_top, 1,
+        "the curve rounds over the peak instead of flattening against it: {out:?}"
+    );
+    for side in [19, 21] {
+        let dip = peak - out[side];
+        assert!(
+            dip > 1e-4 && dip < 0.02,
+            "slope at the peak is not zero: {out:?}"
+        );
+    }
+}
+
+#[test]
+fn retargets_beyond_max_layers_fold_and_stay_continuous() {
+    let timing = Timing::new(ms(450), Ease::OutCubic);
+    let mut value = Value::new(0.0);
+    let mut target = 0.0;
+    for step in 0..30_u32 {
+        let now = ms(40) * step;
+        let before = value.get(now);
+        target = if step % 2 == 0 { 1_000.0 } else { -1_000.0 } + f64::from(step);
+        value.retarget(target, now, timing);
+        let after = value.get(now);
+        assert!(
+            (after - before).abs() < 1e-6,
+            "jump at retarget {step}: {before} -> {after}"
+        );
+        let later = value.get(now + ms(20));
+        assert!(
+            (later - after).abs() < 200.0,
+            "fold lost a motion at retarget {step}: {after} -> {later}"
+        );
+    }
+    let last = ms(40) * 29;
+    assert!(value.is_moving(last));
+    assert!((value.get(last + ms(450)) - target).abs() < 1e-9);
+    assert!(!value.is_moving(last + ms(450)));
+}
+
+#[test]
+fn zero_duration_timing_waits_for_its_delay() {
+    let step = Timing::new(Duration::ZERO, Ease::Linear).delayed(ms(200));
+    assert_eq!(step.progress(ms(199)), 0.0);
+    assert_eq!(step.progress(ms(200)), 1.0);
+    let mut value = Value::new(0.0);
+    value.retarget(10.0, ms(0), step);
+    assert_eq!(value.get(ms(100)), 0.0);
+    assert!(value.is_moving(ms(100)));
+    assert_eq!(value.get(ms(200)), 10.0);
+}

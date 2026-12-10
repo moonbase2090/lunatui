@@ -168,12 +168,23 @@ impl Series {
         if self.smooth == Smooth::Linear {
             return low + (high - low) * local;
         }
+        if local == 0.0 {
+            return low;
+        }
+        if !(low.is_finite() && high.is_finite()) {
+            return low + (high - low) * local;
+        }
         let before = self.slope_at(index);
         let after = self.slope_at(index + 1);
         hermite(low, high, before, after, local).clamp(low.min(high), low.max(high))
     }
 
     fn slope_at(&self, index: usize) -> f64 {
+        let slope = self.raw_slope_at(index);
+        if slope.is_finite() { slope } else { 0.0 }
+    }
+
+    fn raw_slope_at(&self, index: usize) -> f64 {
         let last = self.samples.len() - 1;
         let left = (index > 0).then(|| self.samples[index] - self.samples[index - 1]);
         let right = (index < last).then(|| self.samples[index + 1] - self.samples[index]);

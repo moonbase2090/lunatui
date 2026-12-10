@@ -58,10 +58,13 @@ impl Timing {
     /// Eased progress, 0 to 1, at `elapsed` since the motion was started.
     #[must_use]
     pub fn progress(&self, elapsed: Duration) -> f32 {
-        self.ease.apply(normalized(
-            elapsed.saturating_sub(self.delay),
-            self.duration,
-        ))
+        self.ease.apply(self.linear(elapsed))
+    }
+
+    fn linear(&self, elapsed: Duration) -> f32 {
+        elapsed
+            .checked_sub(self.delay)
+            .map_or(0.0, |moving| normalized(moving, self.duration))
     }
 }
 
@@ -83,11 +86,7 @@ impl Layer {
     };
 
     fn linear(&self, now: Duration) -> f32 {
-        let elapsed = now.saturating_sub(self.start);
-        normalized(
-            elapsed.saturating_sub(self.timing.delay),
-            self.timing.duration,
-        )
+        self.timing.linear(now.saturating_sub(self.start))
     }
 
     fn remaining(&self, now: Duration) -> f64 {
@@ -114,6 +113,11 @@ impl Layer {
 /// the new one as an offset that decays along the new timing, while earlier offsets keep
 /// decaying along theirs. So the value never jumps, its speed never jumps, and each motion
 /// keeps the shape of its own curve (the additive approach used by platform UI toolkits).
+///
+/// At most [`MAX_LAYERS`] motions blend at once. A retarget beyond that folds the two oldest
+/// into one that restarts on the newer one's timing, at once even if it was still in its
+/// delay. The value stays continuous through a fold, but its speed can change there, so
+/// speed is continuous only while fewer than [`MAX_LAYERS`] motions overlap.
 /// A value made with [`new`](Self::new) shows that number on the first frame with no motion.
 ///
 /// ```

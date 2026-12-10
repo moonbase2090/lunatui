@@ -136,7 +136,8 @@ impl Scheduler {
     pub fn set_frame_period(&mut self, period: Duration) {
         self.frame_period = period;
         if self.grid.is_some() && !period.is_zero() {
-            let fps = Duration::from_secs(1).as_nanos() / period.as_nanos().max(1);
+            let nanos = period.as_nanos().max(1);
+            let fps = (Duration::from_secs(1).as_nanos() + nanos / 2) / nanos;
             self.grid = Some(FrameClock::new(u32::try_from(fps).unwrap_or(1)));
         }
     }
