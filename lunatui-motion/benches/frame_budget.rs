@@ -1,12 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! One animation frame of a 100x40 screen of gradient bars, against the 16.6 ms budget.
-//!
-//! Each frame samples 40 eased bar values (retargeted every 30 frames, so several motions
-//! are always in flight), colors every cell from a flowing `OKLCH` ramp, writes 4,000 cells
-//! with eighth-block edges, then draws the header border in with an outline effect.
-//! `cargo bench -p lunatui-motion --bench frame_budget`.
+#![doc = include_str!("../README.md")]
 
 use core::time::Duration;
 use std::hint::black_box;
@@ -64,13 +59,7 @@ impl Scene {
         let phase = now.as_secs_f32() * 0.2;
         for row in 0..HEIGHT {
             let value = self.bars.get(&row, now).unwrap_or_default().clamp(0.0, 1.0);
-            let eighths = (value * f64::from(WIDTH) * 8.0).round();
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "value is clamped to 0..=1, so eighths is within 0..=800"
-            )]
-            let eighths = eighths as u32;
+            let eighths = eighths(value);
             for column in 0..WIDTH {
                 let filled = eighths.saturating_sub(u32::from(column) * 8).min(8);
                 let [r, g, b] = self
@@ -110,3 +99,11 @@ fn frame_budget(criterion: &mut Criterion) {
 
 criterion_group!(benches, frame_budget);
 criterion_main!(benches);
+
+fn eighths(value: f64) -> u32 {
+    let target = value * f64::from(WIDTH) * 8.0 + 0.5;
+    (0..=u32::from(WIDTH) * 8)
+        .take_while(|step| f64::from(*step) <= target)
+        .last()
+        .unwrap_or(0)
+}

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use core::fmt;
+use core::fmt::{self, Write as _};
 
 /// A number written with thousands separators and a fixed count of decimals, for count-ups.
 ///
@@ -45,34 +45,58 @@ impl fmt::Display for Grouped {
         if !self.value.is_finite() {
             return write!(f, "{}", self.value);
         }
-        let scale = 10_u64.pow(u32::from(self.decimals));
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "scale is at most 10^9, exact in f64"
-        )]
-        let scaled = libm::round(libm::fabs(self.value) * scale as f64);
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "scaled is finite and non-negative; values past u64 saturate"
-        )]
-        let scaled = scaled as u64;
-        let (whole, fraction) = (scaled / scale, scaled % scale);
-        if self.value < 0.0 && scaled != 0 {
+        let mut digits = Digits::new();
+        write!(
+            digits,
+            "{:.*}",
+            usize::from(self.decimals),
+            libm::fabs(self.value)
+        )?;
+        let text = digits.as_str();
+        let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
+        let zero = text.bytes().all(|byte| byte == b'0' || byte == b'.');
+        if self.value < 0.0 && !zero {
             f.write_str("-")?;
         }
-        write_grouped(f, whole, self.separator)?;
-        if self.decimals > 0 {
-            write!(f, ".{fraction:0width$}", width = usize::from(self.decimals))?;
+        for (index, digit) in whole.chars().enumerate() {
+            if index > 0 && (whole.len() - index).is_multiple_of(3) {
+                write!(f, "{}", self.separator)?;
+            }
+            write!(f, "{digit}")?;
+        }
+        if !fraction.is_empty() {
+            write!(f, ".{fraction}")?;
         }
         Ok(())
     }
 }
 
-fn write_grouped(f: &mut fmt::Formatter<'_>, whole: u64, separator: char) -> fmt::Result {
-    if whole < 1000 {
-        return write!(f, "{whole}");
+struct Digits {
+    bytes: [u8; 340],
+    len: usize,
+}
+
+impl Digits {
+    const fn new() -> Self {
+        Self {
+            bytes: [0; 340],
+            len: 0,
+        }
     }
-    write_grouped(f, whole / 1000, separator)?;
-    write!(f, "{separator}{:03}", whole % 1000)
+
+    fn as_str(&self) -> &str {
+        core::str::from_utf8(&self.bytes[..self.len]).unwrap_or("0")
+    }
+}
+
+impl fmt::Write for Digits {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        let end = self.len + text.len();
+        if end > self.bytes.len() {
+            return Err(fmt::Error);
+        }
+        self.bytes[self.len..end].copy_from_slice(text.as_bytes());
+        self.len = end;
+        Ok(())
+    }
 }

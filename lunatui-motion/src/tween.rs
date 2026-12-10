@@ -60,14 +60,12 @@ impl Lerp for f32 {
     }
 }
 
-/// Blends sRGB triplets in `OKLab`.
 impl Lerp for [u8; 3] {
     fn lerp(self, to: Self, progress: f32) -> Self {
         oklab::lerp_rgb(self, to, progress)
     }
 }
 
-/// Blends [`Color::Rgb`] values in `OKLab`; other kinds step at the end.
 impl Lerp for Color {
     fn lerp(self, to: Self, progress: f32) -> Self {
         match (self, to) {
@@ -81,7 +79,6 @@ impl Lerp for Color {
     }
 }
 
-/// Moves each edge by the layout lerp rule: fractional cells floor toward the start.
 impl Lerp for Rect {
     fn lerp(self, to: Self, progress: f32) -> Self {
         Rect::new(

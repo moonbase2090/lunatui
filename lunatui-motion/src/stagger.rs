@@ -84,15 +84,9 @@ impl Stagger {
 /// away; reaches 0 at the end.
 #[must_use]
 pub fn slide_offset(progress: f32, rows: u16) -> u16 {
-    let left = (1.0 - progress.clamp(0.0, 1.0)) * f32::from(rows);
-    // In range by the clamp above.
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "left is within 0..=rows"
-    )]
-    let rounded = libm::roundf(left) as u16;
-    rounded.min(rows)
+    let left = f64::from((1.0 - progress.clamp(0.0, 1.0)) * f32::from(rows));
+    let rounded = crate::num::floor_u64(left + 0.5);
+    u16::try_from(rounded).unwrap_or(rows).min(rows)
 }
 
 /// The order in which a border draws itself in.
@@ -130,7 +124,6 @@ impl BorderDraw {
         let position = match self {
             Self::Clockwise => ratio(along, length - 1),
             Self::FromTop => {
-                // Doubled units, so the centre of an even-width top edge sits between cells.
                 let (along, length, centre) = (2 * along, 2 * length, w - 1);
                 let distance = (along + length - centre) % length;
                 let mirrored = distance.min(length - distance);
@@ -161,14 +154,6 @@ fn clockwise_index(w: u32, h: u32, x: u32, y: u32) -> u32 {
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "perimeters of terminal boxes are far below 2^24"
-)]
 fn ratio(part: u32, whole: u32) -> f32 {
-    if whole == 0 {
-        0.0
-    } else {
-        part as f32 / whole as f32
-    }
+    crate::num::ratio_f32(u64::from(part), u64::from(whole))
 }

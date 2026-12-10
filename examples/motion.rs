@@ -1,22 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! A tour of `lunatui-motion` on real terminal output.
-//!
-//! Scene one is a telemetry board: the header border draws itself in, four cards arrive one
-//! after another and count up, ranked bars grow and swap places, and an area chart scrolls
-//! smoothly through new samples. Scene two races the easing curves and lets gradients flow.
-//! The scenes change with a soft ring wipe every seven seconds, or on Space.
-//!
-//! `cargo run -p lunatui --example motion` (`q` quits). `--at <ms>` prints one frame at
-//! that time instead, and `LUNATUI_REDUCED_MOTION=1` snaps every motion to its end.
-
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "screen coordinates and sample counts in this example are small and non-negative"
-)]
+#![doc = include_str!("README.md")]
 
 use std::io::{self, Write};
 use std::time::{Duration, Instant};
@@ -69,11 +54,36 @@ const RACE: [(Ease, &str); 8] = [
 const H_EIGHTHS: [char; 8] = [' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
 const V_EIGHTHS: [char; 8] = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇'];
 
+fn small(value: usize) -> u16 {
+    u16::try_from(value).unwrap_or(u16::MAX)
+}
+
+fn big(value: u64) -> f64 {
+    f64::from(u32::try_from(value).unwrap_or(u32::MAX))
+}
+
+fn whole(value: f64) -> u32 {
+    let target = value.clamp(0.0, 1_000_000.0) + 0.5;
+    let (mut low, mut high) = (0_u32, 1_000_001_u32);
+    while low < high {
+        let mid = low + (high - low).div_ceil(2);
+        if f64::from(mid) <= target {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    low
+}
+
+fn cells(value: f64) -> u16 {
+    u16::try_from(whole(value)).unwrap_or(u16::MAX)
+}
+
 fn ms(value: u64) -> Duration {
     Duration::from_millis(value)
 }
 
-/// Deterministic noise, so a recording is the same every run.
 fn noise(seed: u64) -> f64 {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xD1B5_4A32_D192_ED03;
     x ^= x >> 31;
@@ -159,7 +169,6 @@ impl Tour {
     }
 
     fn update(&mut self, now: Duration) {
-        // Sample 48 + k arrives k sample periods after the start.
         loop {
             let at =
                 SAMPLE_EVERY.saturating_mul(u32::try_from(self.samples - 48).unwrap_or(u32::MAX));
@@ -176,29 +185,31 @@ impl Tour {
             self.stats.set(1, 38.0 + 30.0 * noise(tick * 4 + 1), at);
             self.stats
                 .set(2, 2_400.0 + 1_800.0 * noise(tick * 4 + 2), at);
-            self.stats.set(
-                3,
-                120.0 + 80.0 * noise(tick * 4 + 3) + tick as f64 * 3.5,
-                at,
-            );
+            self.stats
+                .set(3, 120.0 + 80.0 * noise(tick * 4 + 3) + big(tick) * 3.5, at);
             self.stat_ticks += 1;
         }
         while ms(self.bar_ticks * 1_400) <= now {
             let tick = self.bar_ticks;
             let at = ms(tick * 1_400);
             let mut order: Vec<(usize, f64)> = (0..SERVICES.len())
-                .map(|index| (index, 0.15 + 0.85 * noise(tick * 31 + index as u64)))
+                .map(|index| {
+                    (
+                        index,
+                        0.15 + 0.85 * noise(tick * 31 + u64::try_from(index).unwrap_or(0)),
+                    )
+                })
                 .collect();
             for (index, value) in &order {
                 self.bars.set(*index, *value, at);
             }
             order.sort_by(|a, b| b.1.total_cmp(&a.1));
             for (rank, (index, _)) in order.iter().enumerate() {
-                self.ranks.set(*index, rank as f64, at);
+                self.ranks
+                    .set(*index, big(u64::try_from(rank).unwrap_or(0)), at);
             }
             self.bar_ticks += 1;
         }
-        // The tour is a pure function of time: scene k starts at k × SCENE_LENGTH.
         if self.auto {
             let index = now.as_nanos() / SCENE_LENGTH.as_nanos();
             let scene = if index.is_multiple_of(2) {
@@ -275,7 +286,6 @@ impl Tour {
     ) {
         let palette = Palette::new(INK, NIGHT);
         let phase = now.as_secs_f32() * 0.18;
-        // Header: a rounded box whose border draws itself in, with the title fading up.
         let header = Rect::new(area.x + 1, area.y, area.width.saturating_sub(2), 3);
         frame(grid, header, RIM, NIGHT, clusters);
         let title = Timing::new(ms(500), Ease::OutCubic)
@@ -291,7 +301,7 @@ impl Tour {
             pen(mix(NIGHT, INK, title), NIGHT).bold(),
         );
         let sub = "live board · lunatui-motion";
-        let sub_x = (header.x + header.width).saturating_sub(sub.chars().count() as u16 + 3);
+        let sub_x = (header.x + header.width).saturating_sub(small(sub.chars().count()) + 3);
         put(
             grid,
             clusters,
@@ -330,7 +340,6 @@ impl Tour {
         elapsed: Duration,
         top: u16,
     ) {
-        // Four cards, staggered: each slides up two rows while fading in, then counts.
         let cards = Stagger::new(
             ms(110),
             Timing::new(ms(520), Ease::OutCubic).delayed(ms(300)),
@@ -343,10 +352,10 @@ impl Tour {
             if p <= 0.0 {
                 continue;
             }
-            let x = area.x + 1 + index as u16 * (width + gap);
+            let x = area.x + 1 + small(index) * (width + gap);
             let shift = slide_offset(p, 2);
             let card = Rect::new(x, top + shift, width, 5);
-            let accent = self.aurora.at(index as f32 / 3.0);
+            let accent = self.aurora.at(f32::from(small(index)) / 3.0);
             fill(grid, card, mix(NIGHT, PANEL, p), clusters);
             frame(
                 grid,
@@ -355,7 +364,6 @@ impl Tour {
                 mix(NIGHT, PANEL, p),
                 clusters,
             );
-            // A two-cell accent strip on the left edge.
             for row in 1..4 {
                 put(
                     grid,
@@ -412,7 +420,6 @@ impl Tour {
         elapsed: Duration,
         phase: f32,
     ) {
-        // Ranked bars on the left: widths glide, rows trade places when ranks change.
         let rows = Stagger::new(
             ms(60),
             Timing::new(ms(480), Ease::OutCubic).delayed(ms(700)),
@@ -430,8 +437,11 @@ impl Tour {
         let bar_x = left.x + 1 + label_width;
         let bar_width = left.width.saturating_sub(label_width + 7);
         for (index, service) in SERVICES.iter().enumerate() {
-            let rank = self.ranks.get(&index, now).unwrap_or(index as f64);
-            let y = left.y + 2 + (rank * 1.0).round() as u16;
+            let rank = self
+                .ranks
+                .get(&index, now)
+                .unwrap_or(f64::from(small(index)));
+            let y = left.y + 2 + cells(rank);
             if y >= left.y + left.height {
                 continue;
             }
@@ -447,12 +457,10 @@ impl Tour {
             );
             hbar(
                 grid,
-                bar_x,
-                y,
-                bar_width,
+                Rect::new(bar_x, y, bar_width, 1),
                 value,
                 &self.aurora,
-                phase + index as f32 * 0.07,
+                phase + f32::from(small(index)) * 0.07,
                 clusters,
             );
             let pct = format!("{:>3.0}%", value * 100.0);
@@ -476,7 +484,6 @@ impl Tour {
         elapsed: Duration,
         phase: f32,
     ) {
-        // Area chart on the right, scrolling through samples in sub-sample steps.
         put(
             grid,
             clusters,
@@ -540,9 +547,9 @@ impl Tour {
         let track = area.width.saturating_sub(20);
         let lap = 1.6_f32;
         let t = (elapsed.as_secs_f32() / lap).fract();
-        let forward = ((elapsed.as_secs_f32() / lap) as u32).is_multiple_of(2);
+        let forward = whole(f64::from(elapsed.as_secs_f32() / lap) - 0.5).is_multiple_of(2);
         for (index, (ease, name)) in RACE.iter().enumerate() {
-            let y = area.y + 4 + index as u16 * 2;
+            let y = area.y + 4 + small(index) * 2;
             if y + 1 >= area.height {
                 break;
             }
@@ -570,9 +577,8 @@ impl Tour {
             let raw = ease.apply(t);
             let progress = if forward { raw } else { 1.0 - raw };
             let position = progress.clamp(-0.05, 1.1) * f32::from(track.saturating_sub(1));
-            let head = position.max(0.0) as u16;
-            let color = self.aurora.at(index as f32 / 7.0);
-            // A comet: a bright head and a tail that fades into the track.
+            let head = cells(f64::from(position) - 0.5);
+            let color = self.aurora.at(f32::from(small(index)) / 7.0);
             for back in 0..10_u16 {
                 let Some(x) = head.checked_sub(if forward { back } else { 0 }) else {
                     break;
@@ -594,12 +600,11 @@ impl Tour {
                 );
             }
         }
-        self.bands(grid, area, clusters, now, elapsed, &rows, track_x, track);
+        self.bands(grid, area, clusters, now, elapsed, &rows);
     }
 }
 
 impl Tour {
-    #[expect(clippy::too_many_arguments, reason = "one drawing pass of the example")]
     fn bands(
         &self,
         grid: &mut Grid,
@@ -608,11 +613,10 @@ impl Tour {
         now: Duration,
         elapsed: Duration,
         rows: &Stagger,
-        track_x: u16,
-        track: u16,
     ) {
-        // Gradient bands flowing under the race: OKLCH, OKLab and a warm ramp.
-        let band_y = area.y + 4 + RACE.len() as u16 * 2;
+        let track_x = area.x + 16;
+        let track = area.width.saturating_sub(20);
+        let band_y = area.y + 4 + small(RACE.len()) * 2;
         let bands = [
             (&self.aurora, "oklch"),
             (&self.tide, "oklch"),
@@ -620,7 +624,7 @@ impl Tour {
         ];
         let phase = now.as_secs_f32() * 0.25;
         for (offset, (ramp, name)) in bands.iter().enumerate() {
-            let y = band_y + offset as u16;
+            let y = band_y + small(offset);
             if y >= area.height {
                 break;
             }
@@ -643,12 +647,11 @@ impl Tour {
 }
 
 fn wave(index: u64) -> f64 {
-    let t = index as f64 * 0.16;
+    let t = big(index) * 0.16;
     let base = 0.5 + 0.22 * (t * 0.55).sin() + 0.1 * (t * 1.35 + 1.0).sin();
     (base + 0.06 * (noise(index) - 0.5)).clamp(0.04, 0.96)
 }
 
-/// Colors and weight for a run of text.
 #[derive(Clone, Copy)]
 struct Pen {
     fg: [u8; 3],
@@ -711,21 +714,16 @@ fn frame(grid: &mut Grid, area: Rect, line: [u8; 3], bg: [u8; 3], clusters: &mut
     grid.put_char(right, bottom, style, '╯', clusters);
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "small drawing helper for the example"
-)]
 fn hbar(
     grid: &mut Grid,
-    x: u16,
-    y: u16,
-    width: u16,
+    row: Rect,
     value: f64,
     ramp: &Ramp,
     phase: f32,
     clusters: &mut ClusterTable,
 ) {
-    let eighths = (value.clamp(0.0, 1.0) * f64::from(width) * 8.0).round() as u32;
+    let Rect { x, y, width, .. } = row;
+    let eighths = whole(value.clamp(0.0, 1.0) * f64::from(width) * 8.0);
     for column in 0..width {
         let filled = eighths.saturating_sub(u32::from(column) * 8).min(8);
         let along = f32::from(column) / f32::from(width.max(2) - 1);
@@ -733,7 +731,7 @@ fn hbar(
         let (glyph, fg) = match filled {
             0 => ('·', mix(NIGHT, RIM, 0.6)),
             8 => ('█', color),
-            partial => (H_EIGHTHS[partial as usize], color),
+            partial => (H_EIGHTHS[usize::try_from(partial).unwrap_or(0)], color),
         };
         grid.put_char(
             x + column,
@@ -756,9 +754,9 @@ fn area_chart(
 ) {
     let rows = f64::from(area.height);
     for (column, value) in points.iter().enumerate().take(usize::from(area.width)) {
-        let x = area.x + column as u16;
+        let x = area.x + small(column);
         let scaled = ((value - 0.15) / 0.8).clamp(0.0, 1.0);
-        let level = (scaled * f64::from(reveal) * rows * 8.0).round() as u32;
+        let level = whole(scaled * f64::from(reveal) * rows * 8.0);
         for row in 0..area.height {
             let from_bottom = u32::from(row);
             let filled = level.saturating_sub(from_bottom * 8).min(8);
@@ -777,7 +775,6 @@ fn area_chart(
             }
             let height = f32::from(row) / f32::from(area.height.max(2) - 1);
             let mut color = ramp.cycle(height * 0.8, phase);
-            // The top cell of each column is the line: brighter than the fill below it.
             let top = filled < 8 || level <= (from_bottom + 1) * 8;
             if top {
                 color = mix(color, [255, 255, 255], 0.35);
@@ -787,7 +784,7 @@ fn area_chart(
             let glyph = if filled == 8 {
                 '█'
             } else {
-                V_EIGHTHS[filled as usize]
+                V_EIGHTHS[usize::try_from(filled).unwrap_or(0)]
             };
             grid.put_char(
                 x,

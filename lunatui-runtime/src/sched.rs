@@ -81,8 +81,6 @@ impl Scheduler {
         }
     }
 
-    /// The first frame deadline after `time`: the next grid slot, or one period later
-    /// without a grid.
     fn next_after(&self, time: Duration) -> Duration {
         match self.grid {
             Some(grid) => grid.slot_time(grid.slot_at(time).saturating_add(1)),

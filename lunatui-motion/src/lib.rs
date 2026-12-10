@@ -29,6 +29,7 @@ mod ease;
 pub mod effect;
 mod keyed;
 mod motion;
+mod num;
 mod series;
 mod spring;
 mod stagger;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Behavior of the frame clock, values, staggers, gradients, wipes and count-ups.
+#![doc = include_str!("../README.md")]
 
 use core::time::Duration;
 
@@ -17,8 +17,6 @@ fn ms(value: u64) -> Duration {
 #[test]
 fn frame_clock_slots_follow_real_time_without_drift() {
     let mut clock = FrameClock::fps60();
-    // Ten thousand on-time frames at 60 fps: frame 10_000 starts at 166.666... s, rounded up
-    // to the nanosecond, with no error accumulated along the way.
     let mut last = clock.tick(Duration::ZERO);
     for index in 1..=10_000_u64 {
         let real = Duration::from_nanos(index * 1_000_000_000 / 60 + 1_000);
@@ -47,17 +45,14 @@ fn slot_start_times_map_back_to_their_slot() {
 fn late_frames_skip_slots_instead_of_slowing_time() {
     let mut clock = FrameClock::fps60();
     clock.tick(Duration::ZERO);
-    // A 50 ms stall: the next frame lands at slot 3, with two slots skipped.
     let late = clock.tick(ms(50));
     assert_eq!(late.index, 3);
     assert_eq!(late.skipped, 2);
     assert_eq!(late.time, ms(50));
     assert_eq!(late.dt, ms(50));
-    // Animation time never trails real time by a full period.
     let after = clock.tick(ms(1_234));
     assert!(ms(1_234).saturating_sub(after.time) < Duration::from_nanos(16_666_667));
     assert!(after.time <= ms(1_234));
-    // Out-of-order reads do not move time backwards.
     let back = clock.tick(ms(1_000));
     assert_eq!(back.index, after.index);
     assert_eq!(back.dt, Duration::ZERO);
@@ -102,8 +97,6 @@ fn retarget_mid_flight_keeps_position_and_speed() {
 
 #[test]
 fn rapid_retargets_stay_continuous_and_settle() {
-    // A new sample every 100 ms for two seconds, each with a 450 ms glide: many layers
-    // overlap and some fold together, yet the value never jumps.
     let timing = Timing::new(ms(450), Ease::OutCubic);
     let mut value = Value::new(0.0);
     let mut previous = value.get(Duration::ZERO);
@@ -252,7 +245,6 @@ fn ramp_endpoints_and_perceptual_midpoint() {
         mid,
         "OKLCH turns the hue instead of cutting across"
     );
-    // Cycling folds back without a seam.
     assert_eq!(lab.cycle(0.25, 0.0), lab.at(0.25));
     assert_eq!(lab.cycle(0.0, 1.5), lab.at(0.5));
     assert_eq!(lab.cycle(0.5, 4.0), lab.at(0.5));
@@ -318,8 +310,6 @@ fn series_scrolls_smoothly_through_fast_samples() {
     let mut points = Vec::new();
     series.resample(ms(0), 8, &mut points);
     assert_eq!(points, (0..8).map(f64::from).collect::<Vec<_>>());
-    // Samples every 120 ms, faster than the 500 ms scroll settles; a ramp stays a ramp, so
-    // the first visible point must rise smoothly with no step back.
     let mut previous_first = points[0];
     let mut next = 8_u32;
     for step in 1..=3_000_u64 {
@@ -404,4 +394,15 @@ fn ramp_exports_stops_for_vector_renderers() {
     assert_eq!(dense[4].1, ramp.at(0.5));
     let flowing: Vec<_> = ramp.dense_cycle(3, 1.0).collect();
     assert_eq!(flowing[0].1, ramp.at(1.0), "phase 1 starts at the far end");
+}
+
+#[test]
+fn grouped_handles_huge_and_rounding_values() {
+    assert_eq!(Grouped::new(999.96, 1).to_string(), "1,000.0");
+    assert_eq!(
+        Grouped::new(1e18, 0).to_string(),
+        "1,000,000,000,000,000,000"
+    );
+    assert_eq!(Grouped::new(f64::INFINITY, 0).to_string(), "inf");
+    assert_eq!(Grouped::new(-1_234.5, 1).to_string(), "-1,234.5");
 }

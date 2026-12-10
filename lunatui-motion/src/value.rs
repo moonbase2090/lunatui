@@ -153,7 +153,6 @@ impl Value {
             return;
         }
         if timing.total().is_zero() {
-            // Instant: land on the target, dropping every motion still in flight.
             self.len = 0;
             return;
         }
@@ -233,8 +232,6 @@ impl Value {
         self.len = kept;
     }
 
-    /// Merges the two oldest layers into one that starts now with the newer one's timing,
-    /// keeping the position exact.
     fn fold_oldest(&mut self, now: Duration) {
         let remaining = self.layers[0].remaining(now) + self.layers[1].remaining(now);
         let timing = self.layers[1].timing;

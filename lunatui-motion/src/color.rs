@@ -277,12 +277,8 @@ impl Ramp {
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "stop counts are at most MAX_STOPS"
-)]
 fn ratio(index: usize, last: usize) -> f32 {
-    index as f32 / last as f32
+    crate::num::f32_of_small(index) / crate::num::f32_of_small(last)
 }
 
 fn wrap(value: f64, modulus: f64) -> f64 {

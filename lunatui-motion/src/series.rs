@@ -43,9 +43,7 @@ pub enum Smooth {
 #[derive(Clone, Debug)]
 pub struct Series {
     samples: VecDeque<f64>,
-    /// Absolute index of `samples[0]`.
     first: u64,
-    /// Absolute index of the next sample to arrive.
     next: u64,
     len: usize,
     scroll: Timing,
@@ -147,7 +145,6 @@ impl Series {
         to_f64_u64(self.next) - to_f64(self.len)
     }
 
-    /// Drops samples left of the visible window, keeping one for interpolation.
     fn prune(&mut self, visible_start: f64) {
         let keep_from = libm::floor(visible_start) - 1.0;
         while self.samples.len() > 2 && to_f64_u64(self.first) < keep_from {
@@ -173,11 +170,9 @@ impl Series {
         }
         let before = self.slope_at(index);
         let after = self.slope_at(index + 1);
-        // The cubic stays between its two samples; the clamp only removes rounding.
         hermite(low, high, before, after, local).clamp(low.min(high), low.max(high))
     }
 
-    /// Fritsch–Carlson tangent at sample `index`: zero at a local peak or trough.
     fn slope_at(&self, index: usize) -> f64 {
         let last = self.samples.len() - 1;
         let left = (index > 0).then(|| self.samples[index] - self.samples[index - 1]);
@@ -233,27 +228,14 @@ fn stretch(values: &[f64], point: usize, points: usize) -> f64 {
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "chart windows and point counts are far below 2^52"
-)]
 fn to_f64(value: usize) -> f64 {
-    value as f64
+    crate::num::f64_of_usize(value)
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "callers pass a non-negative floor within the window"
-)]
 fn to_index(floor: f64) -> usize {
-    floor as usize
+    crate::num::floor_usize(floor)
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "sample counts stay far below 2^52"
-)]
 fn to_f64_u64(value: u64) -> f64 {
-    value as f64
+    crate::num::f64_of(value)
 }

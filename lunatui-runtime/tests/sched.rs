@@ -97,8 +97,6 @@ fn slow_present_drops_intermediate_animation_frames() {
 
 #[test]
 fn run_loop_frames_stay_on_the_60_fps_grid() {
-    // The run loop's scheduler starts idle; once animating, every deadline is a 60 fps grid
-    // slot, so frames rendered a little late do not push later frames back.
     let mut sched = Scheduler::idle();
     sched.resume_animation(Duration::ZERO);
     let mut now = Duration::ZERO;
@@ -107,7 +105,6 @@ fn run_loop_frames_stay_on_the_60_fps_grid() {
         match sched.poll(now, false) {
             SchedulePoll::Render => {
                 renders += 1;
-                // Each frame wakes 2 ms late and takes 3 ms to present.
                 sched.after_present(now, Duration::from_millis(3));
                 now += Duration::from_millis(2);
             }

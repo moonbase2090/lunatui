@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Border draw-in, wipes and cross-fades painted on real grids.
+#![doc = include_str!("../README.md")]
 
 use core::time::Duration;
 
@@ -63,7 +63,6 @@ fn outline_reversed_draws_the_border_in() {
         "about half drawn at half time: {half}"
     );
     assert_eq!(count_hidden(400), 0, "fully drawn at the end");
-    // The top centre is drawn before the bottom centre.
     let mut grid = screen('#', [200, 120, 40], 12, 4);
     draw.render(Duration::from_millis(100), &mut grid, area, &palette);
     assert_ne!(grid.get(5, 0).map(|c| c.style().bg), Some(hidden));
