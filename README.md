@@ -59,9 +59,9 @@ events. Use `tokens --timing` to print median and p95 widget draw times on exit.
 
 ## Memory dashboard
 
-`ram` shows how much memory is in use and which apps hold it: a capacity bar split by app with high and critical markers, a table with share bars and braille trends, and a 20 second step chart of the total. [Install and controls](apps/ram/README.md)
+`ram` shows how much memory is in use and which apps hold it: a gradient capacity bar split by app with high and critical markers, a table whose values glide and whose rows change places as apps grow, braille trends, an area chart of the last 20 seconds and a live event log. The screen opens with a staggered reveal. [Install and controls](apps/ram/README.md)
 
-![Terminal recording of the memory dashboard as a large allocation takes it from nominal to critical and back](docs/media/ram-dashboard.webp)
+![Terminal recording of the memory dashboard opening and then following a large allocation from nominal to critical](docs/media/ram-dashboard.webp)
 
 ## Widget gallery
 
