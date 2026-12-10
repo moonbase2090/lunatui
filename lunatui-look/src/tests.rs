@@ -191,6 +191,40 @@ fn startup_probe_is_terminated_and_finds_only_the_supported_capability_reply()
     Ok(())
 }
 
+fn assert_gradient_bar(bar: &VectorPackets) -> Result<(), Box<dyn std::error::Error>> {
+    let Action::Put(bar_frame) = decoded(&bar.put)?.action else {
+        return Err("bar is not a put".into());
+    };
+    assert_eq!(bar_frame.place, Place::Grid);
+    assert_eq!(bar_frame.size_px, (64, 16));
+    let [
+        Draw::Fill {
+            paint: Paint::Solid(ground),
+            ..
+        },
+        Draw::Fill {
+            path,
+            paint: Paint::Linear { stops, .. },
+            ..
+        },
+    ] = bar_frame.ops.as_slice()
+    else {
+        return Err("bar needs its ground and gradient fills".into());
+    };
+    assert_eq!(*ground, [5, 15, 14, 255]);
+    assert_eq!(path.get(1), Some(&El::Line(Pt { x: 32 * 256, y: 0 })));
+    assert_eq!(
+        stops.iter().map(|stop| stop.offset).collect::<Vec<_>>(),
+        [0, 21_845, 43_690, 65_535]
+    );
+    assert_eq!(
+        stops.first().map(|stop| stop.rgba),
+        Some([0, 200, 100, 255])
+    );
+    assert_eq!(stops.last().map(|stop| stop.rgba), Some([60, 60, 60, 255]));
+    Ok(())
+}
+
 #[test]
 fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fallback()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -225,36 +259,7 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
     let [bar, spark, area] = sink.0.as_slice() else {
         return Err("expected one drawing for each painter".into());
     };
-    let Action::Put(bar_frame) = decoded(&bar.put)?.action else {
-        return Err("bar is not a put".into());
-    };
-    assert_eq!(bar_frame.place, Place::Grid);
-    assert_eq!(bar_frame.size_px, (64, 16));
-    let [
-        Draw::Fill {
-            paint: Paint::Solid(ground),
-            ..
-        },
-        Draw::Fill {
-            path,
-            paint: Paint::Linear { stops, .. },
-            ..
-        },
-    ] = bar_frame.ops.as_slice()
-    else {
-        return Err("bar needs its ground and gradient fills".into());
-    };
-    assert_eq!(*ground, [5, 15, 14, 255]);
-    assert_eq!(path.get(1), Some(&El::Line(Pt { x: 32 * 256, y: 0 })));
-    assert_eq!(
-        stops.iter().map(|stop| stop.offset).collect::<Vec<_>>(),
-        [0, 21_845, 43_690, 65_535]
-    );
-    assert_eq!(
-        stops.first().map(|stop| stop.rgba),
-        Some([0, 200, 100, 255])
-    );
-    assert_eq!(stops.last().map(|stop| stop.rgba), Some([60, 60, 60, 255]));
+    assert_gradient_bar(bar)?;
 
     let Action::Put(spark_frame) = decoded(&spark.put)?.action else {
         return Err("spark is not a put".into());
