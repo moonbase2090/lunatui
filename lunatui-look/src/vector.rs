@@ -7,7 +7,7 @@ use lumen_vector_wire::{
     Action, Cap, Capabilities, CellRect, Draw, El, Frame, Join, MAX_SIDE_PX, ONE_PX, Paint, Place,
     Pt, Put, Rule, Scan, Stop, Stroke, decode_capabilities, encode_frame_envelope, scan_envelope,
 };
-use lunatui_core::{Color, Rect};
+use lunatui_core::{Color, Rect, Style};
 use lunatui_image::VectorPackets;
 use lunatui_runtime::VectorProbe;
 use lunatui_widgets::RenderCx;
@@ -49,16 +49,26 @@ pub(crate) fn draw(
     cx: &mut RenderCx<'_>,
     area: Rect,
     alt: &str,
+    ground: Color,
     mut ops: impl FnMut(u16, u16) -> Option<Vec<Draw>>,
 ) -> bool {
-    cx.draw_vector(area, None, |size, id| {
+    let drawn = cx.draw_vector(area, None, |size, id| {
         let width = u16::try_from(size.width()).ok()?;
         let height = u16::try_from(size.height()).ok()?;
         if width > MAX_SIDE_PX || height > MAX_SIDE_PX {
             return None;
         }
-        packets(id, area, (width, height), alt, ops(width, height)?)
-    })
+        let mut ops = ops(width, height)?;
+        if ground != Color::Default {
+            let background = rect(0.0, f64::from(width), f64::from(height), solid(ground)?);
+            ops.insert(0, background);
+        }
+        packets(id, area, (width, height), alt, ops)
+    });
+    if drawn {
+        cx.fill(area, Style::new(), ' ');
+    }
+    drawn
 }
 
 fn packets(

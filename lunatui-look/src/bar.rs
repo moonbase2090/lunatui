@@ -130,7 +130,7 @@ impl<'a> GradientBar<'a> {
             begin = edge.0;
         }
         if !edges.is_empty()
-            && vector::draw(cx, area, "Gradient bar", |width, height| {
+            && vector::draw(cx, area, "Gradient bar", self.ground, |width, height| {
                 let scale = f64::from(width) / f64::from(steps);
                 edges
                     .iter()
@@ -151,16 +151,10 @@ impl<'a> GradientBar<'a> {
                     .collect()
             })
         {
-            cx.fill(area, Style::new().bg(self.ground), ' ');
             let tail = u16::try_from(begin.div_ceil(8)).unwrap_or(area.width);
             for x in tail..area.width {
                 for row in 0..area.height {
-                    cx.put_str(
-                        area.x + x,
-                        area.y + row,
-                        "·",
-                        Style::new().fg(self.tail).bg(self.ground),
-                    );
+                    cx.put_str(area.x + x, area.y + row, "·", Style::new().fg(self.tail));
                 }
             }
             return;

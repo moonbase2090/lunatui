@@ -80,7 +80,7 @@ impl<'a> Area<'a> {
             });
             ((interpolate(self.values, at) - bottom) / range).clamp(0.0, 1.0)
         };
-        if vector::draw(cx, area, "Area chart", |width, height| {
+        if vector::draw(cx, area, "Area chart", self.ground, |width, height| {
             let edge = vector::series(width, height, level);
             let mut fill = edge.clone();
             let (right, bottom) = (f64::from(width), f64::from(height));
@@ -100,7 +100,6 @@ impl<'a> Area<'a> {
                 vector::stroke(edge, gradient(0.0)?),
             ])
         }) {
-            cx.fill(area, Style::new().bg(self.ground), ' ');
             return;
         }
         for x in 0..area.width {

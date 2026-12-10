@@ -232,14 +232,19 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
     assert_eq!(bar_frame.size_px, (64, 16));
     let [
         Draw::Fill {
+            paint: Paint::Solid(ground),
+            ..
+        },
+        Draw::Fill {
             path,
             paint: Paint::Linear { stops, .. },
             ..
         },
     ] = bar_frame.ops.as_slice()
     else {
-        return Err("bar needs one gradient fill".into());
+        return Err("bar needs its ground and gradient fills".into());
     };
+    assert_eq!(*ground, [5, 15, 14, 255]);
     assert_eq!(path.get(1), Some(&El::Line(Pt { x: 32 * 256, y: 0 })));
     assert_eq!(
         stops.iter().map(|stop| stop.offset).collect::<Vec<_>>(),
@@ -263,8 +268,8 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
             rows: 1
         }
     );
-    let [Draw::Stroke { path, .. }] = spark_frame.ops.as_slice() else {
-        return Err("spark needs one stroke".into());
+    let [Draw::Fill { .. }, Draw::Stroke { path, .. }] = spark_frame.ops.as_slice() else {
+        return Err("spark needs its ground fill and a stroke".into());
     };
     assert_eq!(path.first(), Some(&El::Move(Pt { x: 128, y: 3_968 })));
     assert_eq!(path.last(), Some(&El::Line(Pt { x: 8_064, y: 128 })));
@@ -275,7 +280,7 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
     assert_eq!(area_frame.size_px, (64, 32));
     assert!(matches!(
         area_frame.ops.as_slice(),
-        [Draw::Fill { .. }, Draw::Stroke { .. }]
+        [Draw::Fill { .. }, Draw::Fill { .. }, Draw::Stroke { .. }]
     ));
     for packet in [bar, spark, area] {
         assert_eq!(
@@ -287,5 +292,19 @@ fn shared_dashboard_painters_encode_their_actual_geometry_and_leave_cells_as_fal
         );
     }
     assert_eq!(grid.row_display(1, &clusters), "        ");
+    for rect in [
+        Rect::new(0, 0, 8, 1),
+        Rect::new(2, 1, 4, 1),
+        Rect::new(0, 2, 8, 2),
+    ] {
+        for y in rect.y..rect.y + rect.height {
+            for x in rect.x..rect.x + rect.width {
+                assert_eq!(
+                    grid.get(x, y).map(|cell| cell.style().bg),
+                    Some(Color::Default)
+                );
+            }
+        }
+    }
     Ok(())
 }

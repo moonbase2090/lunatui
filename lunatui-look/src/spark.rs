@@ -79,7 +79,7 @@ impl<'a> Spark<'a> {
             (interpolate(self.values, at) - low) / span
         };
         let row = Rect::new(area.x, area.y, area.width, 1);
-        if vector::draw(cx, row, "Sparkline", |width, height| {
+        if vector::draw(cx, row, "Sparkline", self.ground, |width, height| {
             let paint = vector::gradient(
                 vector::point(0.0, 0.0),
                 vector::point(f64::from(width), 0.0),
@@ -90,7 +90,6 @@ impl<'a> Spark<'a> {
                 paint,
             )])
         }) {
-            cx.fill(row, Style::new().bg(self.ground), ' ');
             return;
         }
         for x in 0..area.width {
