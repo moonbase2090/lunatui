@@ -227,8 +227,13 @@ fn rows_reorder_where_their_glides_cross_and_selection_follows_the_screen_order(
     assert_eq!(name(&model, 0), "A", "still ahead until the values cross");
     model.set_time(Duration::from_secs(1) + GLIDE);
     assert_eq!((name(&model, 0), name(&model, 1)), ("B".into(), "A".into()));
-    model.select(1);
-    assert_eq!(model.rows[model.selected].name(), "A");
+    assert_eq!(
+        model.rows[model.selected].name(),
+        "A",
+        "selection stays on A"
+    );
+    model.select(-1);
+    assert_eq!(model.rows[model.selected].name(), "B");
 }
 
 #[test]
@@ -268,4 +273,63 @@ fn shrinking_starting_and_quitting_apps_become_events_once_per_cooldown() {
     model.push(reading(10 * GIB, vec![app("Slack", GIB / 4)]), "10:00:03");
     assert_eq!(model.events[0].kind, EventKind::Quit);
     assert_eq!(model.events[0].text, "Figma quit · freed 0.5 GB");
+}
+
+fn crowded() -> Model {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    let apps = (0..12_u64)
+        .map(|n| app(&format!("app{n:02}"), (13 - n) * GIB / 4))
+        .collect();
+    model.push(reading(12 * GIB, apps), "10:00:00");
+    model
+}
+
+fn selected_cells(model: &Model, width: u16, height: u16) -> usize {
+    let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+    let mut grid = lunatui_core::Grid::new(width, height);
+    let mut clusters = lunatui_core::ClusterTable::new();
+    {
+        let mut cx = lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme);
+        crate::view::draw(
+            &mut cx,
+            lunatui_core::Rect::new(0, 0, width, height),
+            model,
+            "10:00:00",
+        );
+    }
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
+        .filter(|(x, y)| {
+            grid.get(*x, *y)
+                .is_some_and(|cell| cell.style().bg == crate::view::SELECTED)
+        })
+        .count()
+}
+
+#[test]
+fn a_selected_row_below_a_short_table_paints_no_highlight_band() {
+    let mut model = crowded();
+    assert!(
+        selected_cells(&model, 120, 36) > 0,
+        "the top row is shown selected"
+    );
+    model.select(11);
+    assert_eq!(selected_cells(&model, 120, 24), 0);
+    assert!(
+        selected_cells(&model, 120, 36) > 0,
+        "a tall screen shows the last row"
+    );
+}
+
+#[test]
+fn selection_stays_on_the_same_app_when_ranks_change() {
+    let mut model = crowded();
+    model.select(2);
+    let name = model.rows[model.selected].name().to_owned();
+    let apps = (0..12_u64)
+        .map(|n| app(&format!("app{n:02}"), (n + 1) * GIB / 4))
+        .collect();
+    model.push(reading(12 * GIB, apps), "10:00:01");
+    assert_eq!(model.rows[model.selected].name(), name);
 }

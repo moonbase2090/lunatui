@@ -103,6 +103,7 @@ pub(crate) struct Model {
     pub(crate) total: VecDeque<(f64, f64)>,
     pub(crate) events: VecDeque<Event>,
     pub(crate) selected: usize,
+    selected_name: Option<String>,
     pub(crate) load: Option<Load>,
     pub(crate) unavailable: bool,
     pub(crate) ticks: u32,
@@ -171,7 +172,12 @@ impl Model {
         while self.total.len() > TOTAL_WINDOW_SECONDS * SAMPLE_RATE {
             self.total.pop_front();
         }
-        self.selected = self.selected.min(rows.len().saturating_sub(1));
+        self.selected = match self.selected_name.as_deref() {
+            Some(name) => rows.iter().position(|row| row.name() == name),
+            None => None,
+        }
+        .unwrap_or_else(|| self.selected.min(rows.len().saturating_sub(1)));
+        self.selected_name = rows.get(self.selected).map(|row| row.name().to_owned());
         self.retarget(&rows, reading.used);
         let warn = match load {
             Load::Nominal => 0.0,
@@ -350,6 +356,10 @@ impl Model {
             .saturating_add_signed(step)
             .min(order.len().saturating_sub(1));
         self.selected = order.get(next).copied().unwrap_or(0);
+        self.selected_name = self
+            .rows
+            .get(self.selected)
+            .map(|row| row.name().to_owned());
     }
 
     pub(crate) fn seconds_covered(&self, name: &str) -> f64 {

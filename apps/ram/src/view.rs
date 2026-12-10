@@ -21,7 +21,7 @@ const GREEN: Color = Color::Rgb(52, 201, 140);
 const YELLOW: Color = Color::Rgb(214, 204, 100);
 const RED: Color = Color::Rgb(226, 98, 96);
 const COOL: [[u8; 3]; 4] = [[56, 150, 140], [70, 110, 150], [80, 96, 112], [54, 64, 68]];
-const SELECTED: Color = Color::Rgb(14, 32, 30);
+pub(crate) const SELECTED: Color = Color::Rgb(14, 32, 30);
 const TREND_CELLS: u16 = 12;
 
 fn style(fg: Color, bg: Color) -> Style {
@@ -437,7 +437,11 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let name_width = inside.width.saturating_sub(fixed);
     let visible = usize::from(table_area.height.saturating_sub(1));
     let order = model.order();
-    if let Some(place) = order.iter().position(|row| *row == model.selected) {
+    if let Some(place) = order
+        .iter()
+        .take(visible)
+        .position(|row| *row == model.selected)
+    {
         Block::new().style(style(INK, SELECTED)).render(
             Rect::new(
                 inside.x,
