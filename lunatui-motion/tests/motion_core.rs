@@ -388,3 +388,20 @@ fn set_latest_updates_the_newest_point_without_scrolling() {
     empty.set_latest(5.0);
     assert_eq!(empty.latest(), Some(5.0));
 }
+
+#[test]
+fn ramp_exports_stops_for_vector_renderers() {
+    let ramp = Ramp::with_positions(&[(0.0, [255, 0, 0]), (0.25, [0, 255, 0]), (1.0, [0, 0, 255])]);
+    let stops: Vec<_> = ramp.stops().collect();
+    assert_eq!(
+        stops,
+        [(0.0, [255, 0, 0]), (0.25, [0, 255, 0]), (1.0, [0, 0, 255])]
+    );
+    let dense: Vec<_> = ramp.dense_stops(9).collect();
+    assert_eq!(dense.len(), 9);
+    assert_eq!(dense[0], (0.0, [255, 0, 0]));
+    assert_eq!(dense[8], (1.0, [0, 0, 255]));
+    assert_eq!(dense[4].1, ramp.at(0.5));
+    let flowing: Vec<_> = ramp.dense_cycle(3, 1.0).collect();
+    assert_eq!(flowing[0].1, ramp.at(1.0), "phase 1 starts at the far end");
+}

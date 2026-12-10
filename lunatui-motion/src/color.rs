@@ -200,6 +200,40 @@ impl Ramp {
         self.at(folded)
     }
 
+    /// The stops as given: position (0 to 1) and sRGB color, in order.
+    pub fn stops(&self) -> impl Iterator<Item = (f32, [u8; 3])> + '_ {
+        self.stops[..self.len]
+            .iter()
+            .map(|stop| (stop.at, Self::color(stop)))
+    }
+
+    /// `count` evenly spaced (position, color) samples of the ramp, at least two.
+    ///
+    /// A renderer that blends gradient stops in sRGB (most vector rasterisers do) reproduces
+    /// this ramp's perceptual blend closely when given these dense stops instead of
+    /// [`stops`](Self::stops).
+    pub fn dense_stops(&self, count: usize) -> impl Iterator<Item = (f32, [u8; 3])> + '_ {
+        let count = count.max(2);
+        (0..count).map(move |index| {
+            let at = ratio(index, count - 1);
+            (at, self.at(at))
+        })
+    }
+
+    /// Like [`dense_stops`](Self::dense_stops), shifted by `phase` along
+    /// [`cycle`](Self::cycle), for flowing gradients.
+    pub fn dense_cycle(
+        &self,
+        count: usize,
+        phase: f32,
+    ) -> impl Iterator<Item = (f32, [u8; 3])> + '_ {
+        let count = count.max(2);
+        (0..count).map(move |index| {
+            let at = ratio(index, count - 1);
+            (at, self.cycle(at, phase))
+        })
+    }
+
     fn empty() -> Self {
         let black = Stop {
             at: 0.0,
