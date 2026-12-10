@@ -9,8 +9,10 @@ pub(crate) const SAMPLES_PER_SECOND: f64 = 2.0;
 const SAMPLE_RATE: usize = 2;
 pub(crate) const APP_WINDOW_SECONDS: usize = 4;
 pub(crate) const TOTAL_WINDOW_SECONDS: usize = 20;
-const EVENT_LIMIT: usize = 8;
-const GROWTH_EVENT_BYTES: u64 = 256 * 1024 * 1024;
+const EVENT_LIMIT: usize = 14;
+const GROWTH_EVENT_BYTES: u64 = 100 * 1024 * 1024;
+const APPEARS_EVENT_BYTES: u64 = 100 * 1024 * 1024;
+const EVENT_COOLDOWN_TICKS: u32 = 12;
 pub(crate) const HIGH_PERCENT: u32 = 85;
 pub(crate) const CRIT_PERCENT: u32 = 95;
 
@@ -44,6 +46,9 @@ impl Load {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EventKind {
     Growth,
+    Shrink,
+    Start,
+    Quit,
     Level,
 }
 
@@ -97,6 +102,8 @@ pub(crate) struct Model {
     pub(crate) ticks: u32,
     before: HashMap<String, u64>,
     progress: u64,
+    known: HashMap<String, u64>,
+    last_event: HashMap<String, u32>,
 }
 
 impl Model {
@@ -112,7 +119,6 @@ impl Model {
         self.ticks += 1;
         let at = f64::from(self.ticks) / SAMPLES_PER_SECOND;
         let keep = APP_WINDOW_SECONDS * SAMPLE_RATE;
-        let previous = self.history.clone();
         let mut named = reading.apps.clone();
         named.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
         let sum: u64 = named.iter().map(|app| app.bytes).sum();
@@ -142,23 +148,7 @@ impl Model {
         }
         let kept: Vec<String> = rows.iter().map(|row| row.name().to_owned()).collect();
         self.history.retain(|name, _| kept.contains(name));
-        for row in &rows {
-            let Row::App(app) = row else {
-                continue;
-            };
-            let before = previous
-                .get(&app.name)
-                .and_then(|series| series.back().copied());
-            if let Some(before) = before
-                && app.bytes >= before + GROWTH_EVENT_BYTES
-            {
-                self.event(
-                    clock,
-                    EventKind::Growth,
-                    format!("{} +{:.1} GB", app.name, gigabytes(app.bytes - before)),
-                );
-            }
-        }
+        self.app_events(&reading, clock);
         let ratio = mib(reading.used) / mib(reading.total).max(1.0);
         let load = Load::of(ratio);
         if let Some(before) = self.load.filter(|before| *before != load) {
@@ -208,6 +198,65 @@ impl Model {
         u64::try_from(at).unwrap_or(0)
     }
 
+    fn app_events(&mut self, reading: &Reading, clock: &str) {
+        let first = self.known.is_empty();
+        for app in &reading.apps {
+            if !first && !self.known.contains_key(&app.name) && app.bytes >= APPEARS_EVENT_BYTES {
+                self.event(
+                    clock,
+                    EventKind::Start,
+                    format!("{} started · {}", app.name, gb_text(app.bytes)),
+                );
+                self.last_event.insert(app.name.clone(), self.ticks);
+                continue;
+            }
+            let Some(change) = self.delta(&app.name) else {
+                continue;
+            };
+            let quiet = self
+                .last_event
+                .get(&app.name)
+                .is_none_or(|at| self.ticks.saturating_sub(*at) >= EVENT_COOLDOWN_TICKS);
+            let limit = i128::from(GROWTH_EVENT_BYTES);
+            if !quiet || (change < limit && -change < limit) {
+                continue;
+            }
+            let (kind, sign, amount) = if change > 0 {
+                (EventKind::Growth, '+', change)
+            } else {
+                (EventKind::Shrink, '-', -change)
+            };
+            let amount = u64::try_from(amount).unwrap_or(0);
+            self.event(
+                clock,
+                kind,
+                format!("{} {sign}{}", app.name, gb_text(amount)),
+            );
+            self.last_event.insert(app.name.clone(), self.ticks);
+        }
+        let now: HashMap<String, u64> = reading
+            .apps
+            .iter()
+            .map(|app| (app.name.clone(), app.bytes))
+            .collect();
+        let gone: Vec<(String, u64)> = self
+            .known
+            .iter()
+            .filter(|(name, bytes)| !now.contains_key(*name) && **bytes >= APPEARS_EVENT_BYTES)
+            .map(|(name, bytes)| (name.clone(), *bytes))
+            .collect();
+        for (name, bytes) in gone {
+            self.event(
+                clock,
+                EventKind::Quit,
+                format!("{name} quit · freed {}", gb_text(bytes)),
+            );
+        }
+        self.known = now;
+        self.last_event
+            .retain(|name, _| self.known.contains_key(name));
+    }
+
     fn event(&mut self, clock: &str, kind: EventKind, text: String) {
         self.events.push_front(Event {
             at: clock.to_owned(),
@@ -249,4 +298,8 @@ pub(crate) fn mib(bytes: u64) -> f64 {
 
 pub(crate) fn gigabytes(bytes: u64) -> f64 {
     mib(bytes) / 1024.0
+}
+
+fn gb_text(bytes: u64) -> String {
+    format!("{:.1} GB", gigabytes(bytes))
 }

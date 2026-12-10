@@ -207,3 +207,42 @@ fn a_new_sample_moves_the_bars_from_the_old_value_to_the_new_one() {
     assert_eq!(model.shown(&model.rows[0]), 2000 * MIB);
     assert!(!model.moving());
 }
+
+#[test]
+fn reverse_dns_helpers_use_their_product_name() {
+    assert_eq!(
+        app_name("/usr/libexec/com.apple.Virtualization.VirtualMachine"),
+        "Virtualization"
+    );
+    assert_eq!(app_name("/usr/local/bin/node"), "node");
+}
+
+#[test]
+fn shrinking_starting_and_quitting_apps_become_events_once_per_cooldown() {
+    let mut model = Model::new("mac".to_owned());
+    model.push(reading(10 * GIB, vec![app("Slack", GIB)]), "10:00:00");
+    model.push(
+        reading(10 * GIB, vec![app("Slack", GIB / 2), app("Figma", GIB / 2)]),
+        "10:00:01",
+    );
+    let seen: Vec<_> = model
+        .events
+        .iter()
+        .map(|e| (e.kind, e.text.as_str()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (EventKind::Start, "Figma started · 0.5 GB"),
+            (EventKind::Shrink, "Slack -0.5 GB"),
+        ]
+    );
+    model.push(
+        reading(10 * GIB, vec![app("Slack", GIB / 4), app("Figma", GIB / 2)]),
+        "10:00:02",
+    );
+    assert_eq!(model.events.len(), 2);
+    model.push(reading(10 * GIB, vec![app("Slack", GIB / 4)]), "10:00:03");
+    assert_eq!(model.events[0].kind, EventKind::Quit);
+    assert_eq!(model.events[0].text, "Figma quit · freed 0.5 GB");
+}
