@@ -4,9 +4,42 @@
 use std::io::Cursor;
 
 use lunatui_core::Rect;
-use lunatui_image::{ImageSink, ImageSource};
+use lunatui_image::{ImageSink, ImageSource, PixelSize, VectorPackets};
 
 use super::{CellPixels, ImageKey, PixelLayer, PixelMode};
+use crate::caps::{Caps, GraphicsProtocol, Multiplexer};
+
+#[test]
+fn vector_packets_join_cell_updates_only_with_a_direct_capability() {
+    let mut caps = Caps::default();
+    caps.cell_pixels = CellPixels::new(8, 16);
+    caps.protocols.graphics = GraphicsProtocol::Kitty;
+    let area = Rect::new(3, 4, 8, 2);
+    let mut encode = |id: std::num::NonZeroU32| {
+        let id = id.get().to_be_bytes();
+        Some(VectorPackets {
+            put: [b"+", id.as_slice()].concat(),
+            delete: [b"-", id.as_slice()].concat(),
+        })
+    };
+    let mut unsupported = PixelLayer::from_caps(&caps);
+    unsupported.begin_frame();
+    assert_eq!(unsupported.vector_target(area), None);
+    assert!(!unsupported.submit_vector(area, &mut encode));
+    assert_eq!(unsupported.finish_frame_parts(), (&[][..], &[][..]));
+
+    caps.protocols.lumen_vector = true;
+    let mut direct = PixelLayer::from_caps(&caps);
+    direct.begin_frame();
+    assert_eq!(direct.vector_target(area), PixelSize::new(64, 32));
+    assert!(direct.submit_vector(area, &mut encode));
+    assert_eq!(direct.finish_frame_parts(), (&[][..], &b"+\0\0\0\x01"[..]));
+    direct.begin_frame();
+    assert_eq!(direct.finish_frame_parts(), (&[][..], &b"-\0\0\0\x01"[..]));
+
+    caps.identity.multiplexer = Multiplexer::Tmux;
+    assert_eq!(PixelLayer::from_caps(&caps).vector_target(area), None);
+}
 
 fn decoded_inline_images(output: &[u8]) -> Result<Vec<Vec<u8>>, Box<dyn std::error::Error>> {
     let mut images = Vec::new();
