@@ -17,6 +17,7 @@ use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
 use crate::{DiskApp, State};
 
 const COLOR_STEPS: u16 = 8;
+const METER_COLUMN: usize = 3;
 const RAMP: [[u8; 3]; 5] = [
     [52, 201, 140],
     [56, 150, 140],
@@ -288,13 +289,13 @@ impl DiskApp {
                     .iter()
                     .skip(start)
                     .take(rows)
-                    .map(|&id| FolderRow::from(&browser.inventory.folders[id]))
+                    .map(|&id| FolderRow::new(id, &browser.inventory.folders[id]))
                     .collect();
                 folder_table(
                     &shown,
                     counts,
                     FolderWindow {
-                        selected: (!shown.is_empty()).then(|| browser.selection - start),
+                        selected: folder.children.get(browser.selection).copied(),
                         offset: start,
                         total: folder.children.len(),
                     },
@@ -487,32 +488,28 @@ fn folder_table(
     let muted = look(cx, Token::TextMuted);
     let trend_style = Style::new().fg(cx.token(Token::Accent));
     let trends = area.width >= 43;
-    let mut widths = vec![
-        Constraint::Length(2),
-        Constraint::Fill(1),
-        Constraint::Length(12),
-        Constraint::Length(6),
-        Constraint::Length(8),
-    ];
-    let mut headers = vec![
-        ("", muted),
-        ("Folder", muted),
-        ("Allocated", muted),
-        ("Share", muted),
-        ("Files", muted),
-    ];
-    let mut alignments = vec![
-        Alignment::Left,
-        Alignment::Left,
-        Alignment::Right,
-        Alignment::Right,
-        Alignment::Right,
+    let meters = area.width >= 62;
+    let mut columns = vec![
+        (Constraint::Length(2), "", Alignment::Left),
+        (Constraint::Fill(1), "Folder", Alignment::Left),
+        (Constraint::Length(10), "Allocated", Alignment::Right),
+        (Constraint::Length(6), "Share", Alignment::Right),
+        (Constraint::Length(8), "Files", Alignment::Right),
     ];
     if trends {
-        widths.push(Constraint::Length(TREND_CELLS + 2));
-        headers.push((" Scan I/O", muted));
-        alignments.push(Alignment::Right);
+        columns.push((
+            Constraint::Length(TREND_CELLS + 2),
+            " Scan I/O",
+            Alignment::Right,
+        ));
     }
+    if meters {
+        columns.insert(METER_COLUMN, (Constraint::Length(10), "", Alignment::Left));
+    }
+    let selected = folders
+        .iter()
+        .position(|folder| Some(folder.id) == window.selected);
+    let mut swatches = Vec::with_capacity(folders.len());
     let mut styles = Vec::with_capacity(folders.len());
     let source = VecSource::from_rows(
         folders
@@ -522,7 +519,7 @@ fn folder_table(
                 let share = u128::from(folder.counts.bytes) * 100 / u128::from(counts.bytes.max(1));
                 let name = safe_label(&folder.name.to_string_lossy());
                 let mut row = vec![
-                    if window.selected == Some(index) {
+                    if selected == Some(index) {
                         "▎"
                     } else {
                         "▪"
@@ -540,7 +537,8 @@ fn folder_table(
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
                 let color = ramp(rank.saturating_mul(COLOR_STEPS), window.total);
-                let selected = window.selected == Some(index);
+                swatches.push(color);
+                let selected = selected == Some(index);
                 let swatch = if selected {
                     cx.token(Token::Accent)
                 } else {
@@ -550,26 +548,56 @@ fn folder_table(
                     .fg(cx.token(Token::TextPrimary))
                     .with_attrs(Attrs::new().set_bold(selected));
                 let secondary = Style::new().fg(cx.token(Token::TextMuted));
-                styles.push(vec![
+                let mut row_styles = vec![
                     Style::new().fg(swatch),
                     name,
                     name,
                     secondary,
                     secondary,
                     trend_style,
-                ]);
+                ];
+                if meters {
+                    row.insert(METER_COLUMN, String::new());
+                    row_styles.insert(METER_COLUMN, Style::new());
+                }
+                styles.push(row_styles);
                 row
             })
             .collect(),
     );
-    Table::new(&source, widths)
-        .style(ink)
-        .header(headers)
-        .alignments(alignments)
-        .cell_styles(styles)
-        .highlight_style(Style::new().bg(cx.token(Token::Surface1)))
-        .selected(window.selected)
-        .render(area, cx);
+    let table = Table::new(
+        &source,
+        columns.iter().map(|&(width, _, _)| width).collect(),
+    )
+    .style(ink)
+    .header(columns.iter().map(|&(_, title, _)| (title, muted)))
+    .alignments(columns.iter().map(|&(_, _, alignment)| alignment).collect())
+    .cell_styles(styles)
+    .highlight_style(Style::new().bg(cx.token(Token::Surface1)))
+    .selected(selected);
+    table.render(area, cx);
+    if meters {
+        let areas = table.column_areas(area);
+        folder_meters(folders, swatches, counts.bytes, areas[METER_COLUMN], cx);
+    }
+}
+
+fn folder_meters(
+    folders: &[FolderRow],
+    swatches: Vec<Color>,
+    bytes: u64,
+    area: Rect,
+    cx: &mut RenderCx<'_>,
+) {
+    let track = cx.token(Token::Border);
+    for (line, (folder, color)) in (1_u16..).zip(folders.iter().zip(swatches)) {
+        let rect = column(row(area, line), 2, area.width.saturating_sub(3));
+        StackedBar::new(mib(bytes))
+            .part(mib(folder.counts.bytes), color)
+            .empty_style(Style::new().bg(track))
+            .dotted(false)
+            .render(rect, cx);
+    }
 }
 
 fn file_table(files: &[RankedFile], folder: &Path, area: Rect, cx: &mut RenderCx<'_>) {
@@ -638,7 +666,8 @@ fn panel(title: &str, area: Rect, cx: &mut RenderCx<'_>) -> Rect {
 
 fn split(area: Rect) -> (Rect, Rect) {
     if area.width >= 94 || (area.height < 8 && area.width >= 54) {
-        let left = area.width * 53 / 100;
+        let share = if area.width >= 116 { 57 } else { 53 };
+        let left = area.width * share / 100;
         return (
             Rect::new(area.x, area.y, left, area.height),
             Rect::new(

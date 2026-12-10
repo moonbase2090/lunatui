@@ -101,14 +101,16 @@ impl Folder {
 }
 
 pub(super) struct FolderRow {
+    pub(super) id: usize,
     pub(super) name: PathBuf,
     pub(super) counts: Counts,
     pub(super) activity: Activity,
 }
 
-impl From<&Folder> for FolderRow {
-    fn from(folder: &Folder) -> Self {
+impl FolderRow {
+    pub(super) fn new(id: usize, folder: &Folder) -> Self {
         Self {
+            id,
             name: folder
                 .path
                 .file_name()
@@ -236,8 +238,10 @@ impl Scanner {
 
     fn snapshot(&self, current: &Path) -> Progress {
         let root = &self.folders[0];
-        let mut children: Vec<_> = root.children.iter().map(|&id| &self.folders[id]).collect();
-        children.sort_unstable_by(|left, right| folder_rank(left, right));
+        let mut children = root.children.clone();
+        children.sort_unstable_by(|&left, &right| {
+            folder_rank(&self.folders[left], &self.folders[right])
+        });
         Progress {
             counts: root.counts,
             current: current.to_owned(),
@@ -245,7 +249,7 @@ impl Scanner {
             folders: children
                 .into_iter()
                 .take(FILE_LIMIT)
-                .map(FolderRow::from)
+                .map(|id| FolderRow::new(id, &self.folders[id]))
                 .collect(),
             files: root.files.clone(),
             events: self.events.clone(),
