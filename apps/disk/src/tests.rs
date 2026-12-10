@@ -63,15 +63,20 @@ fn enter_opens_the_selected_folder_and_backspace_returns_to_the_cached_parent() 
     fs::remove_dir_all(fixture.path().join("archive"))?;
     app.update(&Event::Key(KeyEvent::press(KeyCode::Enter)));
     let (grid, clusters) = render_once(&mut app, 110, 28);
-    assert!(grid.row_display(1, &clusters).contains("~/archive"));
-    let top_file = grid.row_display(6, &clusters);
+    assert!(grid.row_display(0, &clusters).contains("~/archive"));
+    let top_file = grid.row_display(11, &clusters);
     assert!(top_file.contains("large.bin"));
     assert!(top_file.contains("old"));
 
     app.update(&Event::Key(KeyEvent::press(KeyCode::Backspace)));
     let (grid, clusters) = render_once(&mut app, 110, 28);
-    assert_eq!(grid.row_display(1, &clusters).trim(), "~");
-    let top_file = grid.row_display(6, &clusters);
+    assert_eq!(
+        grid.row_display(0, &clusters)
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["DISK", "~"]
+    );
+    let top_file = grid.row_display(11, &clusters);
     assert!(top_file.contains("large.bin"));
     assert!(top_file.contains(Path::new("archive").join("old").to_string_lossy().as_ref()));
     assert_eq!(view::safe_label("this\nfile"), "this�file");
@@ -101,7 +106,41 @@ fn the_first_frame_shows_the_scan_even_for_an_empty_folder() -> io::Result<()> {
         measurements: None,
     };
     let (grid, clusters) = render_once(&mut app, 110, 28);
-    assert!(grid.row_display(24, &clusters).contains("Scanning ~"));
+    assert!(grid.row_display(5, &clusters).contains("Scanning ~"));
     assert!(app.needs_animation_frames());
+    Ok(())
+}
+
+#[test]
+fn rank_previews_include_real_entries_and_activity_before_the_scan_finishes() -> io::Result<()> {
+    let fixture = tempfile::tempdir()?;
+    write_fixture(fixture.path())?;
+    let mut previews = Vec::new();
+    let inventory = scan::scan(fixture.path(), |preview| {
+        previews.push(preview);
+        true
+    })?;
+    assert!(previews.iter().any(|preview| {
+        preview.current.as_os_str().is_empty()
+            && preview.folders.len() == 2
+            && preview.counts.files == 1
+            && preview
+                .files
+                .first()
+                .is_some_and(|file| file.path.as_ref() == Path::new("top.txt"))
+    }));
+    let root = &inventory.folders[0];
+    assert_eq!(
+        root.files[0].bytes,
+        inventory.folders[root.children[0]].counts.bytes
+    );
+    let samples = inventory.folders[root.children[0]].activity.samples();
+    assert!(samples.iter().any(|&value| value > 0.0));
+    assert!(
+        inventory
+            .events
+            .iter()
+            .any(|event| event.folder == Path::new("archive") && event.counts.files == 1)
+    );
     Ok(())
 }

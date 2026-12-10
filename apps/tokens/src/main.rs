@@ -145,8 +145,12 @@ fn main() -> io::Result<()> {
         theme: Theme::with_overrides(
             Variant::Dark,
             &[
-                (Token::Surface0, screen::PANEL),
+                (Token::Surface0, screen::BACKGROUND),
                 (Token::TextPrimary, screen::INK),
+                (Token::Accent, screen::GREEN),
+                (Token::Ok, screen::GREEN),
+                (Token::Warn, screen::YELLOW),
+                (Token::Fail, screen::RED),
             ],
         ),
         unavailable: false,
