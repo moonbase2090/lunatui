@@ -12,6 +12,7 @@ members = [
     "lunatui-image",
     "lunatui-fonts",
     "lunatui-widgets",
+    "lunatui-look",
     "lunatui-ui-tokens",
     "lunatui-card",
     "lunatui-badge",
