@@ -1,7 +1,9 @@
 # Disk inventory
 
 `disk` is an interactive inventory of allocated file space. It scans your home directory in the
-background and ranks its immediate folders and the largest files anywhere below it.
+background and updates both rankings as it finds files. The bar shows how the space found so far
+is distributed among folders. Each folder's sparkline shows allocated bytes found in 200 ms
+intervals. The file table shows the time each file was found, measured from the start of the scan.
 
 ```sh
 cargo install --path apps/disk --locked
