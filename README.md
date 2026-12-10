@@ -33,10 +33,11 @@ Migration guide: [docs/porting-from-ratatui.md](docs/porting-from-ratatui.md). C
 
 ## Disk inventory
 
-`disk` scans your home directory and ranks folders and files by allocated space.
-Press Enter to open a folder from the completed scan. [Install and controls](apps/disk/README.md)
+`disk` ranks folders and files by allocated space as it scans your home directory.
+The activity column and scan log update as it finds files. Press Enter to open a folder
+after the scan. [Install and controls](apps/disk/README.md)
 
-![Terminal recording of a disk scan and folder navigation](docs/media/disk-dashboard.webp)
+![A live disk scan followed by opening the Developer folder](docs/media/disk-dashboard.gif)
 
 ## Tokens dashboard
 
