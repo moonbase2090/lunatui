@@ -18,7 +18,7 @@ pub struct Spark<'a> {
     values: &'a [f64],
     ground: Color,
     least_span: f64,
-    scroll: f64,
+    scroll: Option<f64>,
     phase: f32,
 }
 
@@ -31,7 +31,7 @@ impl<'a> Spark<'a> {
             values,
             ground,
             least_span: 1.0,
-            scroll: 0.0,
+            scroll: None,
             phase: 0.0,
         }
     }
@@ -43,10 +43,11 @@ impl<'a> Spark<'a> {
         self
     }
 
-    /// Slides the line left by `samples` (0 to 1 is one sample) between two sample times.
+    /// Slides the window of samples left by `samples` (0 to 1 is one sample): at 0 the newest sample
+    /// is just off the right edge, at 1 it sits on it. Without it the whole series is fitted.
     #[must_use]
     pub const fn scroll(mut self, samples: f64) -> Self {
-        self.scroll = samples;
+        self.scroll = Some(samples);
         self
     }
 
@@ -73,8 +74,9 @@ impl<'a> Spark<'a> {
         let cells = f64::from(area.width.saturating_sub(1).max(1));
         for x in 0..area.width {
             let across = f64::from(x) / cells;
-            let scroll = self.scroll.clamp(0.0, last);
-            let at = scroll + across * (last - scroll);
+            let at = self.scroll.map_or(across * last, |slide| {
+                (slide.clamp(0.0, 1.0) + across * (last - 1.0).max(0.0)).min(last)
+            });
             let level = (interpolate(self.values, at) - low) / span;
             let glyph = LEVELS[level_index(level)];
             let color = self.ramp.cycle(crate::unit(across), self.phase);

@@ -21,7 +21,7 @@ pub struct Area<'a> {
     values: &'a [f64],
     bounds: (f64, f64),
     ground: Color,
-    scroll: f64,
+    scroll: Option<f64>,
     phase: f32,
     fill: f32,
 }
@@ -35,16 +35,17 @@ impl<'a> Area<'a> {
             values,
             bounds,
             ground,
-            scroll: 0.0,
+            scroll: None,
             phase: 0.0,
             fill: 0.55,
         }
     }
 
-    /// Slides the series left by `samples` between two sample times.
+    /// Slides the window of samples left by `samples` (0 to 1 is one sample): at 0 the newest sample
+    /// is just off the right edge, at 1 it sits on it. Without it the whole series is fitted.
     #[must_use]
     pub const fn scroll(mut self, samples: f64) -> Self {
-        self.scroll = samples;
+        self.scroll = Some(samples);
         self
     }
 
@@ -74,8 +75,9 @@ impl<'a> Area<'a> {
         let rows = f64::from(area.height);
         for x in 0..area.width {
             let across = f64::from(x) / cells;
-            let scroll = self.scroll.clamp(0.0, last);
-            let at = scroll + across * (last - scroll);
+            let at = self.scroll.map_or(across * last, |slide| {
+                (slide.clamp(0.0, 1.0) + across * (last - 1.0).max(0.0)).min(last)
+            });
             let level = ((interpolate(self.values, at) - bottom) / range).clamp(0.0, 1.0);
             let height = level * rows;
             let edge = whole_rows(height);
