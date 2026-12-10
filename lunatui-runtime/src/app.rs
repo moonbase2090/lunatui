@@ -21,6 +21,13 @@ pub trait App {
     /// Handle one input event. Return [`ControlFlow::Break`] to quit (for example on `q`).
     fn update(&mut self, event: &Event) -> ControlFlow;
 
+    /// Polls external data at the cadence set by
+    /// [`RunOptions::poll_interval`](crate::RunOptions::poll_interval).
+    /// Return true when the data change needs a new frame.
+    fn poll(&mut self) -> bool {
+        false
+    }
+
     /// Draw the current UI into `grid` for `area`.
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable);
 

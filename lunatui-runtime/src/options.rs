@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
+use std::time::Duration;
+
 use crate::{ChartRenderMode, ModePolicy};
 
 /// Options for an interactive [`run`](crate::run::run) session (PRD §3.2, roadmap PR 23).
@@ -29,6 +31,8 @@ pub struct RunOptions {
     pub mode: ModePolicy,
     /// Default chart renderer requested by the application. Widgets may override it.
     pub chart_render_mode: ChartRenderMode,
+    /// Interval for polling external data. By default the runtime waits for input.
+    pub poll_interval: Option<Duration>,
 }
 
 impl RunOptions {
@@ -41,6 +45,7 @@ impl RunOptions {
             pixel_images: true,
             mode: ModePolicy::Auto,
             chart_render_mode: ChartRenderMode::Auto,
+            poll_interval: None,
         }
     }
 
@@ -62,6 +67,14 @@ impl RunOptions {
     #[must_use]
     pub const fn chart_render_mode(mut self, mode: ChartRenderMode) -> Self {
         self.chart_render_mode = mode;
+        self
+    }
+
+    /// Calls [`App::poll`](crate::App::poll) at this interval without drawing idle frames.
+    /// A zero interval disables polling.
+    #[must_use]
+    pub const fn poll_interval(mut self, interval: Duration) -> Self {
+        self.poll_interval = Some(interval);
         self
     }
 }
