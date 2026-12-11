@@ -8,6 +8,8 @@ use lunatui_ui_tokens::Role;
 use lunatui_widgets::{RenderCx, Widget};
 use std::borrow::Cow;
 
+const DEFAULT_GAP: u16 = 1;
+
 const MARKER: &str = " *";
 const COLUMN_GAP: u16 = 2;
 
@@ -57,7 +59,7 @@ pub struct Form<'a> {
     fields: Vec<Field<'a>>,
     first_id: Option<HitId>,
     focus: Option<usize>,
-    gap: u16,
+    gap: Option<u16>,
     label_width: Option<u16>,
 }
 
@@ -80,7 +82,7 @@ impl<'a> Form<'a> {
             fields,
             first_id: None,
             focus: None,
-            gap: 1,
+            gap: None,
             label_width: None,
         }
     }
@@ -103,7 +105,7 @@ impl<'a> Form<'a> {
     /// Blank rows between fields. The default is one.
     #[must_use]
     pub const fn gap(mut self, rows: u16) -> Self {
-        self.gap = rows;
+        self.gap = Some(rows);
         self
     }
 
@@ -187,6 +189,21 @@ impl<'a> Form<'a> {
     /// in the height are left out, and the input column keeps at least one cell.
     #[must_use]
     pub fn layout(&self, area: Rect) -> Vec<FieldArea> {
+        self.layout_with_gap(area, self.gap.unwrap_or(DEFAULT_GAP))
+    }
+
+    /// Like [`Form::layout`], with the theme's `[density]` gap between fields when
+    /// the form has no [`Form::gap`] of its own. Matches what [`Widget::render`] draws.
+    #[must_use]
+    pub fn layout_for(&self, area: Rect, theme: &lunatui_theme::Theme) -> Vec<FieldArea> {
+        let gap = self
+            .gap
+            .or_else(|| theme.look().density().gap())
+            .unwrap_or(DEFAULT_GAP);
+        self.layout_with_gap(area, gap)
+    }
+
+    fn layout_with_gap(&self, area: Rect, gap: u16) -> Vec<FieldArea> {
         let mut areas = Vec::new();
         let end_y = area.y.saturating_add(area.height);
         let label_w = self.label_column().min(area.width.saturating_sub(1));
@@ -214,7 +231,7 @@ impl<'a> Form<'a> {
                 input: Rect::new(input_x, y, input_w, input_rows),
                 message: Rect::new(input_x, y + input_rows, input_w, 1),
             });
-            y = y.saturating_add(rows).saturating_add(self.gap);
+            y = y.saturating_add(rows).saturating_add(gap);
         }
         areas
     }
@@ -267,7 +284,8 @@ fn render_label(
 
 impl Widget for Form<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        for field_area in self.layout(area) {
+        let look = *cx.theme().look();
+        for field_area in self.layout_for(area, cx.theme()) {
             let field = &self.fields[field_area.index];
             let (label_style, error_style) = self.field_styles(cx, field_area.index);
             render_label(field, field_area.label, cx, label_style, error_style);
@@ -282,7 +300,11 @@ impl Widget for Form<'_> {
                 "form control IDs overflow"
             );
             field.register(field_area.input, cx, fallback);
-            field.render_body(field_area.input, cx, self.focus == Some(field_area.index));
+            let focused = self.focus == Some(field_area.index);
+            field.render_body(field_area.input, cx, focused);
+            if field_area.input.width > 0 && field_area.input.height > 0 {
+                field.render_look(field_area.input, focused, &look, cx);
+            }
             let message = field_area.message;
             let (text, style) = match (&field.error, field.help.as_ref()) {
                 (Some(error), _) => (format!("✖ {error}"), error_style),

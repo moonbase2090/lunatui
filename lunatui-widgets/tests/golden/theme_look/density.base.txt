@@ -1,0 +1,315 @@
+## block+list density=compact truecolor
+┌Panel─────┐
+│body      │
+│          │
+│          │
+└──────────┘
+Inbox       
+Drafts      
+Sent        
+Archive     
+            
+            
+            
+            
+0:0-0 Rgb(205, 214, 244) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(205, 214, 244) Default Attrs(0)
+1:0-0 Rgb(205, 214, 244) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(205, 214, 244) Default Attrs(0)
+2:0-0 Rgb(205, 214, 244) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(205, 214, 244) Default Attrs(0)
+3:0-0 Rgb(205, 214, 244) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Rgb(205, 214, 244) Default Attrs(0)
+4:0-11 Rgb(205, 214, 244) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=compact 256
+┌Panel─────┐
+│body      │
+│          │
+│          │
+└──────────┘
+Inbox       
+Drafts      
+Sent        
+Archive     
+            
+            
+            
+            
+0:0-0 Indexed(189) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(189) Default Attrs(0)
+1:0-0 Indexed(189) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(189) Default Attrs(0)
+2:0-0 Indexed(189) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(189) Default Attrs(0)
+3:0-0 Indexed(189) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(189) Default Attrs(0)
+4:0-11 Indexed(189) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Indexed(234) Indexed(114) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=compact 16
+┌Panel─────┐
+│body      │
+│          │
+│          │
+└──────────┘
+Inbox       
+Drafts      
+Sent        
+Archive     
+            
+            
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(7) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(7) Default Attrs(0)
+4:0-11 Indexed(7) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Indexed(0) Indexed(3) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=comfortable truecolor
+┌Panel─────┐
+│ body     │
+│          │
+│          │
+└──────────┘
+ Inbox      
+ Drafts     
+ Sent       
+ Archive    
+            
+            
+            
+            
+0:0-0 Rgb(205, 214, 244) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(205, 214, 244) Default Attrs(0)
+1:0-0 Rgb(205, 214, 244) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(205, 214, 244) Default Attrs(0)
+2:0-0 Rgb(205, 214, 244) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(205, 214, 244) Default Attrs(0)
+3:0-0 Rgb(205, 214, 244) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Rgb(205, 214, 244) Default Attrs(0)
+4:0-11 Rgb(205, 214, 244) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=comfortable 256
+┌Panel─────┐
+│ body     │
+│          │
+│          │
+└──────────┘
+ Inbox      
+ Drafts     
+ Sent       
+ Archive    
+            
+            
+            
+            
+0:0-0 Indexed(189) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(189) Default Attrs(0)
+1:0-0 Indexed(189) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(189) Default Attrs(0)
+2:0-0 Indexed(189) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(189) Default Attrs(0)
+3:0-0 Indexed(189) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(189) Default Attrs(0)
+4:0-11 Indexed(189) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Indexed(234) Indexed(114) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=comfortable 16
+┌Panel─────┐
+│ body     │
+│          │
+│          │
+└──────────┘
+ Inbox      
+ Drafts     
+ Sent       
+ Archive    
+            
+            
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(7) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(7) Default Attrs(0)
+4:0-11 Indexed(7) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Indexed(0) Indexed(3) Attrs(0)
+7:0-11 Default Default Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=spacious truecolor
+┌Panel─────┐
+│          │
+│  body    │
+│          │
+└──────────┘
+  Inbox     
+            
+  Drafts    
+            
+  Sent      
+            
+  Archive   
+            
+0:0-0 Rgb(205, 214, 244) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(205, 214, 244) Default Attrs(0)
+1:0-0 Rgb(205, 214, 244) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(205, 214, 244) Default Attrs(0)
+2:0-0 Rgb(205, 214, 244) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(205, 214, 244) Default Attrs(0)
+3:0-0 Rgb(205, 214, 244) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Rgb(205, 214, 244) Default Attrs(0)
+4:0-11 Rgb(205, 214, 244) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Default Default Attrs(0)
+7:0-11 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=spacious 256
+┌Panel─────┐
+│          │
+│  body    │
+│          │
+└──────────┘
+  Inbox     
+            
+  Drafts    
+            
+  Sent      
+            
+  Archive   
+            
+0:0-0 Indexed(189) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(189) Default Attrs(0)
+1:0-0 Indexed(189) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(189) Default Attrs(0)
+2:0-0 Indexed(189) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(189) Default Attrs(0)
+3:0-0 Indexed(189) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(189) Default Attrs(0)
+4:0-11 Indexed(189) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Default Default Attrs(0)
+7:0-11 Indexed(234) Indexed(114) Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)
+## block+list density=spacious 16
+┌Panel─────┐
+│          │
+│  body    │
+│          │
+└──────────┘
+  Inbox     
+            
+  Drafts    
+            
+  Sent      
+            
+  Archive   
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(7) Default Attrs(0)
+3:1-10 Default Default Attrs(0)
+3:11-11 Indexed(7) Default Attrs(0)
+4:0-11 Indexed(7) Default Attrs(0)
+5:0-11 Default Default Attrs(0)
+6:0-11 Default Default Attrs(0)
+7:0-11 Indexed(0) Indexed(3) Attrs(0)
+8:0-11 Default Default Attrs(0)
+9:0-11 Default Default Attrs(0)
+10:0-11 Default Default Attrs(0)
+11:0-11 Default Default Attrs(0)
+12:0-11 Default Default Attrs(0)

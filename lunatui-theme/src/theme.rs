@@ -3,6 +3,7 @@
 
 use lunatui_core::Color;
 
+use crate::look::Look;
 #[cfg(feature = "color-profiles")]
 use crate::profile::Profile;
 use crate::token::Token;
@@ -16,11 +17,13 @@ pub enum Variant {
     Dark,
 }
 
-/// Resolved token colors for one variant.
+/// Resolved token colors for one variant, and the theme's [`Look`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Theme {
     variant: Variant,
     colors: [Color; Token::COUNT],
+    look: Look,
+    auto: Option<Box<[(Token, Color)]>>,
 }
 
 /// Token colors resolved once for a terminal color profile.
@@ -65,7 +68,62 @@ impl Theme {
         };
         #[cfg(not(feature = "graphite-extensions"))]
         let colors = classic(variant);
-        Self { variant, colors }
+        Self {
+            variant,
+            colors,
+            look: Look::CLASSIC,
+            auto: None,
+        }
+    }
+
+    /// A theme that follows the terminal background (`variant = "auto"`).
+    ///
+    /// It starts dark. [`Theme::for_background`] rebuilds it for a light or dark
+    /// background, applying `overrides` on top of that variant's built-in palette.
+    #[must_use]
+    pub fn auto(overrides: Vec<(Token, Color)>) -> Self {
+        let mut theme = Self::with_overrides(Variant::Dark, &overrides);
+        theme.auto = Some(overrides.into_boxed_slice());
+        theme
+    }
+
+    /// Whether the theme follows the terminal background.
+    #[must_use]
+    pub const fn is_auto(&self) -> bool {
+        self.auto.is_some()
+    }
+
+    /// This theme for a background reported by the OSC 11 probe.
+    ///
+    /// An `auto` theme is rebuilt for the matching variant; any other theme is returned as is.
+    #[must_use]
+    pub fn for_background(&self, background_dark: Option<bool>) -> Self {
+        let Some(overrides) = &self.auto else {
+            return self.clone();
+        };
+        let variant = Self::variant_from_background_dark(background_dark);
+        let mut theme = Self::with_overrides(variant, overrides);
+        theme.auto = Some(overrides.clone());
+        theme.look = self.look;
+        theme
+    }
+
+    /// Shape, focus, density, elevation, control and motion settings.
+    #[must_use]
+    pub const fn look(&self) -> &Look {
+        &self.look
+    }
+
+    /// Replaces the look.
+    pub fn set_look(&mut self, look: Look) {
+        self.look = look;
+    }
+
+    /// Same theme with `look`.
+    #[must_use]
+    pub fn with_look(mut self, look: Look) -> Self {
+        self.look = look;
+        self
     }
 
     /// Active variant.

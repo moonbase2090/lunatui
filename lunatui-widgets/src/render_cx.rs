@@ -794,6 +794,28 @@ impl<'a> RenderCx<'a> {
         self.grid.set_style(area, style);
     }
 
+    /// Merges `over` into every cell in `area`, keeping glyphs: colors in `over`
+    /// that are not [`Color::Default`] replace the cell's, and attributes set in
+    /// `over` are added. Use it to mark an area a widget has already drawn.
+    pub fn patch_style(&mut self, area: Rect, over: Style) {
+        let end_x = area.x.saturating_add(area.width).min(self.grid.width());
+        let end_y = area.y.saturating_add(area.height).min(self.grid.height());
+        for y in area.y..end_y {
+            for x in area.x..end_x {
+                let Some(cell) = self.grid.get(x, y) else {
+                    continue;
+                };
+                if cell.meta().width == lunatui_core::CellWidth::Continuation {
+                    continue;
+                }
+                let merged = patch_style(cell.style(), over);
+                if merged != cell.style() {
+                    self.grid.set_style(Rect::new(x, y, 1, 1), merged);
+                }
+            }
+        }
+    }
+
     /// Declares whether the host draws native alpha and sub-cell offsets this frame.
     ///
     /// Set it only after the host affirmed the native features. With it off, alpha and offset

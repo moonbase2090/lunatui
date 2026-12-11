@@ -1,0 +1,132 @@
+## field truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+0:5-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+2:0-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(1)
+4:4-5 Rgb(243, 139, 168) Rgb(30, 30, 46) Attrs(0)
+4:6-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+5:0-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+6:0-7 Rgb(243, 139, 168) Rgb(30, 30, 46) Attrs(0)
+6:8-19 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## field 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(147) Indexed(234) Attrs(1)
+0:5-19 Indexed(189) Indexed(234) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(189) Indexed(234) Attrs(0)
+2:0-19 Indexed(189) Indexed(234) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(189) Indexed(234) Attrs(1)
+4:4-5 Indexed(211) Indexed(234) Attrs(0)
+4:6-19 Indexed(189) Indexed(234) Attrs(0)
+5:0-19 Indexed(189) Indexed(234) Attrs(0)
+6:0-7 Indexed(211) Indexed(234) Attrs(0)
+6:8-19 Indexed(189) Indexed(234) Attrs(0)
+## field 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(7) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(9) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(9) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## form truecolor
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Rgb(205, 214, 244) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Rgb(158, 206, 106) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Rgb(205, 214, 244) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form 256
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(189) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(114) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(189) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form 16
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(3) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)

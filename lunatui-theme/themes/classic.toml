@@ -1,0 +1,8 @@
+# id = "classic"
+# name = "Classic"
+# source = Lunatui built-in palette
+# license = MIT
+# The look Lunatui had before theme files could set shape, focus, density,
+# elevation, controls and motion: the built-in palette for the terminal
+# background and no look tables, so every widget draws its own default.
+variant = "auto"
