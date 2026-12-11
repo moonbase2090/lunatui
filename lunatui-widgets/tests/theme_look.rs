@@ -62,3 +62,318 @@ fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::Them
     assert_eq!(classic_scenes(&v1), expected, "v1 file with no tokens");
     Ok(())
 }
+
+fn themed(tables: &str) -> Theme {
+    theme_from_toml(&format!("variant = \"dark\"\n{tables}\n")).expect("test theme parses")
+}
+
+fn styled_block(focused: bool) -> impl Fn(Rect, &mut Grid, &mut ClusterTable, &Theme) {
+    move |area, grid, clusters, theme| {
+        let mut cx = RenderCx::new(grid, clusters, theme);
+        let block = Block::bordered()
+            .title("Panel")
+            .border_style(Style::new().fg(cx.token(Token::TextPrimary)))
+            .focused(focused);
+        block.render(area, &mut cx);
+        let inner = block.inner_for(area, theme);
+        Paragraph::new("body").render(inner, &mut cx);
+    }
+}
+
+fn rows_of(
+    theme: &Theme,
+    width: u16,
+    height: u16,
+    draw: impl Fn(Rect, &mut Grid, &mut ClusterTable, &Theme),
+) -> Vec<String> {
+    let mut grid = Grid::new(width, height);
+    let mut clusters = ClusterTable::new();
+    draw(
+        Rect::new(0, 0, width, height),
+        &mut grid,
+        &mut clusters,
+        theme,
+    );
+    (0..height)
+        .map(|y| grid.row_display(y, &clusters))
+        .collect()
+}
+
+const BORDERS: [&str; 4] = ["none", "thin", "thick", "double"];
+const RADII: [&str; 2] = ["square", "rounded"];
+const FOCUS_STYLES: [&str; 6] = ["outline", "thick", "glow", "underline", "bracket", "bar"];
+
+#[test]
+fn every_border_and_radius_matches_its_golden() {
+    let mut out = String::new();
+    for border in BORDERS {
+        for radius in RADII {
+            let theme = themed(&format!(
+                "[shape]\nborder = \"{border}\"\nradius = \"{radius}\""
+            ));
+            let scene = format!("block border={border} radius={radius}");
+            out.push_str(&look_sections(&scene, &theme, 12, 4, styled_block(false)));
+        }
+    }
+    let ascii = themed("[shape]\nradius = \"rounded\"\nglyphs = \"ascii\"");
+    out.push_str(&look_sections(
+        "block glyphs=ascii",
+        &ascii,
+        12,
+        4,
+        styled_block(false),
+    ));
+    assert_golden(&golden("shape"), &out);
+}
+
+#[test]
+fn border_glyphs_follow_the_shape() {
+    let top = |tables: &str| rows_of(&themed(tables), 8, 3, styled_block(false))[0].clone();
+    assert_eq!(top("[shape]\nradius = \"square\""), "┌Panel─┐");
+    assert_eq!(top("[shape]\nradius = \"rounded\""), "╭Panel─╮");
+    assert_eq!(
+        top("[shape]\nborder = \"thick\"\nradius = \"rounded\""),
+        "┏Panel━┓"
+    );
+    assert_eq!(top("[shape]\nborder = \"double\""), "╔Panel═╗");
+    assert_eq!(top("[shape]\nborder = \"none\""), " Panel  ");
+    assert_eq!(top("[shape]\nglyphs = \"ascii\""), "+Panel-+");
+    let none = rows_of(
+        &themed("[shape]\nborder = \"none\""),
+        8,
+        3,
+        styled_block(false),
+    );
+    assert_eq!(
+        none[1], " body   ",
+        "a blank border keeps its cells, so content does not move"
+    );
+}
+
+#[test]
+fn an_explicit_border_type_wins_over_the_shape_but_not_over_ascii() {
+    let draw = |area: Rect, grid: &mut Grid, clusters: &mut ClusterTable, theme: &Theme| {
+        let mut cx = RenderCx::new(grid, clusters, theme);
+        Block::bordered()
+            .border_type(lunatui_widgets::BorderType::Double)
+            .render(area, &mut cx);
+    };
+    let rounded = themed("[shape]\nradius = \"rounded\"\nborder = \"thin\"");
+    assert_eq!(rows_of(&rounded, 4, 2, draw)[0], "╔══╗");
+    let ascii = themed("[shape]\nglyphs = \"ascii\"");
+    assert_eq!(rows_of(&ascii, 4, 2, draw)[0], "+--+");
+}
+
+#[test]
+fn every_focus_style_matches_its_golden() {
+    let mut out = String::new();
+    for style in FOCUS_STYLES {
+        let theme = themed(&format!("[focus]\nstyle = \"{style}\"\nglow = 40"));
+        out.push_str(&look_sections(
+            &format!("block focus={style}"),
+            &theme,
+            12,
+            4,
+            styled_block(true),
+        ));
+    }
+    let high = themed("contrast = \"high\"");
+    out.push_str(&look_sections(
+        "block contrast=high",
+        &high,
+        12,
+        4,
+        styled_block(true),
+    ));
+    let ascii = themed("[shape]\nglyphs = \"ascii\"\n[focus]\nstyle = \"bar\"");
+    out.push_str(&look_sections(
+        "block focus=bar glyphs=ascii",
+        &ascii,
+        12,
+        4,
+        styled_block(true),
+    ));
+    assert_golden(&golden("focus"), &out);
+}
+
+#[test]
+fn focus_styles_mark_only_the_focused_block() {
+    let classic = Theme::builtin(Variant::Dark);
+    assert_eq!(
+        look_sections("b", &classic, 12, 4, styled_block(true)),
+        look_sections("b", &classic, 12, 4, styled_block(false)),
+        "the classic look has no block focus style"
+    );
+    for style in FOCUS_STYLES {
+        let theme = themed(&format!("[focus]\nstyle = \"{style}\""));
+        assert_ne!(
+            look_sections("b", &theme, 12, 4, styled_block(true)),
+            look_sections("b", &theme, 12, 4, styled_block(false)),
+            "{style} marks focus"
+        );
+    }
+    let thick = rows_of(
+        &themed("[focus]\nstyle = \"thick\""),
+        8,
+        3,
+        styled_block(true),
+    );
+    assert_eq!(thick[0], "┏Panel━┓");
+    let bar = rows_of(
+        &themed("[focus]\nstyle = \"bar\""),
+        8,
+        3,
+        styled_block(true),
+    );
+    assert!(bar.iter().all(|row| row.starts_with('▌')), "{bar:?}");
+    let bracket = rows_of(
+        &themed("[focus]\nstyle = \"bracket\""),
+        8,
+        3,
+        styled_block(true),
+    );
+    assert_eq!(bracket[1], "[body  ]");
+    let underline = rows_of(
+        &themed("[focus]\nstyle = \"underline\""),
+        8,
+        3,
+        styled_block(true),
+    );
+    assert_eq!(underline[2], "━━━━━━━━");
+}
+
+#[test]
+fn glow_tints_the_border_in_truecolor_only() {
+    let theme = themed("[focus]\nstyle = \"glow\"\nglow = 50\ncolor = \"accent\"");
+    let snap = look_sections("b", &theme, 6, 3, styled_block(true));
+    let truecolor = snap.split("## b 256").next().unwrap_or_default();
+    let surface = theme.resolve(Token::Surface0);
+    let accent = theme.resolve(Token::Accent);
+    let tint = lunatui_theme::look::mix_rgb(surface, accent, 50).expect("rgb");
+    assert!(
+        truecolor.contains(&format!("0:0-0 {accent:?} {tint:?}")),
+        "{truecolor}"
+    );
+    let ansi16 = snap.split("## b 16").nth(1).unwrap_or_default();
+    assert!(
+        !ansi16.contains("Rgb("),
+        "16 colors cannot be tinted: {ansi16}"
+    );
+}
+
+fn density_scene(area: Rect, grid: &mut Grid, clusters: &mut ClusterTable, theme: &Theme) {
+    let top = Rect::new(area.x, area.y, area.width, 5);
+    styled_block(false)(top, grid, clusters, theme);
+    let rest = Rect::new(area.x, area.y + 5, area.width, area.height - 5);
+    list_scene(rest, grid, clusters, theme);
+}
+
+#[test]
+fn every_density_matches_its_golden() {
+    let mut out = String::new();
+    for scale in ["compact", "comfortable", "spacious"] {
+        let theme = themed(&format!("[density]\nscale = \"{scale}\""));
+        out.push_str(&look_sections(
+            &format!("block+list density={scale}"),
+            &theme,
+            12,
+            13,
+            density_scene,
+        ));
+    }
+    assert_golden(&golden("density"), &out);
+}
+
+#[test]
+fn density_changes_padding_and_list_rows() {
+    let spacious = themed("[density]\nscale = \"spacious\"");
+    let rows = rows_of(&spacious, 12, 13, density_scene);
+    assert_eq!(
+        rows[1], "│          │",
+        "pad_y keeps the first inner row empty"
+    );
+    assert_eq!(
+        rows[2], "│  body    │",
+        "pad_x insets the text by two columns"
+    );
+    assert_eq!(rows[5].trim_end(), "  Inbox");
+    assert_eq!(rows[6].trim_end(), "", "one blank row after each item");
+    assert_eq!(rows[7].trim_end(), "  Drafts");
+    let compact = themed("[density]\nscale = \"compact\"");
+    let rows = rows_of(&compact, 12, 13, density_scene);
+    assert_eq!(rows[1], "│body      │");
+    assert_eq!(rows[6].trim_end(), "Drafts");
+    let list = List::new(VecSource::from_rows(vec![
+        vec!["a".into()],
+        vec!["b".into()],
+    ]));
+    let area = Rect::new(0, 0, 4, 4);
+    assert_eq!(
+        list.row_areas_for(area, &spacious),
+        vec![(0, Rect::new(0, 0, 4, 1)), (1, Rect::new(0, 2, 4, 1))]
+    );
+    assert_eq!(
+        list.row_areas_for(area, &Theme::builtin(Variant::Dark)),
+        list.row_areas(area)
+    );
+    let padded = Block::bordered().padding(lunatui_widgets::Padding::ZERO);
+    assert_eq!(
+        padded.inner_for(Rect::new(0, 0, 10, 6), &spacious),
+        Rect::new(1, 1, 8, 4),
+        "an explicit padding wins over the theme"
+    );
+}
+
+fn selection_scene(area: Rect, grid: &mut Grid, clusters: &mut ClusterTable, theme: &Theme) {
+    let mut cx = RenderCx::new(grid, clusters, theme);
+    let rows = ["Inbox", "Drafts", "Sent"]
+        .iter()
+        .map(|row| vec![(*row).to_owned()])
+        .collect();
+    List::new(VecSource::from_rows(rows))
+        .selected(Some(1))
+        .render(area, &mut cx);
+}
+
+#[test]
+fn every_selection_style_and_marker_matches_its_golden() {
+    let mut out = String::new();
+    for selection in ["fill", "marker", "reverse"] {
+        let theme = themed(&format!("[controls]\nselection = \"{selection}\""));
+        out.push_str(&look_sections(
+            &format!("list selection={selection}"),
+            &theme,
+            10,
+            3,
+            selection_scene,
+        ));
+    }
+    let marker = themed("[focus]\nmarker = \"›\"\ncolor = \"accent\"");
+    out.push_str(&look_sections(
+        "list marker=›",
+        &marker,
+        10,
+        3,
+        selection_scene,
+    ));
+    let ascii = themed("[shape]\nglyphs = \"ascii\"\n[controls]\nselection = \"marker\"");
+    out.push_str(&look_sections(
+        "list selection=marker glyphs=ascii",
+        &ascii,
+        10,
+        3,
+        selection_scene,
+    ));
+    assert_golden(&golden("selection"), &out);
+}
+
+#[test]
+fn selection_marker_sits_in_a_gutter_on_the_selected_row() {
+    let theme = themed("[controls]\nselection = \"marker\"");
+    let rows = rows_of(&theme, 10, 3, selection_scene);
+    assert_eq!(rows, ["  Inbox   ", "▌ Drafts  ", "  Sent    "]);
+    let ascii = themed("[shape]\nglyphs = \"ascii\"\n[focus]\nmarker = \"▌\"");
+    assert_eq!(rows_of(&ascii, 10, 3, selection_scene)[1], "> Drafts  ");
+    let classic = rows_of(&Theme::builtin(Variant::Dark), 10, 3, selection_scene);
+    assert_eq!(classic, ["Inbox     ", "Drafts    ", "Sent      "]);
+}

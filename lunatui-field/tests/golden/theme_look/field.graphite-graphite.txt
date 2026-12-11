@@ -1,0 +1,567 @@
+## field field=outlined truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field field=outlined 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(233) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field field=outlined 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field field=filled truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Rgb(24, 27, 33) Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(24, 27, 33) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(24, 27, 33) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field field=filled 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Indexed(234) Attrs(0)
+1:15-19 Indexed(7) Indexed(234) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(234) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field field=filled 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Indexed(0) Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field field=underline truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(8)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(8)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(8)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field field=underline 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(8)
+1:15-19 Indexed(7) Indexed(233) Attrs(8)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(8)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field field=underline 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(8)
+1:15-19 Indexed(7) Indexed(0) Attrs(8)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(8)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=outline truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=outline 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(233) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=outline 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=thick truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=thick 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(233) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=thick 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=glow truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Rgb(32, 48, 69) Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(32, 48, 69) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=glow 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(1)
+1:15-19 Indexed(7) Indexed(233) Attrs(1)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=glow 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(1)
+1:15-19 Indexed(7) Indexed(0) Attrs(1)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=underline truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(9)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(9)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=underline 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(9)
+1:15-19 Indexed(7) Indexed(233) Attrs(9)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=underline 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(9)
+1:15-19 Indexed(7) Indexed(0) Attrs(9)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=bracket truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=bracket 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(233) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=bracket 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## field focus=bar truecolor
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Rgb(98, 168, 255) Rgb(16, 18, 22) Attrs(1)
+0:5-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+2:0-16 Rgb(163, 171, 184) Rgb(16, 18, 22) Attrs(0)
+2:17-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(1)
+4:4-5 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+4:6-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+5:0-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+6:0-7 Rgb(255, 122, 107) Rgb(16, 18, 22) Attrs(0)
+6:8-19 Rgb(230, 233, 238) Rgb(16, 18, 22) Attrs(0)
+## field focus=bar 256
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(75) Indexed(233) Attrs(1)
+0:5-19 Indexed(7) Indexed(233) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(233) Attrs(0)
+2:0-16 Indexed(248) Indexed(233) Attrs(0)
+2:17-19 Indexed(7) Indexed(233) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(233) Attrs(1)
+4:4-5 Indexed(209) Indexed(233) Attrs(0)
+4:6-19 Indexed(7) Indexed(233) Attrs(0)
+5:0-19 Indexed(7) Indexed(233) Attrs(0)
+6:0-7 Indexed(209) Indexed(233) Attrs(0)
+6:8-19 Indexed(7) Indexed(233) Attrs(0)
+## field focus=bar 16
+Email               
+ada@example.com     
+We never share it   
+                    
+Name *              
+                    
+Required            
+0:0-4 Indexed(4) Indexed(0) Attrs(1)
+0:5-19 Indexed(7) Indexed(0) Attrs(0)
+1:0-14 Default Default Attrs(0)
+1:15-19 Indexed(7) Indexed(0) Attrs(0)
+2:0-16 Indexed(8) Indexed(0) Attrs(0)
+2:17-19 Indexed(7) Indexed(0) Attrs(0)
+3:0-19 Default Default Attrs(0)
+4:0-3 Indexed(7) Indexed(0) Attrs(1)
+4:4-5 Indexed(1) Indexed(0) Attrs(0)
+4:6-19 Indexed(7) Indexed(0) Attrs(0)
+5:0-19 Indexed(7) Indexed(0) Attrs(0)
+6:0-7 Indexed(1) Indexed(0) Attrs(0)
+6:8-19 Indexed(7) Indexed(0) Attrs(0)

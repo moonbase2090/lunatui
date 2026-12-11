@@ -60,3 +60,89 @@ fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::Them
     assert_eq!(classic_scenes(&v1), expected, "v1 file with no tokens");
     Ok(())
 }
+
+fn themed(tables: &str) -> Theme {
+    theme_from_toml(&format!("variant = \"dark\"\n{tables}\n")).expect("test theme parses")
+}
+
+fn rows_of(theme: &Theme) -> Vec<String> {
+    let mut grid = Grid::new(10, 6);
+    let mut clusters = ClusterTable::new();
+    button_scene(Rect::new(0, 0, 10, 6), &mut grid, &mut clusters, theme);
+    (0..6).map(|y| grid.row_display(y, &clusters)).collect()
+}
+
+#[test]
+fn every_button_style_caps_and_focus_style_matches_its_golden() {
+    let mut out = String::new();
+    for button in ["solid", "soft", "outline", "ghost"] {
+        let theme = themed(&format!("[controls]\nbutton = \"{button}\""));
+        out.push_str(&look_sections(
+            &format!("button button={button}"),
+            &theme,
+            10,
+            6,
+            button_scene,
+        ));
+    }
+    for caps in ["round", "half", "square", "ascii"] {
+        let theme = themed(&format!("[shape]\ncaps = \"{caps}\""));
+        out.push_str(&look_sections(
+            &format!("button caps={caps}"),
+            &theme,
+            10,
+            6,
+            button_scene,
+        ));
+    }
+    for style in ["outline", "thick", "glow", "underline", "bracket", "bar"] {
+        let theme = themed(&format!("[focus]\nstyle = \"{style}\""));
+        out.push_str(&look_sections(
+            &format!("button focus={style}"),
+            &theme,
+            10,
+            6,
+            button_scene,
+        ));
+    }
+    let ascii = themed("[shape]\ncaps = \"round\"\nglyphs = \"ascii\"\n[focus]\nstyle = \"bar\"");
+    out.push_str(&look_sections(
+        "button caps=round glyphs=ascii focus=bar",
+        &ascii,
+        10,
+        6,
+        button_scene,
+    ));
+    assert_golden(&golden("button"), &out);
+}
+
+#[test]
+fn caps_frame_filled_buttons_and_shape_outline_brackets() {
+    // Rows: primary, primary focused, secondary, outline, outline focused, ghost.
+    let half = rows_of(&themed("[shape]\ncaps = \"half\""));
+    assert_eq!(half[0], "▐  Save  ▌");
+    assert_eq!(half[3], "▕  Save  ▏");
+    assert_eq!(half[5], "   Save   ", "ghost buttons have no caps");
+    let round = rows_of(&themed("[shape]\ncaps = \"round\""));
+    assert_eq!(round[0], "\u{e0b6}  Save  \u{e0b4}");
+    let ascii = rows_of(&themed("[shape]\ncaps = \"round\"\nglyphs = \"ascii\""));
+    assert_eq!(ascii[0], "(  Save  )");
+    assert_eq!(ascii[3], "(  Save  )");
+    let square = rows_of(&themed("[shape]\ncaps = \"square\""));
+    assert_eq!(square[0], "   Save   ");
+    assert_eq!(square[3], "[  Save  ]");
+}
+
+#[test]
+fn focus_styles_replace_the_classic_focus_fill() {
+    let bracket = rows_of(&themed("[focus]\nstyle = \"bracket\""));
+    assert_eq!(bracket[1], "[  Save  ]");
+    assert_eq!(
+        bracket[0], "   Save   ",
+        "only the focused button is marked"
+    );
+    let bar = rows_of(&themed("[focus]\nstyle = \"bar\""));
+    assert_eq!(bar[1], "▌  Save   ");
+    let outline = rows_of(&themed("[focus]\nstyle = \"outline\""));
+    assert_eq!(outline[1], "[  Save  ]");
+}

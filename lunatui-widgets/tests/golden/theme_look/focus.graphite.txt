@@ -1,0 +1,366 @@
+## block focus=outline truecolor
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Rgb(98, 168, 255) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(98, 168, 255) Default Attrs(0)
+1:0-0 Rgb(98, 168, 255) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(98, 168, 255) Default Attrs(0)
+2:0-0 Rgb(98, 168, 255) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(98, 168, 255) Default Attrs(0)
+3:0-11 Rgb(98, 168, 255) Default Attrs(0)
+## block focus=outline 256
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(75) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(75) Default Attrs(0)
+1:0-0 Indexed(75) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(75) Default Attrs(0)
+2:0-0 Indexed(75) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(75) Default Attrs(0)
+3:0-11 Indexed(75) Default Attrs(0)
+## block focus=outline 16
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(4) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(4) Default Attrs(0)
+1:0-0 Indexed(4) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(4) Default Attrs(0)
+2:0-0 Indexed(4) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(4) Default Attrs(0)
+3:0-11 Indexed(4) Default Attrs(0)
+## block focus=thick truecolor
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Rgb(98, 168, 255) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(98, 168, 255) Default Attrs(1)
+1:0-0 Rgb(98, 168, 255) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(98, 168, 255) Default Attrs(1)
+2:0-0 Rgb(98, 168, 255) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(98, 168, 255) Default Attrs(1)
+3:0-11 Rgb(98, 168, 255) Default Attrs(1)
+## block focus=thick 256
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(75) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(75) Default Attrs(1)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(75) Default Attrs(1)
+2:0-0 Indexed(75) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(75) Default Attrs(1)
+3:0-11 Indexed(75) Default Attrs(1)
+## block focus=thick 16
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(4) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(4) Default Attrs(1)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(4) Default Attrs(1)
+2:0-0 Indexed(4) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(4) Default Attrs(1)
+3:0-11 Indexed(4) Default Attrs(1)
+## block focus=glow truecolor
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+1:0-0 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+2:0-0 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+3:0-11 Rgb(98, 168, 255) Rgb(49, 78, 115) Attrs(1)
+## block focus=glow 256
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(75) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(75) Default Attrs(1)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(75) Default Attrs(1)
+2:0-0 Indexed(75) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(75) Default Attrs(1)
+3:0-11 Indexed(75) Default Attrs(1)
+## block focus=glow 16
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(4) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(4) Default Attrs(1)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(4) Default Attrs(1)
+2:0-0 Indexed(4) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(4) Default Attrs(1)
+3:0-11 Indexed(4) Default Attrs(1)
+## block focus=underline truecolor
+┌Panel─────┐
+│body      │
+│          │
+━━━━━━━━━━━━
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(98, 168, 255) Default Attrs(1)
+## block focus=underline 256
+┌Panel─────┐
+│body      │
+│          │
+━━━━━━━━━━━━
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(75) Default Attrs(1)
+## block focus=underline 16
+┌Panel─────┐
+│body      │
+│          │
+━━━━━━━━━━━━
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(4) Default Attrs(1)
+## block focus=bracket truecolor
+┌Panel─────┐
+[body      ]
+│          │
+└──────────┘
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(98, 168, 255) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(98, 168, 255) Default Attrs(1)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block focus=bracket 256
+┌Panel─────┐
+[body      ]
+│          │
+└──────────┘
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(75) Default Attrs(1)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block focus=bracket 16
+┌Panel─────┐
+[body      ]
+│          │
+└──────────┘
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(4) Default Attrs(1)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block focus=bar truecolor
+▌Panel─────┐
+▌body      │
+▌          │
+▌──────────┘
+0:0-0 Rgb(98, 168, 255) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(98, 168, 255) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(98, 168, 255) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-0 Rgb(98, 168, 255) Default Attrs(1)
+3:1-11 Rgb(230, 233, 238) Default Attrs(0)
+## block focus=bar 256
+▌Panel─────┐
+▌body      │
+▌          │
+▌──────────┘
+0:0-0 Indexed(75) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(75) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(75) Default Attrs(1)
+3:1-11 Indexed(7) Default Attrs(0)
+## block focus=bar 16
+▌Panel─────┐
+▌body      │
+▌          │
+▌──────────┘
+0:0-0 Indexed(4) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(4) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(4) Default Attrs(1)
+3:1-11 Indexed(7) Default Attrs(0)
+## block contrast=high truecolor
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Rgb(98, 168, 255) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(98, 168, 255) Default Attrs(1)
+1:0-0 Rgb(98, 168, 255) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(98, 168, 255) Default Attrs(1)
+2:0-0 Rgb(98, 168, 255) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(98, 168, 255) Default Attrs(1)
+3:0-11 Rgb(98, 168, 255) Default Attrs(1)
+## block contrast=high 256
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(75) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(75) Default Attrs(1)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(75) Default Attrs(1)
+2:0-0 Indexed(75) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(75) Default Attrs(1)
+3:0-11 Indexed(75) Default Attrs(1)
+## block contrast=high 16
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(4) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(4) Default Attrs(1)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(4) Default Attrs(1)
+2:0-0 Indexed(4) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(4) Default Attrs(1)
+3:0-11 Indexed(4) Default Attrs(1)
+## block focus=bar glyphs=ascii truecolor
+|Panel-----+
+|body      |
+|          |
+|----------+
+0:0-0 Rgb(98, 168, 255) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(98, 168, 255) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(98, 168, 255) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-0 Rgb(98, 168, 255) Default Attrs(1)
+3:1-11 Rgb(230, 233, 238) Default Attrs(0)
+## block focus=bar glyphs=ascii 256
+|Panel-----+
+|body      |
+|          |
+|----------+
+0:0-0 Indexed(75) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(75) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(75) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(75) Default Attrs(1)
+3:1-11 Indexed(7) Default Attrs(0)
+## block focus=bar glyphs=ascii 16
+|Panel-----+
+|body      |
+|          |
+|----------+
+0:0-0 Indexed(4) Default Attrs(1)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(4) Default Attrs(1)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(4) Default Attrs(1)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-0 Indexed(4) Default Attrs(1)
+3:1-11 Indexed(7) Default Attrs(0)

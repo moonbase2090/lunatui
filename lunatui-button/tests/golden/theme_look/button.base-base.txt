@@ -1,0 +1,782 @@
+## button button=solid truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button button=solid 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button button=solid 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button button=soft truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(158, 206, 106) Rgb(49, 50, 68) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button button=soft 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(114) Indexed(236) Attrs(1)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button button=soft 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(3) Indexed(8) Attrs(1)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button button=outline truecolor
+[  Save  ]
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+0:1-8 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(1)
+0:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button button=outline 256
+[  Save  ]
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-0 Indexed(147) Indexed(234) Attrs(0)
+0:1-8 Indexed(114) Indexed(234) Attrs(1)
+0:9-9 Indexed(147) Indexed(234) Attrs(0)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button button=outline 16
+[  Save  ]
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-0 Indexed(7) Indexed(0) Attrs(0)
+0:1-8 Indexed(3) Indexed(0) Attrs(1)
+0:9-9 Indexed(7) Indexed(0) Attrs(0)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button button=ghost truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button button=ghost 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(114) Indexed(234) Attrs(1)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button button=ghost 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(3) Indexed(0) Attrs(1)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button caps=round truecolor
+  Save  
+  Save  
+  Save  
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+0:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+0:9-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+1:1-8 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+2:0-0 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+2:1-8 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+2:9-9 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button caps=round 256
+  Save  
+  Save  
+  Save  
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Indexed(114) Indexed(234) Attrs(0)
+0:1-8 Indexed(234) Indexed(114) Attrs(1)
+0:9-9 Indexed(114) Indexed(234) Attrs(0)
+1:0-0 Indexed(147) Indexed(234) Attrs(0)
+1:1-8 Indexed(234) Indexed(147) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(0)
+2:0-0 Indexed(236) Indexed(234) Attrs(0)
+2:1-8 Indexed(189) Indexed(236) Attrs(0)
+2:9-9 Indexed(236) Indexed(234) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button caps=round 16
+  Save  
+  Save  
+  Save  
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Indexed(3) Indexed(0) Attrs(0)
+0:1-8 Indexed(0) Indexed(3) Attrs(1)
+0:9-9 Indexed(3) Indexed(0) Attrs(0)
+1:0-0 Indexed(7) Indexed(0) Attrs(0)
+1:1-8 Indexed(0) Indexed(7) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(0)
+2:0-0 Indexed(8) Indexed(0) Attrs(0)
+2:1-8 Indexed(7) Indexed(8) Attrs(0)
+2:9-9 Indexed(8) Indexed(0) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button caps=half truecolor
+▐  Save  ▌
+▐  Save  ▌
+▐  Save  ▌
+▕  Save  ▏
+▕  Save  ▏
+   Save   
+0:0-0 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+0:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+0:9-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+1:1-8 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+2:0-0 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+2:1-8 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+2:9-9 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button caps=half 256
+▐  Save  ▌
+▐  Save  ▌
+▐  Save  ▌
+▕  Save  ▏
+▕  Save  ▏
+   Save   
+0:0-0 Indexed(114) Indexed(234) Attrs(0)
+0:1-8 Indexed(234) Indexed(114) Attrs(1)
+0:9-9 Indexed(114) Indexed(234) Attrs(0)
+1:0-0 Indexed(147) Indexed(234) Attrs(0)
+1:1-8 Indexed(234) Indexed(147) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(0)
+2:0-0 Indexed(236) Indexed(234) Attrs(0)
+2:1-8 Indexed(189) Indexed(236) Attrs(0)
+2:9-9 Indexed(236) Indexed(234) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button caps=half 16
+▐  Save  ▌
+▐  Save  ▌
+▐  Save  ▌
+▕  Save  ▏
+▕  Save  ▏
+   Save   
+0:0-0 Indexed(3) Indexed(0) Attrs(0)
+0:1-8 Indexed(0) Indexed(3) Attrs(1)
+0:9-9 Indexed(3) Indexed(0) Attrs(0)
+1:0-0 Indexed(7) Indexed(0) Attrs(0)
+1:1-8 Indexed(0) Indexed(7) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(0)
+2:0-0 Indexed(8) Indexed(0) Attrs(0)
+2:1-8 Indexed(7) Indexed(8) Attrs(0)
+2:9-9 Indexed(8) Indexed(0) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button caps=square truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button caps=square 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button caps=square 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button caps=ascii truecolor
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+0:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+0:9-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+1:1-8 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+2:0-0 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+2:1-8 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+2:9-9 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button caps=ascii 256
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Indexed(114) Indexed(234) Attrs(0)
+0:1-8 Indexed(234) Indexed(114) Attrs(1)
+0:9-9 Indexed(114) Indexed(234) Attrs(0)
+1:0-0 Indexed(147) Indexed(234) Attrs(0)
+1:1-8 Indexed(234) Indexed(147) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(0)
+2:0-0 Indexed(236) Indexed(234) Attrs(0)
+2:1-8 Indexed(189) Indexed(236) Attrs(0)
+2:9-9 Indexed(236) Indexed(234) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button caps=ascii 16
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+(  Save  )
+   Save   
+0:0-0 Indexed(3) Indexed(0) Attrs(0)
+0:1-8 Indexed(0) Indexed(3) Attrs(1)
+0:9-9 Indexed(3) Indexed(0) Attrs(0)
+1:0-0 Indexed(7) Indexed(0) Attrs(0)
+1:1-8 Indexed(0) Indexed(7) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(0)
+2:0-0 Indexed(8) Indexed(0) Attrs(0)
+2:1-8 Indexed(7) Indexed(8) Attrs(0)
+2:9-9 Indexed(8) Indexed(0) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=outline truecolor
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+1:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=outline 256
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-0 Indexed(147) Indexed(234) Attrs(0)
+1:1-8 Indexed(234) Indexed(114) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(0)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(0)
+4:1-8 Indexed(189) Indexed(234) Attrs(0)
+4:9-9 Indexed(147) Indexed(234) Attrs(0)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=outline 16
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-0 Indexed(7) Indexed(0) Attrs(0)
+1:1-8 Indexed(0) Indexed(3) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(0)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(7) Indexed(0) Attrs(0)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=thick truecolor
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+1:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=thick 256
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-0 Indexed(147) Indexed(234) Attrs(1)
+1:1-8 Indexed(234) Indexed(114) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(1)
+4:1-8 Indexed(189) Indexed(234) Attrs(0)
+4:9-9 Indexed(147) Indexed(234) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=thick 16
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-0 Indexed(7) Indexed(0) Attrs(1)
+1:1-8 Indexed(0) Indexed(3) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(1)
+4:1-8 Indexed(7) Indexed(0) Attrs(0)
+4:9-9 Indexed(7) Indexed(0) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=glow truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(162, 202, 135) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:1-8 Rgb(205, 214, 244) Rgb(60, 62, 87) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=glow 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-9 Indexed(234) Indexed(114) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(0)
+4:1-8 Indexed(189) Indexed(234) Attrs(1)
+4:9-9 Indexed(147) Indexed(234) Attrs(0)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=glow 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-9 Indexed(0) Indexed(3) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(0)
+4:1-8 Indexed(7) Indexed(0) Attrs(1)
+4:9-9 Indexed(7) Indexed(0) Attrs(0)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=underline truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(9)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(9)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=underline 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-9 Indexed(234) Indexed(114) Attrs(9)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(0)
+4:1-8 Indexed(189) Indexed(234) Attrs(9)
+4:9-9 Indexed(147) Indexed(234) Attrs(0)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=underline 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-9 Indexed(0) Indexed(3) Attrs(9)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(0)
+4:1-8 Indexed(7) Indexed(0) Attrs(9)
+4:9-9 Indexed(7) Indexed(0) Attrs(0)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=bracket truecolor
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+1:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=bracket 256
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-0 Indexed(147) Indexed(234) Attrs(1)
+1:1-8 Indexed(234) Indexed(114) Attrs(1)
+1:9-9 Indexed(147) Indexed(234) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(1)
+4:1-8 Indexed(189) Indexed(234) Attrs(0)
+4:9-9 Indexed(147) Indexed(234) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=bracket 16
+   Save   
+[  Save  ]
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-0 Indexed(7) Indexed(0) Attrs(1)
+1:1-8 Indexed(0) Indexed(3) Attrs(1)
+1:9-9 Indexed(7) Indexed(0) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(1)
+4:1-8 Indexed(7) Indexed(0) Attrs(0)
+4:9-9 Indexed(7) Indexed(0) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button focus=bar truecolor
+   Save   
+▌  Save   
+   Save   
+[  Save  ]
+▌  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+1:1-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button focus=bar 256
+   Save   
+▌  Save   
+   Save   
+[  Save  ]
+▌  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-0 Indexed(147) Indexed(234) Attrs(1)
+1:1-9 Indexed(234) Indexed(114) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(1)
+4:1-8 Indexed(189) Indexed(234) Attrs(0)
+4:9-9 Indexed(147) Indexed(234) Attrs(0)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button focus=bar 16
+   Save   
+▌  Save   
+   Save   
+[  Save  ]
+▌  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-0 Indexed(7) Indexed(0) Attrs(1)
+1:1-9 Indexed(0) Indexed(3) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(1)
+4:1-9 Indexed(7) Indexed(0) Attrs(0)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
+## button caps=round glyphs=ascii focus=bar truecolor
+(  Save  )
+|  Save  )
+(  Save  )
+(  Save  )
+|  Save  )
+   Save   
+0:0-0 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+0:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+0:9-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+1:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+1:1-8 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:9-9 Rgb(158, 206, 106) Rgb(30, 30, 46) Attrs(0)
+2:0-0 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+2:1-8 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+2:9-9 Rgb(49, 50, 68) Rgb(30, 30, 46) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(1)
+4:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+4:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button caps=round glyphs=ascii focus=bar 256
+(  Save  )
+|  Save  )
+(  Save  )
+(  Save  )
+|  Save  )
+   Save   
+0:0-0 Indexed(114) Indexed(234) Attrs(0)
+0:1-8 Indexed(234) Indexed(114) Attrs(1)
+0:9-9 Indexed(114) Indexed(234) Attrs(0)
+1:0-0 Indexed(147) Indexed(234) Attrs(1)
+1:1-8 Indexed(234) Indexed(114) Attrs(1)
+1:9-9 Indexed(114) Indexed(234) Attrs(0)
+2:0-0 Indexed(236) Indexed(234) Attrs(0)
+2:1-8 Indexed(189) Indexed(236) Attrs(0)
+2:9-9 Indexed(236) Indexed(234) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-0 Indexed(147) Indexed(234) Attrs(1)
+4:1-8 Indexed(189) Indexed(234) Attrs(0)
+4:9-9 Indexed(147) Indexed(234) Attrs(0)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button caps=round glyphs=ascii focus=bar 16
+(  Save  )
+|  Save  )
+(  Save  )
+(  Save  )
+|  Save  )
+   Save   
+0:0-0 Indexed(3) Indexed(0) Attrs(0)
+0:1-8 Indexed(0) Indexed(3) Attrs(1)
+0:9-9 Indexed(3) Indexed(0) Attrs(0)
+1:0-0 Indexed(7) Indexed(0) Attrs(1)
+1:1-8 Indexed(0) Indexed(3) Attrs(1)
+1:9-9 Indexed(3) Indexed(0) Attrs(0)
+2:0-0 Indexed(8) Indexed(0) Attrs(0)
+2:1-8 Indexed(7) Indexed(8) Attrs(0)
+2:9-9 Indexed(8) Indexed(0) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-0 Indexed(7) Indexed(0) Attrs(1)
+4:1-9 Indexed(7) Indexed(0) Attrs(0)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)
