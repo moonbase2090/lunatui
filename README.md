@@ -137,7 +137,15 @@ Requests, Saturation CPU/memory, and latency scatter keep matching Braille and a
 
 Screenshots: [Requests](docs/media/chart.png), [Saturation CPU/memory](docs/media/chart-saturation.png), [Latency scatter](docs/media/chart-scatter.png). Recorded from a clean source tree at `757abcef18301fcbe72dfbd17c1bf57ce1d1ad98` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_chart FEATURES=image-presenter FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:u,18:Right,21:u scripts/record-pixels.sh`: 100×32 cells, 1301×801 pixels, 30 fps, 24 seconds, lossless WebP 81,152 bytes. Each sample stays on screen for about 3 seconds. All 720 source frames exactly match one of eight inspected states, with no previous plot under new labels. The stills are unmodified video frames at 0, 7.5, and 13 seconds. No compositing or dropped frames.
 
-To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. Replace `kitty` with `sixel`, `iterm2`, or `auto`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit. Kitty uses Unicode placeholder cells in supported tmux and pmux panes. With tmux, enable `allow-passthrough` for the pane. If the requested renderer cannot draw the plot, the chart uses the available fallback.
+Charts use `auto` by default. To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. You can also pass `sixel` or `iterm2`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit.
+
+Kitty uses Unicode placeholder cells in supported tmux and pmux panes. In tmux, set `allow-passthrough` to `on`. If iTerm2 asks to allow terminal-initiated display, approve the demo’s image. When a terminal cannot draw a raster, the demo’s `auto` mode uses cells.
+
+| Kitty in tmux | Kitty in pmux |
+| --- | --- |
+| <img src="docs/media/chart-kitty-tmux.gif" alt="Hourly request bars updating in Kitty through tmux" width="500"> | <img src="docs/media/chart-kitty-pmux.gif" alt="Hourly request bars updating in Prismattyc through pmux" width="500"> |
+| **Sixel in xterm** | **iTerm2 inline images** |
+| <img src="docs/media/chart-sixel.gif" alt="Hourly request bars updating as Sixel images in xterm" width="500"> | <img src="docs/media/chart-iterm2.gif" alt="Hourly request bars updating as inline images in iTerm2" width="500"> |
 
 ### BarChart
 
