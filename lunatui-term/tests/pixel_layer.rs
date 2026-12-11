@@ -714,7 +714,7 @@ fn inline_payload_is_a_real_png_with_measured_dimensions_and_original_colors()
             opacity,
         )));
         assert_eq!(layer.needs_cell_repaint(), opacity != 255);
-        assert!(!layer.finish_frame().is_empty());
+        assert_ne!(layer.finish_frame(), [] as [u8; 0]);
     }
     layer.begin_frame();
     assert!(
