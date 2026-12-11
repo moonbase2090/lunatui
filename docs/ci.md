@@ -1,6 +1,6 @@
 # CI and sign-off
 
-Pull request checks run through the repository runner workflow. The GitHub Actions CI and sign-off workflows are manual dispatches.
+Pull request checks run through the repository runner workflow. The GitHub Actions CI workflow runs on pull requests and by manual dispatch: on a pull request it runs the jobs that are not marked as dispatch-only (the Windows lint, the tests on all three systems, the docs build, the publish dry run, the release workflow self-test and others), and a manual dispatch runs every job. The sign-off workflow is a manual dispatch.
 
 ## Release
 
@@ -22,7 +22,7 @@ After the recovery workflow is merged to main and the owner approves publication
 gh workflow run release.yml --ref main -f tag=v0.1.3
 ```
 
-The input must name an existing tag in `vMAJOR.MINOR.PATCH` form. Recovery dispatches from branches other than main fail before checkout. Verification requires an annotated tag with a signature block, a matching workspace version, and a tag commit on main. The signature-block check does not authenticate the signer.
+The input must name an existing tag in `vMAJOR.MINOR.PATCH` form. Recovery dispatches from branches other than main fail before checkout. Verification requires an annotated tag whose SSH signature verifies against a signer in `.github/release-signers`, a matching workspace version, and a tag commit on main.
 
 The publish job checks out the same verified tag object and commit. Source archives use that commit, even when the recovery workflow runs from a newer main. Runs for the same tag are serialized. An existing release is left unchanged, including drafts or incomplete releases, and API failures stop publication. A partial existing release requires owner assessment rather than automatic replacement.
 
