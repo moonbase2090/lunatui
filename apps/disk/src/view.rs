@@ -637,7 +637,11 @@ fn folder_table(
                     row.push(String::new());
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
-                let color = reveal.ink(ramp.cycle(color_position(rank, window.total), phase));
+                let color = reveal.ink(lunatui_look::cycle(
+                    &ramp,
+                    color_position(rank, window.total),
+                    phase,
+                ));
                 let mut row_styles = folder_styles(selected == Some(index), color, reveal, cx);
                 if meters {
                     row.insert(METER_COLUMN, String::new());
