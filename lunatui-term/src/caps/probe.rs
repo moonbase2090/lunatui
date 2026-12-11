@@ -184,14 +184,15 @@ fn tmux_kitty_client(report: &str) -> Option<CellPixels> {
     let term = fields.next()?;
     let identity = fields.next()?.to_ascii_lowercase();
     let cell = CellPixels::new(fields.next()?.parse().ok()?, fields.next()?.parse().ok()?)?;
-    if term == "xterm-ghostty" && identity.starts_with("ghostty") {
-        return Some(cell);
-    }
-    let version = identity.strip_prefix("kitty")?;
+    let (version, minimum) = if term == "xterm-ghostty" {
+        (identity.strip_prefix("ghostty")?, (1, 4))
+    } else {
+        (identity.strip_prefix("kitty")?, (0, 28))
+    };
     let mut numbers = version.trim_start_matches([' ', '(']).split('.');
     let major = numbers.next()?.parse::<u16>().ok()?;
     let minor = numbers.next()?.trim_end_matches(')').parse::<u16>().ok()?;
-    ((major, minor) >= (0, 28)).then_some(cell)
+    ((major, minor) >= minimum).then_some(cell)
 }
 
 fn write_all(fd: BorrowedFd<'_>, mut bytes: &[u8]) -> io::Result<()> {
@@ -271,7 +272,8 @@ mod tests {
     fn tmux_requires_passthrough_and_a_placeholder_capable_client() {
         for (report, supported) in [
             ("on|xterm-kitty|kitty(0.49.2)|10|19", true),
-            ("2|xterm-ghostty|Ghostty 1.3.0|10|19", true),
+            ("2|xterm-ghostty|Ghostty 1.4.0|10|19", true),
+            ("on|xterm-ghostty|Ghostty 1.3.1|10|19", false),
             ("on|xterm-kitty|kitty(0.27.0)|10|19", false),
             ("off|xterm-kitty|kitty(0.49.2)|10|19", false),
             ("on|screen|", false),
