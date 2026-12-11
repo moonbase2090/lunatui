@@ -82,7 +82,9 @@ fn mode_needs_the_kitty_reply_and_no_multiplexer() {
 }
 
 #[test]
-fn kitty_placeholders_repaint_text_and_retire_only_their_own_image() {
+fn kitty_placeholders_repaint_text_and_retire_only_their_own_image()
+-> Result<(), Box<dyn std::error::Error>> {
+    let image = PixelImage::new(1, 1, &PIXEL).ok_or("image")?;
     for tmux in [false, true] {
         let env = ProbeEnv::default()
             .term_program("prismattyc")
@@ -116,17 +118,28 @@ fn kitty_placeholders_repaint_text_and_retire_only_their_own_image() {
             "\x1b[0;38;2;0;0;7m\x1b[3;4H\u{10eeee}\u{305}\u{305}\u{10eeee}\u{305}\u{30d}"
         ));
 
-        let moved = text(&one(&mut layer, 7, 1, Rect::new(6, 2, 2, 1), 0));
+        let replacement = frame(&mut layer, |layer| {
+            layer.image(7, 2, &image, area, 0);
+            assert!(!layer.needs_cell_repaint());
+        });
+        let replacement = text(&replacement);
+        assert!(replacement.contains("a=p,U=1,i=8,c=2,r=1,q=2"));
+        assert_eq!(replacement.contains("a=d,d=I,i=7,q=2"), !tmux);
+
+        let moved = text(&one(&mut layer, 7, 2, Rect::new(6, 2, 2, 1), 0));
         assert!(!moved.contains("a=t"));
         assert!(!moved.contains("a=p"));
+        assert_eq!(moved.contains("a=d,d=I,i=7,q=2"), tmux);
         assert!(moved.contains("\x1b[3;7H\u{10eeee}"));
         layer.begin_frame();
         assert!(layer.needs_cell_repaint());
         let removed = text(layer.finish_frame());
-        assert!(removed.contains("a=d,d=I,i=7,q=2"));
+        assert_eq!(removed.contains("a=d,d=I,i=8,q=2"), !tmux);
         assert!(!removed.contains('\u{10eeee}'));
         assert!(!layer.needs_cell_repaint());
+        assert_eq!(text(layer.clear()).contains("a=d,d=I,i=8,q=2"), tmux);
     }
+    Ok(())
 }
 
 #[test]
@@ -699,10 +712,15 @@ fn sixel_uses_actual_pixels_and_retransmits_unchanged_frames()
         "\x1b7\x1b[1;1H\x1bP0;1;0q\"1;1;2;2#0;2;100;0;0#0BB$\x1b\\\x1b8"
     );
     let second = frame(&mut layer, |layer| {
-        layer.image(7, 0, &image, Rect::new(1, 1, 2, 1), 0);
+        layer.image(7, 0, &image, Rect::new(0, 0, 2, 1), 0);
+        assert!(!layer.needs_cell_repaint());
     });
-    assert!(text(&second).contains("\x1b[2;2H\x1bP0;1;0q"));
-    assert!(layer.needs_cell_repaint());
+    assert_eq!(first, second);
+    let moved = frame(&mut layer, |layer| {
+        layer.image(7, 0, &image, Rect::new(1, 1, 2, 1), 0);
+        assert!(layer.needs_cell_repaint());
+    });
+    assert!(text(&moved).contains("\x1b[2;2H\x1bP0;1;0q"));
     Ok(())
 }
 

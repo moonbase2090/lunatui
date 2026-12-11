@@ -173,6 +173,7 @@ pub struct PixelLayer {
     uploaded: Vec<StoredImage>,
     immediate: Vec<ImmediateImage>,
     retired: Vec<u32>,
+    tmux_retired: Vec<u32>,
     placed: Vec<Placed>,
     frame: Vec<Placed>,
     frame_pixels: u64,
@@ -195,6 +196,7 @@ impl PixelLayer {
             uploaded: Vec::new(),
             immediate: Vec::new(),
             retired: Vec::new(),
+            tmux_retired: Vec::new(),
             placed: Vec::new(),
             frame: Vec::new(),
             frame_pixels: 0,
@@ -226,8 +228,18 @@ impl PixelLayer {
     /// Whether the runtime must repaint cells to remove images or placeholder cells.
     #[must_use]
     pub fn needs_cell_repaint(&self) -> bool {
-        (self.placeholders.is_some() || matches!(self.mode, PixelMode::Iterm2 | PixelMode::Sixel))
-            && (!self.placed.is_empty() || !self.frame.is_empty())
+        if self.mode == PixelMode::Iterm2 {
+            return !self.placed.is_empty() || !self.frame.is_empty();
+        }
+        if self.placeholders.is_none() && self.mode != PixelMode::Sixel {
+            return false;
+        }
+        if self.placed.is_empty() {
+            return !self.frame.is_empty();
+        }
+        self.placed
+            .iter()
+            .any(|old| !self.frame.iter().any(|next| next.rect == old.rect))
     }
 
     /// The mode this layer was built for.
@@ -305,6 +317,9 @@ impl PixelLayer {
             return &self.out;
         }
         let passthrough = self.kitty_passthrough();
+        for wire_id in self.tmux_retired.drain(..) {
+            write_delete(&mut self.out, wire_id, true);
+        }
         for placed in &self.frame {
             let previous = self.placed.iter().find(|old| old.id == placed.id);
             if let Some(transport) = self.placeholders {
@@ -324,12 +339,21 @@ impl PixelLayer {
         }
         for old in &self.placed {
             if !self.frame.iter().any(|placed| placed.id == old.id) {
-                write_delete(&mut self.out, old.wire_id, passthrough);
+                if passthrough {
+                    self.retired.push(old.wire_id);
+                } else {
+                    write_delete(&mut self.out, old.wire_id, false);
+                }
                 self.uploaded.retain(|known| known.image.id != old.id);
             }
         }
-        for wire_id in self.retired.drain(..) {
-            write_delete(&mut self.out, wire_id, passthrough);
+        if passthrough {
+            // tmux can forward graphics commands before it sends the updated pane cells.
+            core::mem::swap(&mut self.retired, &mut self.tmux_retired);
+        } else {
+            for wire_id in self.retired.drain(..) {
+                write_delete(&mut self.out, wire_id, false);
+            }
         }
         core::mem::swap(&mut self.placed, &mut self.frame);
         self.frame.clear();
@@ -359,6 +383,9 @@ impl PixelLayer {
             vectors.clear(&mut self.out);
         }
         let passthrough = self.kitty_passthrough();
+        for wire_id in self.tmux_retired.drain(..) {
+            write_delete(&mut self.out, wire_id, true);
+        }
         for old in &self.placed {
             if self.mode == PixelMode::Kitty {
                 write_delete(&mut self.out, old.wire_id, passthrough);
@@ -446,6 +473,7 @@ impl PixelLayer {
         let mut wire_id = current.id.wire_hint();
         while self.uploaded.iter().any(|known| known.wire_id == wire_id)
             || self.retired.contains(&wire_id)
+            || self.tmux_retired.contains(&wire_id)
         {
             wire_id = wire_id.wrapping_add(1).max(1);
         }
