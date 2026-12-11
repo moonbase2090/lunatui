@@ -136,8 +136,8 @@ impl Widget for NamedControl<'_> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ItemControls {
     first: HitId,
-    layer: Option<LayerId>,
-    z: u16,
+    pub(crate) layer: Option<LayerId>,
+    pub(crate) z: u16,
 }
 
 impl ItemControls {

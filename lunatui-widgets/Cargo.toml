@@ -323,6 +323,11 @@ path = "tests/dialog.rs"
 required-features = ["dialog"]
 
 [[test]]
+name = "agent_dialog"
+path = "tests/agent_dialog.rs"
+required-features = ["dialog"]
+
+[[test]]
 name = "menu_mnemonics"
 path = "tests/menu_mnemonics.rs"
 required-features = ["nested-menu"]

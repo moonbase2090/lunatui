@@ -8,6 +8,10 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Added
+
+- An agent can use every dialog the way a person does. `Dialog`, `AlertDialog` and the design-system `Dialog` take `controls(ItemControls)` and, while open, register the panel as the new `AccessibilityRole::Dialog` (`dialog`, named by the title, its value the kind, taking `focus` and `dismiss`), a prompt's field as a `TextInput` and each button as a `Button`. `DialogState::act` applies the agent's request to one `DialogControl` as the gestures do: `focus` moves focus as Tab does, `activate` on a button answers it as a click does, `dismiss` cancels as Escape does, and `set_value` on the field returns the text for the app to store. A destructive confirm button is marked destructive, so the agent holds an `activate` on it until the application confirms it, and only a confirmed outcome should perform the action. Nothing drawn changes.
+
 ## [0.1.51] - 2026-12-11
 
 ### Added

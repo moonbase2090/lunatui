@@ -4,11 +4,16 @@
 #![doc = include_str!("../README.md")]
 
 use lunatui_core::{ClusterTable, Grid, Rect, Style};
-use lunatui_dialog::{AlertDialog, Dialog, DialogFocus, DialogKind, DialogOutcome, DialogState};
-use lunatui_runtime::{FocusManager, HitId, LayerStack};
+use lunatui_dialog::{
+    AlertDialog, Dialog, DialogControl, DialogFocus, DialogKind, DialogOutcome, DialogState,
+};
+use lunatui_runtime::{
+    AccessibilityRole as AgentRole, ActError, Action, Agent, FocusManager, HitId, HitMap,
+    LayerStack, Selector,
+};
 use lunatui_theme::{Theme, Variant};
 use lunatui_ui_tokens::Role;
-use lunatui_widgets::{RenderCx, Widget};
+use lunatui_widgets::{ItemControls, RenderCx, Widget};
 
 fn draw(widget: &dyn Widget) -> (Grid, ClusterTable, Theme) {
     let theme = Theme::builtin(Variant::Dark);
@@ -168,4 +173,84 @@ fn the_panel_stays_inside_a_small_area() {
         .area(area);
     assert!(panel.x + panel.width <= area.width);
     assert!(panel.y + panel.height <= area.height);
+}
+
+fn registered(widget: &dyn Widget) -> HitMap {
+    let theme = Theme::builtin(Variant::Dark);
+    let mut grid = Grid::new(80, 20);
+    let mut clusters = ClusterTable::new();
+    let mut hits = HitMap::new();
+    let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme).hit_map(&mut hits);
+    widget.render(Rect::new(0, 0, 80, 20), &mut cx);
+    hits
+}
+
+#[test]
+fn the_design_system_dialog_registers_the_same_named_controls()
+-> Result<(), Box<dyn std::error::Error>> {
+    let prompt = Dialog::prompt("Rename", "Enter the new name.", "draft", 5)
+        .controls(ItemControls::new(HitId(10)));
+    let hits = registered(&prompt);
+    let snapshot = Agent::snapshot(&hits, None);
+    for (role, name, id) in [
+        (AgentRole::Dialog, "Rename", 10),
+        (AgentRole::TextInput, "Rename", 11),
+        (AgentRole::Button, "Cancel", 12),
+        (AgentRole::Button, "OK", 13),
+    ] {
+        let control = snapshot
+            .find(Selector::new(role, name))
+            .map_err(|_| "one match")?
+            .ok_or("registered")?;
+        assert_eq!(control.id, HitId(id), "{name}");
+    }
+    assert_eq!(snapshot.controls().len(), 4);
+    let ids = (DialogControl::Panel.index(), DialogControl::Confirm.index());
+    assert_eq!(ids, (0, 3));
+    Ok(())
+}
+
+#[test]
+fn an_alert_dialog_holds_its_destructive_action_for_the_app()
+-> Result<(), Box<dyn std::error::Error>> {
+    let panel = AlertDialog::new("Discard draft?", "Your edits will be lost.")
+        .action("Discard")
+        .controls(ItemControls::new(HitId(20)));
+    let hits = registered(&panel);
+    let mut agent = Agent::new();
+    let held = agent.act(
+        &hits,
+        Selector::new(AgentRole::Button, "Discard"),
+        Action::Activate,
+    );
+    assert!(
+        matches!(held, Err(ActError::NeedsConfirmation(_))),
+        "{held:?}"
+    );
+    assert!(
+        agent.take().is_none(),
+        "nothing is queued until the app confirms"
+    );
+    agent.act(
+        &hits,
+        Selector::new(AgentRole::Button, "Cancel"),
+        Action::Activate,
+    )?;
+    assert!(agent.take().is_some(), "Cancel is not held");
+
+    let calm = AlertDialog::new("Discard draft?", "Your edits will be lost.")
+        .action("Discard")
+        .destructive(false)
+        .controls(ItemControls::new(HitId(20)));
+    let hits = registered(&calm);
+    agent.act(
+        &hits,
+        Selector::new(AgentRole::Button, "Discard"),
+        Action::Activate,
+    )?;
+    assert!(
+        agent.take().is_some(),
+        "a non-destructive action is not held"
+    );
+    Ok(())
 }
