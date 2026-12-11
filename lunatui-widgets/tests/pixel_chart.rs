@@ -3,8 +3,11 @@
 
 #![doc = include_str!("../README.md")]
 
+use core::num::NonZeroU32;
+
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
-use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget};
+use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget, VectorPackets};
+use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{Axis, Chart, Dataset, GraphType, LegendPosition, RenderCx, Widget};
 
@@ -15,6 +18,7 @@ struct Capture {
     accept: bool,
     attempts: usize,
     images: Vec<(ImageSource, Rect, i32)>,
+    vectors: Vec<(Rect, VectorPackets)>,
 }
 
 impl ImageSink for Capture {
@@ -38,6 +42,22 @@ impl ImageSink for Capture {
         }
         self.accept
     }
+
+    fn vector_target(&self, _: Rect) -> Option<PixelSize> {
+        self.size
+    }
+
+    fn submit_vector(
+        &mut self,
+        area: Rect,
+        encode: &mut dyn FnMut(NonZeroU32) -> Option<VectorPackets>,
+    ) -> bool {
+        let Some(packets) = self.accept.then(|| encode(NonZeroU32::MIN)).flatten() else {
+            return false;
+        };
+        self.vectors.push((area, packets));
+        true
+    }
 }
 
 fn capture(width: u32, height: u32) -> Capture {
@@ -48,7 +68,48 @@ fn capture(width: u32, height: u32) -> Capture {
         accept: true,
         attempts: 0,
         images: Vec::new(),
+        vectors: Vec::new(),
     }
+}
+
+#[test]
+fn auto_draws_lumen_vectors_and_keeps_the_cell_fallback() {
+    let samples = [(0.0, 0.0), (1.0, 1.0)];
+    let sets = [Dataset::new(&samples).graph_type(GraphType::Line)];
+    let area = Rect::new(0, 0, 6, 5);
+    let theme = Theme::builtin(Variant::Dark);
+    let config = ChartRenderConfig::new(
+        ChartRenderMode::Auto,
+        ChartCapabilities::default().with_lumen_vector(true),
+    );
+    let mut grid = Grid::new(area.width, area.height);
+    let mut clusters = ClusterTable::new();
+    let mut images = capture(32, 32);
+    let chart = Chart::new(&sets);
+    let state = chart.render_chart(
+        area,
+        &mut RenderCx::new(&mut grid, &mut clusters, &theme)
+            .image_sink(&mut images)
+            .chart_render_config(config),
+    );
+    assert_eq!(state.effective(), Some(ChartRenderMode::LumenVector));
+    assert_eq!(grid.row_display(4, &clusters), "└─────");
+    assert!(images.images.is_empty());
+    assert!(matches!(
+        &images.vectors[..],
+        [(plot, packets)] if *plot == Rect::new(1, 0, 5, 4)
+            && !packets.put.is_empty() && !packets.delete.is_empty()
+    ));
+    let native_row = grid.row_display(0, &clusters);
+    images.accept = false;
+    let state = chart.render_chart(
+        area,
+        &mut RenderCx::new(&mut grid, &mut clusters, &theme)
+            .image_sink(&mut images)
+            .chart_render_config(config),
+    );
+    assert_ne!(state.effective(), Some(ChartRenderMode::LumenVector));
+    assert_ne!(grid.row_display(0, &clusters), native_row);
 }
 
 fn draw(chart: &Chart<'_>, images: &mut Capture, width: u16, height: u16) -> (Grid, ClusterTable) {

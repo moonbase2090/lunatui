@@ -30,9 +30,17 @@ pub trait App {
     /// Handle one input event. Return [`ControlFlow::Break`] to quit (for example on `q`).
     fn update(&mut self, event: &Event) -> ControlFlow;
 
-    /// Provides the vector startup protocol for an application with vector drawings.
+    /// Provides the built-in vector capability query when image presentation is enabled.
     /// Without a successful reply, charts retain their existing fallback.
     fn vector_probe(&self) -> Option<VectorProbe> {
+        #[cfg(feature = "image-presenter")]
+        {
+            Some(VectorProbe {
+                query: lunatui_image::vector::probe_query()?,
+                reply: lunatui_image::vector::find_capabilities,
+            })
+        }
+        #[cfg(not(feature = "image-presenter"))]
         None
     }
 

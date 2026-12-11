@@ -1247,6 +1247,7 @@ name = "lunatui-image"
 version = "0.1.50"
 dependencies = [
  "image",
+ "lumen-vector-wire",
  "lunatui-core",
 ]
 

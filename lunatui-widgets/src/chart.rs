@@ -12,6 +12,8 @@ use crate::{Block, BorderType, RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "pixel-chart")]
 mod pixel;
+#[cfg(feature = "pixel-chart")]
+mod vector;
 
 fn clip_area_to_coordinates(area: Rect) -> Rect {
     Rect::new(
@@ -656,11 +658,29 @@ impl Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
+        let renderers = if self.pixels && cfg!(feature = "pixel-chart") {
+            &[
+                ChartRenderMode::LumenVector,
+                ChartRenderMode::Sextants,
+                ChartRenderMode::Braille,
+            ][..]
+        } else {
+            &[ChartRenderMode::Sextants, ChartRenderMode::Braille][..]
+        };
         let state = cx.chart_render_state(
             self.requested_mode,
             self.pixels && cfg!(feature = "pixel-chart"),
-            &[ChartRenderMode::Sextants, ChartRenderMode::Braille],
+            renderers,
         );
+        #[cfg(feature = "pixel-chart")]
+        let state = if state.effective() == Some(ChartRenderMode::LumenVector) {
+            if self.draw_vectors(rect, legend.as_ref(), &look, cx) {
+                return state;
+            }
+            state.without(ChartRenderMode::LumenVector)
+        } else {
+            state
+        };
         #[cfg(feature = "pixel-chart")]
         if self.pixels
             && cx.chart_uses_raster(state)
