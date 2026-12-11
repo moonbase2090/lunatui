@@ -168,7 +168,7 @@ impl Default for Session {
 }
 
 impl Session {
-    fn ingest(&mut self, line: &[u8]) -> bool {
+    pub(crate) fn ingest(&mut self, line: &[u8]) -> bool {
         let Ok(record) = serde_json::from_slice::<Record<'_>>(line) else {
             return false;
         };
