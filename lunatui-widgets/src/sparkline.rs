@@ -415,7 +415,10 @@ impl<T: SparklineValue> Sparkline<'_, T> {
         }
         let limit = usize::from(area.width).min(self.data.len());
         let text_modes: &[_] = if self.bars == NINE_LEVELS {
-            &[ChartRenderMode::PlainEighths]
+            &[
+                ChartRenderMode::BlendedEighths,
+                ChartRenderMode::PlainEighths,
+            ]
         } else {
             &[]
         };
@@ -424,6 +427,8 @@ impl<T: SparklineValue> Sparkline<'_, T> {
             self.pixels && cfg!(any(feature = "pixel-sparkline", feature = "pixel-cx")),
             text_modes,
         );
+        let cell_state = state.raster_fallback();
+        let blended = cell_state.effective() == Some(ChartRenderMode::BlendedEighths);
         #[cfg(any(feature = "pixel-sparkline", feature = "pixel-cx"))]
         let pixels = self.pixels && cx.chart_uses_raster(state);
         #[cfg(feature = "pixel-cx")]
@@ -451,14 +456,19 @@ impl<T: SparklineValue> Sparkline<'_, T> {
             if let Some(recording) = &mut recording {
                 recording.record(x, bar.sample());
             }
-            let (height, symbol, style) = match bar.sample() {
-                Some(value) => (
-                    scale_height(value.saturating_sub(floor), scale, area.height),
-                    None,
-                    bar.style,
-                ),
+            let (height, coverage, symbol, style) = match bar.sample() {
+                Some(value) => {
+                    let value = value.saturating_sub(floor);
+                    let (height, coverage) = if blended {
+                        chart_text::blended_eighths(value, scale, area.height)
+                    } else {
+                        (scale_height(value, scale, area.height), 1.0)
+                    };
+                    (height, coverage, None, bar.style)
+                }
                 None => (
                     u64::from(area.height).saturating_mul(8),
+                    1.0,
                     Some(self.absent_symbol),
                     Some(self.absent_style),
                 ),
@@ -467,7 +477,7 @@ impl<T: SparklineValue> Sparkline<'_, T> {
                 self.column_style(cx, index + 1 == limit),
                 style.unwrap_or_default(),
             );
-            self.paint_column(cx, x, area, height, symbol, column_style);
+            self.paint_column(cx, x, area, (height, coverage), symbol, column_style);
         }
         #[cfg(feature = "pixel-sparkline")]
         if let Some(recording) = recording
@@ -475,7 +485,7 @@ impl<T: SparklineValue> Sparkline<'_, T> {
         {
             return state;
         }
-        state.raster_fallback()
+        cell_state
     }
 
     fn paint_column(
@@ -483,30 +493,26 @@ impl<T: SparklineValue> Sparkline<'_, T> {
         cx: &mut RenderCx<'_>,
         x: u16,
         area: Rect,
-        height: u64,
+        (height, coverage): (u64, f32),
         symbol: Option<&str>,
         style: Style,
     ) {
         let mut remaining = height;
         for row in (0..area.height).rev() {
             let glyph = symbol.unwrap_or_else(|| self.bars.glyph(remaining));
-            if remaining > 8 {
-                remaining -= 8;
-            } else {
-                remaining = 0;
-            }
             let row_style = self
                 .row_styles
                 .get(usize::from(row))
                 .or_else(|| self.row_styles.last())
                 .copied()
                 .unwrap_or_default();
-            cx.put_char_patched(
-                x,
-                area.y.saturating_add(row),
-                first_char(glyph),
-                patch_style(style, row_style),
-            );
+            let y = area.y.saturating_add(row);
+            let mut style = patch_style(style, row_style);
+            if coverage < 1.0 && (1..=8).contains(&remaining) {
+                style = cx.chart_edge_style(x, y, style, coverage);
+            }
+            cx.put_char_patched(x, y, first_char(glyph), style);
+            remaining = remaining.saturating_sub(8);
         }
     }
 

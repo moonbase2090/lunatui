@@ -154,6 +154,10 @@ impl Native {
                 u32::from(self.cells.width) * 2,
                 u32::from(self.cells.height) * 3,
             ),
+            Marker::Octant | Marker::DiagonalWedge => (
+                u32::from(self.cells.width) * 2,
+                u32::from(self.cells.height) * 4,
+            ),
             Marker::Dot | Marker::Braille => return,
         };
         let Ok(column) = u32::try_from(window.column(point.0, i64::from(columns))) else {

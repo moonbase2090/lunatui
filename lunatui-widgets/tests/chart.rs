@@ -727,6 +727,123 @@ fn quadrant_and_sextant_markers_draw_their_glyphs() {
 }
 
 #[test]
+fn octants_and_wedges_select_their_own_plot_and_fall_back() {
+    use lunatui_core::subcell::GlyphCapabilities;
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+
+    let points = [(0.0, 0.0), (1.0, 1.0)];
+    let sets = [Dataset::new(&points).marker(Marker::Block)];
+    let theme = Theme::builtin(Variant::Dark);
+    let mut grid = Grid::new(4, 3);
+    let mut clusters = ClusterTable::new();
+
+    let all = GlyphCapabilities::default()
+        .octants(true)
+        .diagonal_wedges(true)
+        .sextants(true);
+    for (glyphs, requested, effective, top, bottom) in [
+        (
+            all,
+            Mode::Octants,
+            Mode::Octants,
+            "│  \u{1CEAB}",
+            "│\u{1CEA3}  ",
+        ),
+        (
+            all.octants(false),
+            Mode::Octants,
+            Mode::DiagonalWedges,
+            "│  \u{1FB62}",
+            "│\u{1FB3C}  ",
+        ),
+        (
+            all,
+            Mode::DiagonalWedges,
+            Mode::DiagonalWedges,
+            "│  \u{1FB62}",
+            "│\u{1FB3C}  ",
+        ),
+        (
+            all.diagonal_wedges(false),
+            Mode::DiagonalWedges,
+            Mode::Sextants,
+            "│  \u{1FB01}",
+            "│\u{1FB0F}  ",
+        ),
+    ] {
+        let chart = unit_axes(Chart::new(&sets)).chart_render_mode(requested);
+        let caps = ChartCapabilities::default().with_glyphs(glyphs);
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+            .chart_render_config(ChartRenderConfig::new(Mode::Braille, caps));
+        let state = chart.render_chart(Rect::new(0, 0, 4, 3), &mut cx);
+        assert_eq!(state.requested(), requested);
+        assert_eq!(state.effective(), Some(effective));
+        assert_eq!(
+            state.supported().any(|mode| mode == requested),
+            requested == effective
+        );
+        assert_eq!(grid.row_display(0, &clusters), top);
+        assert_eq!(grid.row_display(1, &clusters), bottom);
+    }
+}
+
+#[test]
+fn filled_datasets_only_report_the_eighth_blocks_they_draw() {
+    use lunatui_core::subcell::GlyphCapabilities;
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let glyphs = GlyphCapabilities::default()
+        .octants(true)
+        .diagonal_wedges(true)
+        .sextants(true);
+    let points = [(0.0, 0.5), (1.0, 0.75)];
+    for (graph, bottom) in [(GraphType::Bar, "│█ █"), (GraphType::StepArea, "│███")] {
+        let sets = [Dataset::new(&points).graph_type(graph)];
+        for mode in [Mode::Auto, Mode::Octants, Mode::DiagonalWedges] {
+            let chart = unit_axes(Chart::new(&sets)).chart_render_mode(mode);
+            for blocks in [true, false] {
+                let caps = ChartCapabilities::default().with_glyphs(glyphs.blocks(blocks));
+                let mut grid = Grid::new(4, 3);
+                let mut clusters = ClusterTable::new();
+                let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+                    .chart_render_config(ChartRenderConfig::new(Mode::Auto, caps));
+                let state = chart.render_chart(Rect::new(0, 0, 4, 3), &mut cx);
+                let expected = blocks.then_some(Mode::PlainEighths);
+                assert_eq!(state.requested(), mode);
+                assert_eq!(state.effective(), expected, "{graph:?}");
+                assert!(state.supported().eq(expected));
+                assert_eq!(grid.row_display(0, &clusters), "│  ▄");
+                assert_eq!(grid.row_display(1, &clusters), bottom);
+            }
+        }
+    }
+}
+
+#[test]
+fn horizontal_runs_in_wedge_mode_stay_flat_between_cell_edges() {
+    use lunatui_core::subcell::GlyphCapabilities;
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let glyphs = GlyphCapabilities::default().diagonal_wedges(true);
+    let caps = ChartCapabilities::default().with_glyphs(glyphs);
+    for (value, glyph) in [(0.8, '\u{1FB77}'), (0.7, '\u{1FB79}')] {
+        let points = [(0.0, value), (1.0, value)];
+        let sets = [Dataset::new(&points).graph_type(GraphType::Line)];
+        let mut grid = Grid::new(4, 3);
+        let mut clusters = ClusterTable::new();
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+            .chart_render_config(ChartRenderConfig::new(Mode::DiagonalWedges, caps));
+        unit_axes(Chart::new(&sets)).render(Rect::new(0, 0, 4, 3), &mut cx);
+        assert_eq!(
+            grid.row_display(0, &clusters),
+            format!("│{glyph}{glyph}{glyph}")
+        );
+    }
+}
+
+#[test]
 fn a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column() {
     let data = [(0.0, 0.25), (0.5, 1.0), (1.0, 0.5)];
     let sets = [Dataset::new(&data).graph_type(GraphType::StepArea)];
