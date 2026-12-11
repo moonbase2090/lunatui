@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use lunatui_core::{Attrs, Color, Grid, Rect, Style};
-use lunatui_layout::{Constraint, Flex, Layout};
+use lunatui_layout::{Constraint, Layout};
 use lunatui_look::{Area, GradientBar, Ramp, Spark};
 use lunatui_motion::{
     BorderDraw, Ease,
@@ -37,6 +37,12 @@ const STOPS: [[u8; 3]; 5] = [
     [54, 64, 68],
 ];
 const CATEGORY_TONES: [f32; 4] = [0.0, 0.18, 0.38, 0.65];
+const MARGIN: u16 = 2;
+const GUTTER: u16 = 2;
+const PANEL_GAP: u16 = 1;
+const AIRY_BODY: u16 = 26;
+const SHARE_BAR: u16 = 7;
+const CATEGORY: u16 = 12;
 
 fn style(fg: Color, bg: Color) -> Style {
     Style::new().fg(fg).bg(bg)
@@ -113,7 +119,7 @@ fn draw_capacity(
         || "—".to_owned(),
         |limit| format!("{:.1}%", 100.0 * used / f64::from(limit)),
     );
-    let values = VecSource::from_rows(vec![vec![
+    let figures = vec![
         rounded_count(used).to_string(),
         limit.map_or_else(|| "—".to_owned(), |limit| Count(limit).to_string()),
         remaining,
@@ -122,20 +128,19 @@ fn draw_capacity(
         frame
             .burn
             .map_or_else(|| "—".to_owned(), |rate| rounded_count(rate).to_string()),
-    ]]);
+    ];
     let load = limit.map_or(INK, |limit| pressure(used, limit));
-    Table::new(values, vec![Constraint::Fill(1); 6])
-        .header(
-            [
-                "In use",
-                "Limit",
-                "Available",
-                "Used",
-                "Compactions",
-                "Burn / min",
-            ]
-            .map(|label| (label, style(MUTED, BACKGROUND))),
-        )
+    let labels = [
+        "In use",
+        "Limit",
+        "Available",
+        "Used",
+        "Compactions",
+        "Burn / min",
+    ];
+    let columns = capacity_columns(&labels, &figures, inside.width);
+    Table::new(VecSource::from_rows(vec![figures]), columns)
+        .header(labels.map(|label| (label, style(MUTED, BACKGROUND))))
         .style(bold(INK, BACKGROUND))
         .cell_styles(move |_, column| {
             if column == 3 {
@@ -150,12 +155,41 @@ fn draw_capacity(
         );
 
     if let Some(limit) = limit.filter(|_| inside.height > 2) {
+        let bar = inside.y + if inside.height > 3 { 3 } else { 2 };
         GradientBar::new(ramp, f64::from(limit), BACKGROUND)
             .part(used, 0.0, 0.68)
             .phase(frame.phase)
             .tail(EDGE)
-            .render(Rect::new(inside.x, inside.y + 2, inside.width, 1), cx);
+            .render(Rect::new(inside.x, bar, inside.width, 1), cx);
     }
+}
+
+fn capacity_columns(labels: &[&str; 6], figures: &[String], width: u16) -> Vec<Constraint> {
+    let mut least = [0; 6];
+    for (cells, (label, figure)) in least.iter_mut().zip(labels.iter().zip(figures)) {
+        *cells =
+            u16::try_from(label.chars().count().max(figure.chars().count())).unwrap_or(u16::MAX);
+    }
+    let fits = [GUTTER, 1].into_iter().find_map(|gap| {
+        let need = least
+            .iter()
+            .map(|cells| cells.saturating_add(gap))
+            .sum::<u16>();
+        width.checked_sub(need).map(|spare| (gap, spare))
+    });
+    let Some((gap, spare)) = fits else {
+        return vec![Constraint::Fill(1); 6];
+    };
+    let even = spare / 6;
+    let mut rest = spare % 6;
+    least
+        .into_iter()
+        .map(|cells| {
+            let extra = u16::from(rest > 0);
+            rest = rest.saturating_sub(1);
+            Constraint::Length(cells + gap + even + extra)
+        })
+        .collect()
 }
 
 #[expect(
@@ -206,13 +240,18 @@ fn draw_breakdown(
         return;
     };
     let show_share = inside.width >= 54;
-    let gauge_width = if inside.width >= 65 { 11 } else { 0 };
+    let gauge_width = if inside.width >= 56 + GUTTER + SHARE_BAR {
+        inside.width - 56
+    } else {
+        0
+    };
     let table_area = Rect::new(
         inside.x,
         inside.y,
         inside.width - gauge_width,
         inside.height,
     );
+    let row_gap = u16::from(inside.height >= 8);
     let categories = frame.categories;
     let colors = CATEGORY_TONES.map(|tone| lunatui_look::cycle(ramp, tone, 0.0));
     let previous = session
@@ -222,21 +261,7 @@ fn draw_breakdown(
         .nth(1)
         .copied()
         .unwrap_or_else(|| sample.last_token_usage.categories());
-    let mut columns = vec![
-        Constraint::Length(2),
-        Constraint::Fill(1),
-        Constraint::Length(10),
-    ];
-    let mut labels = vec!["", "Category", "Tokens"];
-    let mut alignments = vec![Alignment::Left, Alignment::Left, Alignment::Right];
-    if show_share {
-        columns.push(Constraint::Length(8));
-        labels.push("Window");
-        alignments.push(Alignment::Right);
-    }
-    columns.extend([Constraint::Length(12), Constraint::Length(10)]);
-    labels.extend(["Trend", "Change"]);
-    alignments.extend([Alignment::Right, Alignment::Right]);
+    let (columns, labels, alignments) = breakdown_columns(inside.width, show_share, gauge_width);
 
     let mut rows = VecSource::new();
     for (index, (label, used)) in LABELS.into_iter().zip(categories).enumerate() {
@@ -248,17 +273,13 @@ fn draw_breakdown(
                 |limit| format!("{:.1}%", 100.0 * used / f64::from(limit)),
             ));
         }
-        row.push(String::new());
+        row.extend([String::new(), String::new()]);
         let current = i64::try_from(count.0).unwrap_or(i64::MAX);
         row.push(signed(current - i64::from(previous[index])));
         rows.push_row(row);
     }
     let trend_column = columns.len() - 2;
-    let trend = Layout::horizontal(columns.iter().copied())
-        .flex(Flex::Legacy)
-        .split(table_area)
-        .segments[trend_column];
-    Table::new(rows, columns)
+    let table = Table::new(rows, columns)
         .header(
             labels
                 .into_iter()
@@ -266,39 +287,83 @@ fn draw_breakdown(
         )
         .style(style(INK, BACKGROUND))
         .alignments(alignments)
+        .row_gap(row_gap)
         .cell_styles(|row: usize, column| {
             if column == 0 {
                 Style::new().fg(colors.get(row).copied().unwrap_or(INK))
             } else {
                 Style::new()
             }
-        })
-        .render(table_area, cx);
+        });
+    let trend = table.column_areas(table_area)[trend_column];
+    table.render(table_area, cx);
 
     let gauge = Rect::new(
-        table_area.x + table_area.width + u16::from(gauge_width != 0),
+        table_area.x + table_area.width + gauge_width.min(GUTTER),
         table_area.y,
-        gauge_width.saturating_sub(1),
+        gauge_width.saturating_sub(GUTTER),
         table_area.height,
     );
-    draw_category_plots(cx, [trend, gauge], sample.model_context_window, frame, ramp);
+    draw_category_plots(
+        cx,
+        [trend, gauge],
+        row_gap,
+        sample.model_context_window,
+        frame,
+        ramp,
+    );
+}
+
+fn breakdown_columns(
+    width: u16,
+    show_share: bool,
+    gauge_width: u16,
+) -> (Vec<Constraint>, Vec<&'static str>, Vec<Alignment>) {
+    let tight = show_share && width < 56;
+    let mut columns = vec![
+        Constraint::Length(2),
+        if gauge_width == 0 {
+            Constraint::Fill(1)
+        } else {
+            Constraint::Length(CATEGORY)
+        },
+        Constraint::Length(if tight { 9 } else { 10 }),
+    ];
+    let mut labels = vec!["", "Category", "Tokens"];
+    let mut alignments = vec![Alignment::Left, Alignment::Left, Alignment::Right];
+    if show_share {
+        columns.push(Constraint::Length(8));
+        labels.push("Window");
+        alignments.push(Alignment::Right);
+    }
+    let trend_gap = if tight { 1 } else { GUTTER };
+    columns.extend([
+        Constraint::Length(trend_gap),
+        Constraint::Length(12),
+        Constraint::Length(10),
+    ]);
+    labels.extend(["", "Trend", "Change"]);
+    alignments.extend([Alignment::Left, Alignment::Left, Alignment::Right]);
+    (columns, labels, alignments)
 }
 
 fn draw_category_plots(
     cx: &mut RenderCx<'_>,
     [trend, gauge]: [Rect; 2],
+    row_gap: u16,
     limit: Option<u32>,
     frame: &Frame<'_>,
     ramp: &Ramp,
 ) {
     let mut values = Vec::new();
+    let pitch = row_gap + 1;
     for (index, used) in frame
         .categories
         .into_iter()
-        .take(usize::from(trend.height.saturating_sub(1)))
+        .take(usize::from(trend.height.saturating_sub(1).div_ceil(pitch)))
         .enumerate()
     {
-        let row = u16::try_from(index).unwrap_or_default() + 1;
+        let row = u16::try_from(index).unwrap_or_default() * pitch + 1;
         let y = trend.y + row;
         frame.trend(
             index,
@@ -346,10 +411,10 @@ fn draw_turns(cx: &mut RenderCx<'_>, inside: Rect, session: &Session, frame: &Fr
     Table::new(
         values,
         vec![
-            Constraint::Length(8),
+            Constraint::Length(6),
             Constraint::Fill(1),
-            Constraint::Length(11),
-            Constraint::Length(10),
+            Constraint::Fill(1),
+            Constraint::Fill(1),
         ],
     )
     .header(
@@ -397,18 +462,30 @@ fn draw_growth(
         return;
     };
     let last = session.history.back().unwrap_or(first);
-    let axis = 9;
+    let limit = session
+        .sample
+        .and_then(|sample| sample.model_context_window);
+    let highest = session
+        .history
+        .iter()
+        .map(|turn| f64::from(turn.latest))
+        .fold(frame.used, f64::max);
+    let bound = scale_ceiling(
+        u32::try_from(rounded_count(highest).0).unwrap_or(u32::MAX),
+        limit,
+    );
+    let widest = limit
+        .map_or(0, |limit| Count(limit).to_string().len())
+        .max(Count(bound).to_string().len());
+    let axis = (u16::try_from(widest).unwrap_or(9) + GUTTER).min(inside.width / 2);
+    let mut values = Vec::new();
     let plot = Rect::new(
         inside.x + axis,
         inside.y,
         inside.width - axis,
         inside.height - 1,
     );
-    let mut values = Vec::new();
     frame.chart(usize::from(plot.width).saturating_mul(2), &mut values);
-    let limit = session
-        .sample
-        .and_then(|sample| sample.model_context_window);
     let peak = values.iter().copied().fold(frame.used, f64::max);
     let ceiling = scale_ceiling(
         u32::try_from(rounded_count(peak).0).unwrap_or(u32::MAX),
@@ -420,9 +497,13 @@ fn draw_growth(
         (plot.height / 2, ceiling / 2),
         (plot.height - 1, 0),
     ] {
-        Paragraph::new(Count(value).to_string())
-            .style(row_style)
-            .render(Rect::new(inside.x, inside.y + row, axis - 1, 1), cx);
+        let text = Count(value).to_string();
+        let room = axis.saturating_sub(GUTTER);
+        let width = u16::try_from(text.len()).unwrap_or(room).min(room);
+        Paragraph::new(text).style(row_style).render(
+            Rect::new(inside.x + room - width, inside.y + row, width, 1),
+            cx,
+        );
     }
     Area::new(ramp, &values, (0.0, f64::from(ceiling)), BACKGROUND)
         .phase(frame.phase)
@@ -462,18 +543,28 @@ pub(crate) fn draw(
     log_status: LogStatus,
 ) -> [Option<Rect>; 6] {
     Block::new().style(style(INK, BACKGROUND)).render(area, cx);
-    let capacity_height = if area.height >= 30 { 6 } else { 5 };
+    let wide = area.width >= 94;
+    let area = Rect::new(
+        area.x + MARGIN.min(area.width / 2),
+        area.y,
+        area.width.saturating_sub(2 * MARGIN),
+        area.height,
+    );
+    let roomy = area.height >= 30;
+    let capacity_height = if roomy { 6 } else { 5 };
     let outer = Layout::vertical([
         Constraint::Length(1),
+        Constraint::Length(u16::from(roomy)),
         Constraint::Length(capacity_height),
         Constraint::Fill(1),
+        Constraint::Length(u16::from(roomy)),
         Constraint::Length(1),
     ])
     .split(area);
-    let [header, capacity, body, footer] = outer.segments.as_slice() else {
+    let [header, _, capacity, body, _, footer] = outer.segments.as_slice() else {
         return [None; 6];
     };
-    Paragraph::new(" TOKENS   /   SESSION CONTEXT")
+    Paragraph::new("TOKENS   /   SESSION CONTEXT")
         .style(bold(GREEN, BACKGROUND))
         .render(*header, cx);
     let status = match log_status {
@@ -482,7 +573,7 @@ pub(crate) fn draw(
         LogStatus::Missing => "NO SESSION LOG",
         LogStatus::Unreadable => "SESSION LOG UNREADABLE",
     };
-    Paragraph::new(format!(" {status}    •    q quit"))
+    Paragraph::new(format!("{status}    •    q quit"))
         .style(style(MUTED, BACKGROUND))
         .render(*footer, cx);
     if matches!(log_status, LogStatus::Missing | LogStatus::Unreadable) {
@@ -500,42 +591,8 @@ pub(crate) fn draw(
         return [None; 6];
     }
 
-    let mut panels = [Some(*capacity), None, None, None, None, None];
-    if area.width >= 94 {
-        let columns = Layout::horizontal([Constraint::Fill(5), Constraint::Fill(4)]).split(*body);
-        if let [left, right] = columns.segments.as_slice() {
-            let rows = Layout::vertical([Constraint::Length(7), Constraint::Fill(1)]).split(*left);
-            if let [categories, turns] = rows.segments.as_slice() {
-                panels[1] = Some(*categories);
-                panels[3] = Some(*turns);
-                if frame.models.len() > 1 && turns.height >= 12 {
-                    let rows = Layout::vertical([Constraint::Fill(1), Constraint::Length(5)])
-                        .split(*turns);
-                    if let [turns, mix] = rows.segments.as_slice() {
-                        panels[3] = Some(*turns);
-                        panels[5] = Some(*mix);
-                    }
-                }
-            }
-            let rows = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
-            if let [chart, events] = rows.segments.as_slice() {
-                panels[2] = Some(*chart);
-                panels[4] = Some(*events);
-            }
-        }
-    } else {
-        let rows = Layout::vertical([
-            Constraint::Length(7),
-            Constraint::Fill(3),
-            Constraint::Fill(2),
-        ])
-        .split(*body);
-        if let [categories, chart, events] = rows.segments.as_slice() {
-            panels[1] = Some(*categories);
-            panels[2] = Some(*chart);
-            panels[4] = Some(*events);
-        }
-    }
+    let mut panels = place_panels(*body, wide, frame.models.len() > 1);
+    panels[0] = Some(*capacity);
     let ramp = Ramp::new(&STOPS);
     for (index, (slot, title)) in panels.iter_mut().zip(TITLES).enumerate() {
         let Some(area) = *slot else { continue };
@@ -556,6 +613,55 @@ pub(crate) fn draw(
     panels
 }
 
+fn place_panels(body: Rect, wide: bool, models: bool) -> [Option<Rect>; 6] {
+    let categories_height = if body.height >= AIRY_BODY { 10 } else { 7 };
+    let mut panels = [None; 6];
+    if wide {
+        let columns = Layout::horizontal(if body.width < 116 {
+            [Constraint::Fill(3), Constraint::Fill(2)]
+        } else {
+            [Constraint::Fill(5), Constraint::Fill(4)]
+        })
+        .spacing(PANEL_GAP.cast_signed())
+        .split(body);
+        if let [left, right] = columns.segments.as_slice() {
+            let rows =
+                Layout::vertical([Constraint::Length(categories_height), Constraint::Fill(1)])
+                    .split(*left);
+            if let [categories, turns] = rows.segments.as_slice() {
+                panels[1] = Some(*categories);
+                panels[3] = Some(*turns);
+                if models && turns.height >= 12 {
+                    let rows = Layout::vertical([Constraint::Fill(1), Constraint::Length(5)])
+                        .split(*turns);
+                    if let [turns, mix] = rows.segments.as_slice() {
+                        panels[3] = Some(*turns);
+                        panels[5] = Some(*mix);
+                    }
+                }
+            }
+            let rows = Layout::vertical([Constraint::Fill(3), Constraint::Fill(2)]).split(*right);
+            if let [chart, events] = rows.segments.as_slice() {
+                panels[2] = Some(*chart);
+                panels[4] = Some(*events);
+            }
+        }
+    } else {
+        let rows = Layout::vertical([
+            Constraint::Length(categories_height),
+            Constraint::Fill(3),
+            Constraint::Fill(2),
+        ])
+        .split(body);
+        if let [categories, chart, events] = rows.segments.as_slice() {
+            panels[1] = Some(*categories);
+            panels[2] = Some(*chart);
+            panels[4] = Some(*events);
+        }
+    }
+    panels
+}
+
 pub(crate) fn fade_panels(grid: &mut Grid, panels: [Option<Rect>; 6], frame: &Frame<'_>) {
     let duration = Duration::from_secs(1);
     let palette = Palette::new([213, 232, 226], [5, 15, 14]);
@@ -567,6 +673,174 @@ pub(crate) fn fade_panels(grid: &mut Grid, panels: [Option<Rect>; 6], frame: &Fr
             let elapsed = duration.mul_f32(progress);
             fade.render(elapsed, grid, area, &palette);
             border.render(elapsed, grid, area, &palette);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use lunatui_core::{ClusterTable, Grid, Rect};
+    use lunatui_motion::MotionPolicy;
+    use lunatui_theme::{Theme, Variant};
+    use lunatui_widgets::RenderCx;
+
+    use super::{GUTTER, MARGIN};
+    use crate::presentation::Presentation;
+    use crate::session::{LogStatus, Session};
+
+    fn session() -> Session {
+        session_with(&[61_250, 96_400, 134_786, 162_523], 272_000)
+    }
+
+    fn session_with(inputs: &[u32], window: u32) -> Session {
+        let mut session = Session::default();
+        for (turn, &input) in inputs.iter().enumerate() {
+            let started = format!(
+                r#"{{"type":"event_msg","timestamp":"2026-01-01T20:0{turn}:00Z","payload":{{"type":"task_started"}}}}"#
+            );
+            let usage = format!(
+                r#"{{"type":"event_msg","timestamp":"2026-01-01T20:0{turn}:30Z","payload":{{"type":"token_count","info":{{"last_token_usage":{{"input_tokens":{input},"cached_input_tokens":{},"output_tokens":978,"reasoning_output_tokens":412,"total_tokens":{}}},"model_context_window":{window}}}}}}}"#,
+                input / 10 * 8,
+                input + 978,
+            );
+            assert!(session.ingest(started.as_bytes()));
+            assert!(session.ingest(usage.as_bytes()));
+        }
+        session
+    }
+
+    fn screen(width: u16, height: u16) -> Vec<Vec<char>> {
+        screen_of(&session(), width, height)
+    }
+
+    fn screen_of(session: &Session, width: u16, height: u16) -> Vec<Vec<char>> {
+        let mut presentation = Presentation::new(session, MotionPolicy::new(true));
+        let frame = presentation.frame(std::time::Duration::ZERO);
+        let theme = Theme::builtin(Variant::Dark);
+        let mut grid = Grid::new(width, height);
+        let mut clusters = ClusterTable::new();
+        super::draw(
+            &mut RenderCx::new(&mut grid, &mut clusters, &theme),
+            Rect::new(0, 0, width, height),
+            session,
+            &frame,
+            LogStatus::Following,
+        );
+        grid.display_text(&clusters)
+            .lines()
+            .map(|line| line.chars().collect())
+            .collect()
+    }
+
+    fn find(line: &[char], text: &str) -> Option<usize> {
+        let text: Vec<char> = text.chars().collect();
+        line.windows(text.len()).position(|window| window == text)
+    }
+
+    fn is_braille(c: char) -> bool {
+        ('\u{2800}'..='\u{28ff}').contains(&c)
+    }
+
+    fn blanks_before(line: &[char], column: usize) -> usize {
+        line[..column]
+            .iter()
+            .rev()
+            .take_while(|c| **c == ' ')
+            .count()
+    }
+
+    #[test]
+    fn content_keeps_a_margin_from_the_terminal_edges() {
+        for (width, height) in [(80, 24), (130, 38), (160, 48)] {
+            let rows = screen(width, height);
+            for row in &rows {
+                let margin = usize::from(MARGIN);
+                assert!(row[..margin].iter().all(|c| *c == ' '), "{row:?}");
+                assert!(
+                    row[row.len() - margin..].iter().all(|c| *c == ' '),
+                    "{row:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn category_figures_keep_a_gutter_and_the_trend_label_starts_its_chart() {
+        for (width, height) in [(80, 24), (130, 38), (160, 48)] {
+            let rows = screen(width, height);
+            let header = rows
+                .iter()
+                .find(|row| find(row, "Category").is_some())
+                .unwrap_or_else(|| unreachable!("the category table is drawn at {width}x{height}"));
+            let label = find(header, "Trend").unwrap_or_else(|| unreachable!("a trend label"));
+            let mut charted = 0;
+            for name in ["Cached input", "Fresh input", "Response", "Reasoning"] {
+                let row = rows
+                    .iter()
+                    .find(|row| find(row, name).is_some())
+                    .unwrap_or_else(|| unreachable!("a {name} row"));
+                let chart = row
+                    .iter()
+                    .position(|c| is_braille(*c))
+                    .unwrap_or_else(|| unreachable!("a {name} trend"));
+                assert_eq!(chart, label, "{width}x{height} {name}");
+                assert!(row[chart - usize::from(GUTTER) - 1] == '%', "{row:?}");
+                assert!(blanks_before(row, chart) >= usize::from(GUTTER), "{row:?}");
+                charted += 1;
+            }
+            assert_eq!(charted, 4);
+        }
+    }
+
+    #[test]
+    fn wide_layouts_separate_the_columns_and_the_panels() {
+        for (width, height) in [(130, 38), (160, 48)] {
+            let rows = screen(width, height);
+            let header = rows
+                .iter()
+                .find(|row| find(row, "Net change").is_some())
+                .unwrap_or_else(|| unreachable!("the turns table is drawn at {width}x{height}"));
+            let window = find(header, "In window").unwrap_or_else(|| unreachable!("a label"));
+            let net = find(header, "Net change").unwrap_or_else(|| unreachable!("a label"));
+            assert!(
+                net - (window + "In window".len()) >= usize::from(GUTTER),
+                "{header:?}"
+            );
+            let titles = rows
+                .iter()
+                .find(|row| find(row, "CONTEXT PER TURN").is_some())
+                .unwrap_or_else(|| unreachable!("the chart panel"));
+            assert!(find(titles, "╮ ╭").is_some(), "{titles:?}");
+            assert!(find(titles, "╮╭").is_none(), "{titles:?}");
+        }
+    }
+
+    #[test]
+    fn the_axis_fits_a_ceiling_above_the_window_limit() {
+        let session = session_with(&[40_000, 114_032], 99_999);
+        for (width, height) in [(80, 24), (130, 38)] {
+            let rows = screen_of(&session, width, height);
+            let top = rows
+                .iter()
+                .position(|row| find(row, "CONTEXT PER TURN").is_some())
+                .unwrap_or_else(|| unreachable!("the chart panel at {width}x{height}"));
+            let label: String = rows[top + 1].iter().collect();
+            assert!(label.contains("115,010"), "{width}x{height}: {label:?}");
+        }
+    }
+
+    #[test]
+    fn the_window_share_shows_from_the_same_width_as_before() {
+        for (width, height) in [(104, 30), (108, 30), (112, 30)] {
+            let rows = screen(width, height);
+            let header = rows
+                .iter()
+                .find(|row| find(row, "Category").is_some())
+                .unwrap_or_else(|| unreachable!("the category table at {width}x{height}"));
+            assert!(
+                find(header, "Window").is_some(),
+                "{width}x{height}: {header:?}"
+            );
         }
     }
 }
