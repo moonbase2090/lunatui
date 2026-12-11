@@ -265,3 +265,84 @@ fn the_opening_reveals_bands_in_order_and_reduced_motion_snaps() {
     assert!(reduced.folder() >= 1.0);
     assert!(!reduced.active());
 }
+
+fn ready_screen(width: u16, height: u16) -> io::Result<Vec<Vec<char>>> {
+    let fixture = tempfile::tempdir()?;
+    write_fixture(fixture.path())?;
+    let mut app = DiskApp {
+        root_label: "~".to_owned(),
+        motion: Motion::new(MotionPolicy::new(true)),
+        theme: view::theme(),
+        state: State::Ready(Browser::new(scan::scan(fixture.path(), |_| true)?)),
+        measurements: None,
+    };
+    let (grid, clusters) = render_once(&mut app, width, height);
+    Ok((0..height)
+        .map(|row| {
+            let mut line: Vec<char> = grid.row_display(row, &clusters).chars().collect();
+            line.resize(usize::from(width), ' ');
+            line
+        })
+        .collect())
+}
+
+fn find(line: &[char], text: &str) -> Option<usize> {
+    let text: Vec<char> = text.chars().collect();
+    line.windows(text.len()).position(|window| window == text)
+}
+
+#[test]
+fn content_keeps_a_margin_and_a_gap_above_the_key_help() -> io::Result<()> {
+    for (width, height) in [(80, 24), (130, 38), (160, 48)] {
+        let rows = ready_screen(width, height)?;
+        for row in &rows {
+            assert!(row[..2].iter().all(|c| *c == ' '), "{row:?}");
+            assert!(row[row.len() - 2..].iter().all(|c| *c == ' '), "{row:?}");
+        }
+        let help = rows.len() - 1;
+        assert!(find(&rows[help], "q Quit").is_some(), "{:?}", rows[help]);
+        let gap = rows[help - 1].iter().all(|c| *c == ' ');
+        assert_eq!(gap, height >= 30, "{width}x{height}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_scan_chart_label_starts_its_chart_and_log_text_lines_up() -> io::Result<()> {
+    for (width, height) in [(80, 24), (130, 38), (160, 48)] {
+        let rows = ready_screen(width, height)?;
+        let header = rows
+            .iter()
+            .find(|row| find(row, "Scan I/O").is_some())
+            .unwrap_or_else(|| unreachable!("the folder table at {width}x{height}"));
+        let label = find(header, "Scan I/O").unwrap_or_default();
+        let charts: Vec<usize> = rows
+            .iter()
+            .filter_map(|row| {
+                row.iter()
+                    .position(|c| ('\u{2800}'..='\u{28ff}').contains(c))
+            })
+            .collect();
+        assert!(!charts.is_empty(), "{width}x{height}");
+        assert!(
+            charts.iter().all(|&chart| chart == label),
+            "{charts:?} {label}"
+        );
+        assert!(
+            header[label - 2..label].iter().all(|c| *c == ' '),
+            "{header:?}"
+        );
+        if width >= 94 {
+            let complete = rows
+                .iter()
+                .find_map(|row| find(row, "Scan complete"))
+                .unwrap_or_else(|| unreachable!("the scan log at {width}x{height}"));
+            let started = rows
+                .iter()
+                .find_map(|row| find(row, "Scan started"))
+                .unwrap_or_else(|| unreachable!("the scan log at {width}x{height}"));
+            assert_eq!(complete, started, "{width}x{height}");
+        }
+    }
+    Ok(())
+}

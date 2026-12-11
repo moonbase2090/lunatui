@@ -20,6 +20,12 @@ use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
 use crate::{DiskApp, Motion, State};
 
 const METER_COLUMN: usize = 3;
+/// Columns between the terminal's left and right edges and the content.
+const MARGIN: u16 = 2;
+/// Columns between two table columns, and before a chart drawn in a table.
+const GUTTER: u16 = 2;
+/// Where scan log text starts: after the elapsed time and a gutter.
+const LOG_TEXT: u16 = 9;
 const RAMP: [[u8; 3]; 5] = [
     [52, 201, 140],
     [56, 150, 140],
@@ -109,9 +115,9 @@ impl DiskApp {
             .style(look(cx, Token::TextPrimary))
             .render(area, cx);
         let body = Rect::new(
-            area.x + 1,
+            area.x + MARGIN.min(area.width / 2),
             area.y,
-            area.width.saturating_sub(2),
+            area.width.saturating_sub(2 * MARGIN),
             area.height,
         );
         let path = match &self.state {
@@ -168,9 +174,16 @@ impl DiskApp {
         }
         self.usage(counts, shown, bar_area, cx);
 
+        // With room, a blank row separates the panels from the key help below them.
+        let footer_gap = u16::from(body.height >= 30);
         let edges = self.panels(
             counts,
-            Rect::new(body.x, body.y + 9, body.width, body.height - 10),
+            Rect::new(
+                body.x,
+                body.y + 9,
+                body.width,
+                body.height - 10 - footer_gap,
+            ),
             cx,
         );
         text(
@@ -513,15 +526,15 @@ impl DiskApp {
                 &scanning.progress.events
             }
             State::Ready(browser) => {
+                let ok = reveal.style(look(cx, Token::Ok));
+                let line = row(area, 0);
                 text(
-                    format!(
-                        "{}   Scan complete",
-                        format_duration(browser.inventory.duration)
-                    ),
-                    row(area, 0),
-                    reveal.style(look(cx, Token::Ok)),
+                    format_duration(browser.inventory.duration),
+                    column(line, 0, LOG_TEXT),
+                    ok,
                     cx,
                 );
+                text("Scan complete", column(line, LOG_TEXT, area.width), ok, cx);
                 &browser.inventory.events
             }
             State::Failed(_) => return,
@@ -530,7 +543,7 @@ impl DiskApp {
         for (index, event) in (1_u16..).zip(events.iter().rev().take(usize::from(max_rows))) {
             text(
                 format_duration(event.elapsed),
-                column(row(area, index), 0, 9),
+                column(row(area, index), 0, LOG_TEXT),
                 muted,
                 cx,
             );
@@ -541,14 +554,21 @@ impl DiskApp {
                     event.counts.files,
                     format_bytes(event.counts.bytes)
                 ),
-                column(row(area, index), 9, area.width),
+                column(row(area, index), LOG_TEXT, area.width),
                 ink,
                 cx,
             );
         }
         if events.len() < usize::from(area.height.saturating_sub(1)) {
             let index = u16::try_from(events.len()).unwrap_or_default() + 1;
-            text("0.00s    Scan started", row(area, index), muted, cx);
+            let line = row(area, index);
+            text("0.00s", column(line, 0, LOG_TEXT), muted, cx);
+            text(
+                "Scan started",
+                column(line, LOG_TEXT, area.width),
+                muted,
+                cx,
+            );
         }
     }
 }
@@ -634,7 +654,7 @@ fn folder_table(
                     folder.counts.files.to_string(),
                 ];
                 if trends {
-                    row.push(String::new());
+                    row.extend([String::new(), String::new()]);
                 }
                 let rank = u16::try_from(window.offset + index).unwrap_or(u16::MAX);
                 let color = reveal.ink(lunatui_look::cycle(
@@ -711,6 +731,7 @@ fn folder_styles(selected: bool, color: Color, reveal: Reveal, cx: &RenderCx<'_>
         name,
         secondary,
         secondary,
+        Style::new(),
         Style::new().fg(accent),
     ]
 }
@@ -737,23 +758,29 @@ fn folder_positions(folders: &[FolderRow], motion: Option<&Motion>, visible: u16
     positions
 }
 
+/// The folder table's columns. Folder names and the share meter split the spare width two
+/// to one, so a wide panel grows the meter instead of leaving a gap after each name. The scan
+/// chart follows a gutter, with its label where the chart starts.
 fn folder_columns(trends: bool, meters: bool) -> Vec<(Constraint, &'static str, Alignment)> {
     let mut columns = vec![
         (Constraint::Length(2), "", Alignment::Left),
-        (Constraint::Fill(1), "Folder", Alignment::Left),
+        (
+            Constraint::Fill(if meters { 2 } else { 1 }),
+            "Folder",
+            Alignment::Left,
+        ),
         (Constraint::Length(10), "Allocated", Alignment::Right),
         (Constraint::Length(6), "Share", Alignment::Right),
         (Constraint::Length(8), "Files", Alignment::Right),
     ];
     if trends {
-        columns.push((
-            Constraint::Length(TREND_CELLS + 2),
-            " Scan I/O",
-            Alignment::Right,
-        ));
+        columns.extend([
+            (Constraint::Length(GUTTER), "", Alignment::Left),
+            (Constraint::Length(TREND_CELLS), "Scan I/O", Alignment::Left),
+        ]);
     }
     if meters {
-        columns.insert(METER_COLUMN, (Constraint::Length(10), "", Alignment::Left));
+        columns.insert(METER_COLUMN, (Constraint::Fill(1), "", Alignment::Left));
     }
     columns
 }
@@ -785,7 +812,7 @@ impl FolderCharts<'_> {
                 .least_span(16.0)
                 .scroll(scroll)
                 .phase(self.phase)
-                .render(column(row(self.trend, position), 2, TREND_CELLS), cx);
+                .render(column(row(self.trend, position), 0, TREND_CELLS), cx);
             if let Some(meter) = self.meter {
                 let share = self
                     .window
