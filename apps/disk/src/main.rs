@@ -3,6 +3,7 @@
 
 #![doc = include_str!("../README.md")]
 
+mod motion;
 mod scan;
 mod view;
 
@@ -16,12 +17,14 @@ use std::time::{Duration, Instant};
 
 use lunatui::{App, ControlFlow, RunOptions, is_quit, run};
 use lunatui_core::{ClusterTable, Grid, Rect};
+use lunatui_motion::MotionPolicy;
 use lunatui_runtime::RenderFrame;
 use lunatui_term::{Event, KeyCode, terminal_size};
 use lunatui_theme::Theme;
 use lunatui_widgets::RenderCx;
 
-use scan::{Counts, Inventory, Progress};
+use motion::Motion;
+use scan::{Counts, FolderRow, Inventory, Progress, ROW_PREVIEW_LIMIT};
 
 enum Update {
     Progress(Progress),
@@ -148,6 +151,7 @@ enum State {
 struct Measurements {
     scan: Option<(Counts, usize, Duration)>,
     frames: Vec<u128>,
+    skipped_slots: u64,
 }
 
 impl Measurements {
@@ -165,9 +169,10 @@ impl Measurements {
             self.frames.sort_unstable();
             let n = self.frames.len();
             eprintln!(
-                "frames={n} median_us={} p95_us={}",
+                "frames={n} median_us={} p95_us={} skipped_clock_slots={}",
                 self.frames[n.div_ceil(2) - 1],
-                self.frames[(n * 95).div_ceil(100) - 1]
+                self.frames[(n * 95).div_ceil(100) - 1],
+                self.skipped_slots,
             );
         }
     }
@@ -176,17 +181,27 @@ impl Measurements {
 struct DiskApp {
     state: State,
     root_label: String,
+    motion: Motion,
     theme: Theme,
     measurements: Option<Rc<RefCell<Measurements>>>,
 }
 
 impl DiskApp {
     fn prepare(&mut self) -> Option<Instant> {
-        let started = self.measurements.as_ref().map(|_| Instant::now());
-        let State::Scanning(scanning) = &mut self.state else {
-            return None;
+        let now = Instant::now();
+        let skipped = self
+            .motion
+            .frame(now, matches!(self.state, State::Scanning(_)));
+        let started = self.measurements.as_ref().map(|_| now);
+        if let (State::Scanning(_), Some(measurements)) = (&self.state, &self.measurements) {
+            measurements.borrow_mut().skipped_slots += skipped;
+        }
+        let result = if let State::Scanning(scanning) = &mut self.state {
+            scanning.update()
+        } else {
+            None
         };
-        if let Some(result) = scanning.update() {
+        if let Some(result) = result {
             self.state = match result {
                 Ok(inventory) => {
                     if let Some(measurements) = &self.measurements {
@@ -196,13 +211,34 @@ impl DiskApp {
                             inventory.duration,
                         ));
                     }
+                    let root = &inventory.folders[0];
+                    let finished_rows: Vec<_> = root
+                        .children
+                        .iter()
+                        .take(ROW_PREVIEW_LIMIT)
+                        .map(|&id| FolderRow::new(id, &inventory.folders[id]))
+                        .collect();
+                    self.motion.retarget_rows(finished_rows.iter(), root.counts);
                     State::Ready(Browser::new(inventory))
                 }
                 Err(error) => State::Failed(error.to_string()),
             };
-            return None;
         }
-        started
+        if let State::Scanning(scanning) = &self.state {
+            let preview = &scanning.progress;
+            self.motion
+                .retarget_rows(preview.folders.iter(), preview.counts);
+        }
+        self.motion.retarget_counts(self.counts());
+        started.filter(|_| matches!(self.state, State::Scanning(_)))
+    }
+
+    fn counts(&self) -> Counts {
+        match &self.state {
+            State::Scanning(scanning) => scanning.progress.counts,
+            State::Ready(browser) => browser.inventory.folders[browser.folder].counts,
+            State::Failed(_) => Counts::default(),
+        }
     }
 
     fn record(&self, started: Option<Instant>) {
@@ -221,18 +257,23 @@ impl App for DiskApp {
             return ControlFlow::Break;
         }
         if let (Event::Key(key), State::Ready(browser)) = (event, &mut self.state) {
+            let before = browser.folder;
             browser.key(key.code);
+            if browser.folder != before {
+                self.motion.navigate();
+            }
         }
         ControlFlow::Continue
     }
 
     fn needs_animation_frames(&self) -> bool {
-        matches!(self.state, State::Scanning(_))
+        matches!(self.state, State::Scanning(_)) || self.motion.active()
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
         let started = self.prepare();
-        self.paint(area, &mut RenderCx::new(grid, clusters, &self.theme));
+        let edges = self.paint(area, &mut RenderCx::new(grid, clusters, &self.theme));
+        view::reveal_edges(grid, edges);
         self.record(started);
     }
 
@@ -243,7 +284,8 @@ impl App for DiskApp {
         let mut context = RenderCx::new(grid, clusters, &self.theme)
             .render_mode(mode)
             .image_sink(images);
-        self.paint(area, &mut context);
+        let edges = self.paint(area, &mut context);
+        view::reveal_edges(grid, edges);
         self.record(started);
     }
 }
@@ -290,6 +332,7 @@ fn main() -> io::Result<()> {
     let (width, height) = terminal_size().unwrap_or((100, 32));
     let measurements = measure.then(|| Rc::new(RefCell::new(Measurements::default())));
     let app = DiskApp {
+        motion: Motion::new(MotionPolicy::from_env()),
         state: State::Scanning(Scanning::new(root)),
         root_label,
         theme: view::theme(),

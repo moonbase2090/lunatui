@@ -15,11 +15,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const FILE_LIMIT: usize = 24;
+pub(super) const ROW_PREVIEW_LIMIT: usize = 24;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
 pub(super) const TREND_CELLS: u16 = 10;
 const TREND_SAMPLES: usize = TREND_CELLS as usize * 2;
 const EVENT_LIMIT: usize = 14;
-const SAMPLE_MS: u128 = 200;
+const SAMPLE_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Default)]
 pub(super) struct Activity(VecDeque<(u128, u64)>);
@@ -39,10 +40,22 @@ impl Activity {
     }
 
     pub(super) fn samples(&self) -> [f64; TREND_SAMPLES] {
-        let end = self.0.back().map_or(0, |&(tick, _)| tick);
+        self.samples_ending(self.0.back().map_or(0, |&(tick, _)| tick))
+    }
+
+    pub(super) fn sliding_samples(&self, elapsed: Duration) -> ([f64; TREND_SAMPLES], f64) {
+        let period = SAMPLE_INTERVAL.as_millis();
+        let end = elapsed.as_millis() / period;
+        let scroll =
+            (elapsed.as_secs_f64() % SAMPLE_INTERVAL.as_secs_f64()) / SAMPLE_INTERVAL.as_secs_f64();
+        (self.samples_ending(end), scroll)
+    }
+
+    fn samples_ending(&self, end: u128) -> [f64; TREND_SAMPLES] {
         let mut values = [0.0; TREND_SAMPLES];
         for &(tick, bytes) in &self.0 {
-            if let Ok(offset) = usize::try_from(end - tick)
+            if let Some(relative) = end.checked_sub(tick)
+                && let Ok(offset) = usize::try_from(relative)
                 && offset < TREND_SAMPLES
             {
                 values[TREND_SAMPLES - 1 - offset] = mib(bytes);
@@ -57,7 +70,7 @@ pub(super) fn mib(bytes: u64) -> f64 {
         + f64::from(u32::try_from(bytes & u64::from(u32::MAX)).unwrap_or_default()) / 1_048_576.0
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Counts {
     pub(super) bytes: u64,
     pub(super) files: usize,
@@ -101,14 +114,16 @@ impl Folder {
 }
 
 pub(super) struct FolderRow {
+    pub(super) id: usize,
     pub(super) name: PathBuf,
     pub(super) counts: Counts,
     pub(super) activity: Activity,
 }
 
-impl From<&Folder> for FolderRow {
-    fn from(folder: &Folder) -> Self {
+impl FolderRow {
+    pub(super) fn new(id: usize, folder: &Folder) -> Self {
         Self {
+            id,
             name: folder
                 .path
                 .file_name()
@@ -236,16 +251,18 @@ impl Scanner {
 
     fn snapshot(&self, current: &Path) -> Progress {
         let root = &self.folders[0];
-        let mut children: Vec<_> = root.children.iter().map(|&id| &self.folders[id]).collect();
-        children.sort_unstable_by(|left, right| folder_rank(left, right));
+        let mut children = root.children.clone();
+        children.sort_unstable_by(|&left, &right| {
+            folder_rank(&self.folders[left], &self.folders[right])
+        });
         Progress {
             counts: root.counts,
             current: current.to_owned(),
             unreadable: self.unreadable,
             folders: children
                 .into_iter()
-                .take(FILE_LIMIT)
-                .map(FolderRow::from)
+                .take(ROW_PREVIEW_LIMIT)
+                .map(|id| FolderRow::new(id, &self.folders[id]))
                 .collect(),
             files: root.files.clone(),
             events: self.events.clone(),
@@ -270,7 +287,7 @@ impl Scanner {
             }
             let bytes = allocated_size(metadata);
             let found = self.started.elapsed();
-            let tick = found.as_millis() / SAMPLE_MS;
+            let tick = found.as_millis() / SAMPLE_INTERVAL.as_millis();
             let mut ancestor = Some(id);
             while let Some(index) = ancestor {
                 let folder = &mut self.folders[index];

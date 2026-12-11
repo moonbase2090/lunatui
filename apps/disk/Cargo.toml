@@ -15,6 +15,8 @@ path = "src/main.rs"
 [dependencies]
 lunatui = { path = "../../lunatui" }
 lunatui-core = { path = "../../lunatui-core" }
+lunatui-look = { path = "../../lunatui-look" }
+lunatui-motion = { path = "../../lunatui-motion" }
 lunatui-runtime = { path = "../../lunatui-runtime" }
 lunatui-term = { path = "../../lunatui-term" }
 lunatui-text = { path = "../../lunatui-text" }
