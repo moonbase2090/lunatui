@@ -97,8 +97,6 @@ impl Screen {
         self.answers.extend(outcome);
     }
 
-    // ---- what a person does ----
-
     fn esc(&mut self) {
         let event = Event::Key(KeyEvent::press(KeyCode::Esc));
         let route = self.layers.handle(&event, &mut self.focus);
@@ -149,8 +147,6 @@ impl Screen {
         self.frame();
         Ok(())
     }
-
-    // ---- what an agent does ----
 
     fn selector<'a>(&self, role: Role, name: &'a str) -> Selector<'a> {
         Selector::new(role, name).layer(self.state.layer())
@@ -268,7 +264,6 @@ fn an_alert_has_a_panel_and_one_button_and_a_prompt_adds_its_field() -> Test {
 
 #[test]
 fn confirm_cancel_and_dismiss_reach_the_same_state_by_pointer_keys_and_agent() -> Test {
-    // Confirm
     let mut pointer = Screen::open(DialogKind::Confirm, false);
     pointer.press(DialogFocus::Confirm)?;
     let mut keys = Screen::open(DialogKind::Confirm, false);
@@ -285,7 +280,6 @@ fn confirm_cancel_and_dismiss_reach_the_same_state_by_pointer_keys_and_agent() -
         "focus goes back to the opener"
     );
 
-    // Cancel
     let mut pointer = Screen::open(DialogKind::Confirm, false);
     pointer.press(DialogFocus::Cancel)?;
     let mut keys = Screen::open(DialogKind::Confirm, false);
@@ -297,7 +291,6 @@ fn confirm_cancel_and_dismiss_reach_the_same_state_by_pointer_keys_and_agent() -
     assert_eq!(pointer.view(), agent.view());
     assert_eq!(agent.answers, vec![DialogOutcome::Cancelled]);
 
-    // Escape
     let mut keys = Screen::open(DialogKind::Confirm, false);
     keys.esc();
     let mut agent = Screen::open(DialogKind::Confirm, false);
@@ -372,7 +365,6 @@ fn a_destructive_confirm_waits_for_the_app_and_only_a_confirmed_request_acts() -
     assert_eq!(screen.answers, vec![DialogOutcome::Confirmed]);
     assert!(!screen.state.is_open());
 
-    // Cancel and Escape are not destructive and are never held.
     let mut screen = Screen::open(DialogKind::Confirm, true);
     screen.ask(Role::Button, "Cancel", Action::Activate)?;
     assert_eq!(screen.answers, vec![DialogOutcome::Cancelled]);
