@@ -82,8 +82,7 @@ pub(crate) fn octant(mask: u8) -> char {
 }
 
 pub(crate) fn diagonal_wedge(mask: u8) -> char {
-    // Each mask samples the glyph at the centers of a row-major 2×4 grid.
-    const WEDGES: [(u8, char); 30] = [
+    const WEDGE_COVERAGE: [(u8, char); 30] = [
         (0x01, '\u{1fb57}'),
         (0x02, '\u{1fb62}'),
         (0x05, '\u{1fb5b}'),
@@ -118,14 +117,12 @@ pub(crate) fn diagonal_wedge(mask: u8) -> char {
     match mask {
         0 => ' ',
         0xff => '█',
-        _ => WEDGES
+        _ => WEDGE_COVERAGE
             .iter()
             .min_by_key(|&&(coverage, _)| {
-                // Favor a glyph that covers more of the input on equal error.
-                (
-                    (coverage ^ mask).count_ones(),
-                    (mask & !coverage).count_ones(),
-                )
+                let different = (coverage ^ mask).count_ones();
+                let missed = (mask & !coverage).count_ones();
+                (different, missed)
             })
             .map_or('█', |&(_, glyph)| glyph),
     }

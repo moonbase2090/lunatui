@@ -98,7 +98,6 @@ pub(crate) fn blended_eighths(value: u64, scale: u64, cells: u16) -> (u64, f32) 
     if fraction == 0 {
         return (whole, 1.0);
     }
-    // Round the head up to the next glyph and reduce its ink to preserve the filled area.
     let head = f32::from(u8::try_from(whole % 8).unwrap_or(0));
     let part = u16::try_from(fraction * 65_535 / scale).unwrap_or(0);
     (
