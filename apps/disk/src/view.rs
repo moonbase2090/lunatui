@@ -20,11 +20,8 @@ use crate::scan::{Counts, FolderRow, RankedFile, ScanEvent, TREND_CELLS, mib};
 use crate::{DiskApp, Motion, State};
 
 const METER_COLUMN: usize = 3;
-/// Columns between the terminal's left and right edges and the content.
 const MARGIN: u16 = 2;
-/// Columns between two table columns, and before a chart drawn in a table.
 const GUTTER: u16 = 2;
-/// Where scan log text starts: after the elapsed time and a gutter.
 const LOG_TEXT: u16 = 9;
 const RAMP: [[u8; 3]; 5] = [
     [52, 201, 140],
@@ -174,7 +171,6 @@ impl DiskApp {
         }
         self.usage(counts, shown, bar_area, cx);
 
-        // With room, a blank row separates the panels from the key help below them.
         let footer_gap = u16::from(body.height >= 30);
         let edges = self.panels(
             counts,
@@ -758,9 +754,6 @@ fn folder_positions(folders: &[FolderRow], motion: Option<&Motion>, visible: u16
     positions
 }
 
-/// The folder table's columns. Folder names and the share meter split the spare width two
-/// to one, so a wide panel grows the meter instead of leaving a gap after each name. The scan
-/// chart follows a gutter, with its label where the chart starts.
 fn folder_columns(trends: bool, meters: bool) -> Vec<(Constraint, &'static str, Alignment)> {
     let mut columns = vec![
         (Constraint::Length(2), "", Alignment::Left),
