@@ -8,6 +8,8 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+## [0.1.50] - 2026-12-11
+
 ### Added
 
 - New crate `lunatui-motion`: motion on one frame clock. `FrameClock` keeps a fixed 60 fps grid against real elapsed time, so a late frame skips grid slots instead of drifting. `Value` and `Keyed` glide numbers, bar widths and row positions to each new target; a retarget mid-flight keeps both position and speed continuous. `Stagger` schedules items that enter one after another, `BorderDraw` and `Effect::outline` draw a box border in, `Ramp` blends up to eight colors in `OKLab` or `OKLCH` and flows with `cycle`, `Series` scrolls a chart through new samples in sub-sample steps, `Wipe`, `wipe_between` and `crossfade` change screens, and `Grouped` prints count-ups. `Ease` gains thirteen curves (quad, quart, quint, expo, sine, circ, back, elastic, bounce, smoothstep, smootherstep, emphasized). Reduced motion (`LUNATUI_REDUCED_MOTION`) snaps every timing to its end. The new `motion` example tours it; the crate README shows a recording.
@@ -36,7 +38,11 @@ Every PR adds its entry under **Unreleased**.
 - Graphite mode renders editable form fields, radio buttons and switches with proportional labels. Radio groups can register each option by name for focus, selection and state queries.
 - `cargo xtask check` now warns about element documentation issues, including missing widget pages and stale source or test references.
 
+- Three dashboard apps ship in the workspace: `tokens`, which follows a session log and shows the context window, token breakdown, per-turn steps and recent events, with live trends per category; `ram`, a memory dashboard of apps by memory with usage bars, sparklines, a short history chart and per-app events; and `disk`, which scans the home directory in the background and ranks folders and files by allocated space. `ram` runs on macOS and Linux and exits with a message elsewhere. `disk --cell` skips the graphics probe, and `ram --no-machine` leaves the machine class out of the header. The tokens, ram and disk dashboards animate their entry, totals and live charts, and show reduced motion when `LUNATUI_REDUCED_MOTION` is set. Their charts can be drawn as vector graphics on a terminal that supports them.
+
 ### Changed
+
+- The tokens, ram and disk dashboards have consistent spacing. Content keeps a two-column margin from the terminal edges, side-by-side panels have a one-column gap, labels and chart axes keep a gutter from neighbouring figures, and panels get a blank row of breathing room on taller terminals. On wide terminals the spare width goes to the bars and meters instead of leaving gaps. The data, colours and motion of each dashboard are unchanged.
 
 - The animation primitives (`Clock`, `Ease`, `Spring`, `Tween`, `Transition`, `DampedSpring`, `FramePacer`, `MotionPolicy` and the duration constants) and the cell effects (`lunatui_runtime::effect`) moved into `lunatui-motion`. `lunatui-runtime` re-exports them under their old paths and as `lunatui_runtime::motion`, and its `motion` and `effects` features are now on by default, so existing code builds unchanged.
 

@@ -13,7 +13,7 @@ An on/off switch with an optional label: `━━━●` when on, `●───` 
 | Role | `AccessibilityRole::Checkbox`, with its on state as the checked value |
 | Agent actions | `focus`, `toggle` |
 | State | none; the application keeps a `bool` and a `ButtonState` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

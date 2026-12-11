@@ -13,7 +13,7 @@ A debugging overlay that outlines layout boxes with their sizes, to spot alignme
 | Role | none |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

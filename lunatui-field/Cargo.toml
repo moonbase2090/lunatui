@@ -15,20 +15,20 @@ default = ["graphite-text"]
 graphite-text = ["lunatui-widgets/graphite-text"]
 
 [dependencies]
-lunatui-runtime = { version = "0.1.49", path = "../lunatui-runtime", default-features = false, features = ["app"] }
-lunatui-core = { version = "0.1.49", path = "../lunatui-core" }
-lunatui-term = { version = "0.1.49", path = "../lunatui-term" }
-lunatui-ui-tokens = { version = "0.1.49", path = "../lunatui-ui-tokens" }
-lunatui-widgets = { version = "0.1.49", path = "../lunatui-widgets", default-features = false, features = ["widget-state"] }
+lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime", default-features = false, features = ["app"] }
+lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
+lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
+lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
+lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["widget-state"] }
 
 [dev-dependencies]
-lunatui-test = { version = "0.1.49", path = "../lunatui-test" }
-lunatui-widgets = { version = "0.1.49", path = "../lunatui-widgets", features = ["scroll-view", "button", "toggle", "select", "text-area"] }
-lunatui-badge = { version = "0.1.49", path = "../lunatui-badge" }
-lunatui-button = { version = "0.1.49", path = "../lunatui-button" }
-lunatui-choice = { version = "0.1.49", path = "../lunatui-choice" }
-lunatui-card = { version = "0.1.49", path = "../lunatui-card" }
-lunatui-theme = { version = "0.1.49", path = "../lunatui-theme" }
+lunatui-test = { version = "0.1.50", path = "../lunatui-test" }
+lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", features = ["scroll-view", "button", "toggle", "select", "text-area"] }
+lunatui-badge = { version = "0.1.50", path = "../lunatui-badge" }
+lunatui-button = { version = "0.1.50", path = "../lunatui-button" }
+lunatui-choice = { version = "0.1.50", path = "../lunatui-choice" }
+lunatui-card = { version = "0.1.50", path = "../lunatui-card" }
+lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_field"

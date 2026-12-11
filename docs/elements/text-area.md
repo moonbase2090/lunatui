@@ -13,7 +13,7 @@ An editable multi-line UTF-8 text area with a cursor, selection, search, bounded
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::TextInput`. It reports its text as the control's value |
 | Agent actions | `focus`, `set_value` |
 | State | the `TextArea` itself holds the text, cursor, selection, search, undo and viewport |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

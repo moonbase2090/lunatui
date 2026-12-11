@@ -13,7 +13,7 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 | Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
 | Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the points and bounds |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

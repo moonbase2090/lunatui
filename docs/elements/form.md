@@ -13,7 +13,7 @@ Labelled fields in a shared label column with a tab order, required markers, hin
 | Role | none for the form; each field registers its body's role |
 | Agent actions | `focus`, `set_value` for text fields, or the registered body’s actions |
 | State | `FormState` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

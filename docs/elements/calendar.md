@@ -13,7 +13,7 @@ One month in the same grid as ratatui's `Monthly`, with event styles, markers an
 | Role | `Calendar` with `Monthly::control` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps a `Date`, which implements `Act` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

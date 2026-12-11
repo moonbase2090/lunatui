@@ -13,7 +13,7 @@ A bar split into colored parts, each as wide as its share of the whole, with a d
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Meter` |
 | Agent actions | none; an agent reads it |
 | State | none; the application passes the parts each frame |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

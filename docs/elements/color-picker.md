@@ -13,7 +13,7 @@ A color picker: a saturation and value square beside a hue bar, with a swatch, t
 | Role | none |
 | Agent actions | none |
 | State | `ColorPickerState` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 
