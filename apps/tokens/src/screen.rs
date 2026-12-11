@@ -214,7 +214,7 @@ fn draw_breakdown(
         inside.height,
     );
     let categories = frame.categories;
-    let colors = CATEGORY_TONES.map(|tone| ramp.at(tone));
+    let colors = CATEGORY_TONES.map(|tone| lunatui_look::cycle(ramp, tone, 0.0));
     let previous = session
         .trend
         .iter()
