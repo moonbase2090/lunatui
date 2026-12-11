@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [features]
 default = ["image-presenter", "motion", "effects"]
@@ -50,7 +52,7 @@ lunatui-prismattyc = { version = "0.1.50", path = "../lunatui-prismattyc", optio
 lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
 
 [dev-dependencies]
-lunatui-term = { version = "0.1.50", path = "../lunatui-term", features = ["pty"] }
+lunatui-term = { path = "../lunatui-term", features = ["pty"] }
 lunatui-test = { path = "../lunatui-test" }
 proptest = "1.9"
 

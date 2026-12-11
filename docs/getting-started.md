@@ -1,6 +1,6 @@
 # Getting started (v0.1.50 preview)
 
-lunatui **v0.1.50** is the current preview: a packed cell grid, an input and session layer, theme tokens, and the widget set. APIs can still change before 1.0. The crates are not on crates.io yet. Run the first app from a checkout of this repository.
+lunatui **v0.1.50** is the current preview: a packed cell grid, an input and session layer, theme tokens, and the widget set. APIs can still change before 1.0. Add the crates with `cargo add lunatui --features app` and `cargo add lunatui-core lunatui-term lunatui-theme lunatui-widgets`. Release tags publish the library crates to crates.io; until the first tagged publish lands, use `lunatui = { git = "https://github.com/moonbase2090/lunatui", features = ["app"] }` and the sibling crates by git in the same way. To run the first app from a checkout of this repository, use the steps below.
 
 ## Crates
 

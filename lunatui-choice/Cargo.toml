@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lints]
 workspace = true
@@ -21,11 +23,11 @@ lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
 lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["button", "radio"] }
 
 [dev-dependencies]
-lunatui-badge = { version = "0.1.50", path = "../lunatui-badge" }
-lunatui-button = { version = "0.1.50", path = "../lunatui-button" }
-lunatui-card = { version = "0.1.50", path = "../lunatui-card" }
-lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
+lunatui-badge = { path = "../lunatui-badge" }
+lunatui-button = { path = "../lunatui-button" }
+lunatui-card = { path = "../lunatui-card" }
+lunatui-term = { path = "../lunatui-term" }
+lunatui-theme = { path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_choice"

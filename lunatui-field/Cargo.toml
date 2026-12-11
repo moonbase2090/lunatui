@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lints]
 workspace = true
@@ -22,13 +24,13 @@ lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
 lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["widget-state"] }
 
 [dev-dependencies]
-lunatui-test = { version = "0.1.50", path = "../lunatui-test" }
-lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", features = ["scroll-view", "button", "toggle", "select", "text-area"] }
-lunatui-badge = { version = "0.1.50", path = "../lunatui-badge" }
-lunatui-button = { version = "0.1.50", path = "../lunatui-button" }
-lunatui-choice = { version = "0.1.50", path = "../lunatui-choice" }
-lunatui-card = { version = "0.1.50", path = "../lunatui-card" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
+lunatui-test = { path = "../lunatui-test" }
+lunatui-widgets = { path = "../lunatui-widgets", features = ["scroll-view", "button", "toggle", "select", "text-area"] }
+lunatui-badge = { path = "../lunatui-badge" }
+lunatui-button = { path = "../lunatui-button" }
+lunatui-choice = { path = "../lunatui-choice" }
+lunatui-card = { path = "../lunatui-card" }
+lunatui-theme = { path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_field"
