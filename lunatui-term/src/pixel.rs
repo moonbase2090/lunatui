@@ -317,9 +317,6 @@ impl PixelLayer {
             return &self.out;
         }
         let passthrough = self.kitty_passthrough();
-        for wire_id in self.tmux_retired.drain(..) {
-            write_delete(&mut self.out, wire_id, true);
-        }
         for placed in &self.frame {
             let previous = self.placed.iter().find(|old| old.id == placed.id);
             if let Some(transport) = self.placeholders {
@@ -348,6 +345,9 @@ impl PixelLayer {
             }
         }
         if passthrough {
+            for wire_id in self.tmux_retired.drain(..) {
+                write_delete(&mut self.out, wire_id, true);
+            }
             core::mem::swap(&mut self.retired, &mut self.tmux_retired);
         } else {
             for wire_id in self.retired.drain(..) {

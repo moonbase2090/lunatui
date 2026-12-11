@@ -126,18 +126,29 @@ fn kitty_placeholders_repaint_text_and_retire_only_their_own_image()
         assert!(replacement.contains("a=p,U=1,i=8,c=2,r=1,q=2"));
         assert_eq!(replacement.contains("a=d,d=I,i=7,q=2"), !tmux);
 
-        let moved = text(&one(&mut layer, 7, 2, Rect::new(6, 2, 2, 1), 0));
+        let wire_id = if tmux { 9 } else { 7 };
+        let replaced_again = text(&one(&mut layer, 7, 3, area, 0));
+        let previous_id = if tmux { 7 } else { 8 };
+        assert!(
+            replaced_again
+                .find(&format!("a=p,U=1,i={wire_id},"))
+                .zip(replaced_again.find(&format!("a=d,d=I,i={previous_id},q=2")))
+                .is_some_and(|(place, delete)| place < delete)
+        );
+
+        let moved = text(&one(&mut layer, 7, 3, Rect::new(6, 2, 2, 1), 0));
         assert!(!moved.contains("a=t"));
         assert!(!moved.contains("a=p"));
-        assert_eq!(moved.contains("a=d,d=I,i=7,q=2"), tmux);
+        assert_eq!(moved.contains("a=d,d=I,i=8,q=2"), tmux);
         assert!(moved.contains("\x1b[3;7H\u{10eeee}"));
         layer.begin_frame();
         assert!(layer.needs_cell_repaint());
         let removed = text(layer.finish_frame());
-        assert_eq!(removed.contains("a=d,d=I,i=8,q=2"), !tmux);
+        let delete = format!("a=d,d=I,i={wire_id},q=2");
+        assert_eq!(removed.contains(&delete), !tmux);
         assert!(!removed.contains('\u{10eeee}'));
         assert!(!layer.needs_cell_repaint());
-        assert_eq!(text(layer.clear()).contains("a=d,d=I,i=8,q=2"), tmux);
+        assert_eq!(text(layer.clear()).contains(&delete), tmux);
     }
     Ok(())
 }
