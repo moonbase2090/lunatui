@@ -152,7 +152,7 @@ The benchmark fixture compares identical VT bytes and screen allocation with an 
 
 With image presentation enabled, `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. It falls back to the available raster or cell renderer. Axes, labels, and legends stay as text in vector mode. Use `.pixels(false)` to draw in cells.
 
-Requests, CPU and memory saturation, and latency scatter compare Braille with Auto on the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
+Requests, CPU and memory saturation, and latency scatter compare Braille with the requested mode, which defaults to Auto. Both plots use the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
 
 <img src="docs/media/chart-vector.gif" alt="Bright shows Braille beside native Lumen vector plots for requests, CPU and memory saturation, and latency scatter, followed by native hourly bars" width="850">
 
@@ -164,7 +164,7 @@ Screenshots: [Requests](docs/media/chart.png), [Saturation CPU/memory](docs/medi
 
 Charts use `auto` by default. To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. You can also pass `sixel` or `iterm2`. To start at a specific scene and sample, pass both numbers after the mode, as in `-- kitty 3 18`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit.
 
-Kitty uses Unicode placeholder cells in supported tmux and pmux panes. In tmux, set `allow-passthrough` to `on`. If iTerm2 asks to allow terminal-initiated display, approve the demo’s image. When a terminal cannot draw a raster, the demo’s `auto` mode uses cells.
+Kitty uses Unicode placeholder cells in supported tmux and pmux panes. In tmux, set `allow-passthrough` to `on`. If iTerm2 asks to allow terminal-initiated display, approve the demo’s image.
 
 | Kitty in tmux | Kitty in pmux |
 | --- | --- |

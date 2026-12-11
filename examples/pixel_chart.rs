@@ -50,15 +50,17 @@ fn main() -> io::Result<()> {
         .next()
         .and_then(|value| value.parse().ok())
         .unwrap_or(0);
+    let mode = mode.unwrap_or_default();
     run(
-        Screen { page, tick },
-        RunOptions::new(WIDTH, HEIGHT).chart_render_mode(mode.unwrap_or_default()),
+        Screen { page, tick, mode },
+        RunOptions::new(WIDTH, HEIGHT).chart_render_mode(mode),
     )
 }
 
 struct Screen {
     page: usize,
     tick: u32,
+    mode: ChartRenderMode,
 }
 
 impl Screen {
@@ -80,9 +82,14 @@ impl Screen {
                 .render(Rect::new(3, 3, 94, 1), cx);
             ChartBoard::new(cx, self.tick).histogram(Rect::new(2, 5, 96, 24), cx);
         } else {
-            for index in 0..2_u16 {
+            let requested = if self.mode == ChartRenderMode::Auto {
+                "Auto".to_owned()
+            } else {
+                format!("{} requested", self.mode.name())
+            };
+            for (index, caption) in [(0_u16, "Braille"), (1, requested.as_str())] {
                 let left = 2 + index * 49;
-                Paragraph::new(if index == 0 { "Braille" } else { "Auto" })
+                Paragraph::new(caption)
                     .style(accent)
                     .render(Rect::new(left + 1, 3, 44, 1), cx);
                 let board = ChartBoard::new(cx, self.tick)
@@ -186,7 +193,11 @@ mod tests {
     #[test]
     fn saturation_to_latency_replaces_the_native_scene_and_moves_swatches_into_the_new_legend()
     -> Result<(), String> {
-        let mut screen = Screen { page: 1, tick: 10 };
+        let mut screen = Screen {
+            page: 1,
+            tick: 10,
+            mode: ChartRenderMode::Auto,
+        };
         let mut capture = Capture::default();
         render(&screen, &mut capture);
         let (saturation, _) = capture.images.pop().ok_or("Saturation raster missing")?;
