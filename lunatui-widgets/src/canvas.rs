@@ -71,7 +71,7 @@ impl Painter<'_> {
         let tag = self.tag(style);
         if matches!(
             self.marker,
-            Marker::Braille | Marker::Sextant | Marker::Octant
+            Marker::Braille | Marker::Sextant | Marker::Octant | Marker::DiagonalWedge
         ) {
             self.raster
                 .segment_centered(self.window, self.marker, from, to, tag);
@@ -407,12 +407,14 @@ where
             self.pixels && cfg!(feature = "pixel-canvas"),
             &[
                 ChartRenderMode::Octants,
+                ChartRenderMode::DiagonalWedges,
                 ChartRenderMode::Sextants,
                 ChartRenderMode::Braille,
             ],
         );
         let marker = match state.raster_fallback().effective() {
             Some(ChartRenderMode::Octants) => Marker::Octant,
+            Some(ChartRenderMode::DiagonalWedges) => Marker::DiagonalWedge,
             Some(ChartRenderMode::Sextants) => Marker::Sextant,
             Some(ChartRenderMode::Braille) => Marker::Braille,
             _ => self.marker,

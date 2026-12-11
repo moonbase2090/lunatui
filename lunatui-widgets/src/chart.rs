@@ -499,6 +499,7 @@ impl Chart<'_> {
                 window,
                 marker: match mode {
                     Some(ChartRenderMode::Octants) => Marker::Octant,
+                    Some(ChartRenderMode::DiagonalWedges) => Marker::DiagonalWedge,
                     Some(ChartRenderMode::Sextants) => Marker::Sextant,
                     Some(ChartRenderMode::Braille) => Marker::Braille,
                     _ => set.marker,
@@ -662,6 +663,7 @@ impl Chart<'_> {
             self.pixels && cfg!(feature = "pixel-chart"),
             &[
                 ChartRenderMode::Octants,
+                ChartRenderMode::DiagonalWedges,
                 ChartRenderMode::Sextants,
                 ChartRenderMode::Braille,
             ],

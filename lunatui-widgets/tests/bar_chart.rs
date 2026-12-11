@@ -70,6 +70,52 @@ fn partial_heights_use_eighth_blocks() {
 }
 
 #[test]
+fn blended_eighths_tint_only_the_bar_head_in_both_directions() {
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+    use lunatui_term::{ProbeEnv, ProbeReply};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let style = Style::new().fg(Color::Rgb(200, 100, 50));
+    let data = [Bar::new(31).style(style)];
+    for (direction, width, height, head, tail) in [
+        (BarDirection::Vertical, 1, 2, (0, 0), (0, 1)),
+        (BarDirection::Horizontal, 2, 1, (1, 0), (0, 0)),
+    ] {
+        let chart = BarChart::from_bars(&data)
+            .direction(direction)
+            .max(32)
+            .background(Style::new().bg(Color::Rgb(0, 0, 0)))
+            .chart_render_mode(Mode::BlendedEighths);
+        for (color, effective, head_ink) in [
+            ("truecolor", Mode::BlendedEighths, Color::Rgb(188, 94, 47)),
+            ("", Mode::PlainEighths, Color::Rgb(200, 100, 50)),
+        ] {
+            let env = ProbeEnv::default().term_program("kitty").colorterm(color);
+            let caps = ChartCapabilities::from_terminal(&ProbeReply::from_replies(&env, b"").caps);
+            let mut grid = Grid::new(width, height);
+            let mut clusters = ClusterTable::new();
+            let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+                .chart_render_config(ChartRenderConfig::new(Mode::Auto, caps));
+            let state = chart.render_chart(Rect::new(0, 0, width, height), &mut cx);
+            assert_eq!(state.effective(), Some(effective));
+            assert_eq!(style_at(&grid, head.0, head.1).fg, head_ink);
+            assert_eq!(style_at(&grid, tail.0, tail.1).fg, style.fg);
+            let expected_head = match (effective, direction) {
+                (Mode::BlendedEighths, _) => '█',
+                (_, BarDirection::Vertical) => '▇',
+                _ => '▉',
+            };
+            assert_eq!(
+                grid.row_display(head.1, &clusters)
+                    .chars()
+                    .nth(usize::from(head.0)),
+                Some(expected_head)
+            );
+        }
+    }
+}
+
+#[test]
 fn max_scales_the_bars() {
     let data = bars(&[4]);
     assert_eq!(rows(&BarChart::from_bars(&data).max(8), 1, 1), ["▄"]);

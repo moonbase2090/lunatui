@@ -27,6 +27,39 @@ fn paint(
     (grid, clusters)
 }
 
+#[test]
+fn a_sub_eighth_sparkline_sample_blends_with_the_panel_background() {
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+    use lunatui_term::{ProbeEnv, ProbeReply};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let env = ProbeEnv::default()
+        .term_program("kitty")
+        .colorterm("truecolor");
+    let caps = ChartCapabilities::from_terminal(&ProbeReply::from_replies(&env, b"").caps);
+    let mut grid = Grid::new(3, 1);
+    let mut clusters = ClusterTable::new();
+    let area = Rect::new(0, 0, 3, 1);
+    let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+        .chart_render_config(ChartRenderConfig::new(Mode::Auto, caps));
+    let fg = Color::Rgb(220, 140, 100);
+    let bg = Color::Rgb(20, 40, 60);
+    Block::new()
+        .style(Style::new().bg(bg))
+        .render(area, &mut cx);
+    let state = Sparkline::new(&[0, 1, 2][..])
+        .max(16)
+        .style(Style::new().fg(fg))
+        .render_chart(area, &mut cx);
+    assert_eq!(state.effective(), Some(Mode::BlendedEighths));
+    assert_eq!(grid.row_display(0, &clusters), " ▁▁");
+    assert_eq!(
+        grid.get(1, 0).map(lunatui_core::Cell::style),
+        Some(Style::new().fg(Color::Rgb(120, 90, 80)).bg(bg))
+    );
+    assert_eq!(grid.get(2, 0).map(|cell| cell.style().fg), Some(fg));
+}
+
 fn rat_paint(spark: &RatSparkline<'_>, width: u16, height: u16) -> Buffer {
     let area = RatRect::new(0, 0, width, height);
     let mut buffer = Buffer::empty(area);

@@ -85,3 +85,24 @@ pub(crate) fn readings(text: &mut String, values: impl IntoIterator<Item = Optio
 pub(crate) fn whole(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
+
+#[cfg(any(feature = "barchart", feature = "sparkline"))]
+pub(crate) fn blended_eighths(value: u64, scale: u64, cells: u16) -> (u64, f32) {
+    if scale == 0 {
+        return (0, 1.0);
+    }
+    let eighths = u128::from(value.min(scale)) * u128::from(cells) * 8;
+    let scale = u128::from(scale);
+    let whole = u64::try_from(eighths / scale).unwrap_or(0);
+    let fraction = eighths % scale;
+    if fraction == 0 {
+        return (whole, 1.0);
+    }
+    // Round the head up to the next glyph and reduce its ink to preserve the filled area.
+    let head = f32::from(u8::try_from(whole % 8).unwrap_or(0));
+    let part = u16::try_from(fraction * 65_535 / scale).unwrap_or(0);
+    (
+        whole + 1,
+        (head + f32::from(part) / 65_535.0) / (head + 1.0),
+    )
+}

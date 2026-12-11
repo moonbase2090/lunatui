@@ -154,7 +154,7 @@ impl Native {
                 u32::from(self.cells.width) * 2,
                 u32::from(self.cells.height) * 3,
             ),
-            Marker::Octant => (
+            Marker::Octant | Marker::DiagonalWedge => (
                 u32::from(self.cells.width) * 2,
                 u32::from(self.cells.height) * 4,
             ),

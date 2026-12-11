@@ -727,29 +727,61 @@ fn quadrant_and_sextant_markers_draw_their_glyphs() {
 }
 
 #[test]
-fn octants_select_their_own_plot_and_fall_back_to_sextants() {
+fn octants_and_wedges_select_their_own_plot_and_fall_back() {
     use lunatui_core::subcell::GlyphCapabilities;
     use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
 
     let points = [(0.0, 0.0), (1.0, 1.0)];
     let sets = [Dataset::new(&points).marker(Marker::Block)];
-    let chart = unit_axes(Chart::new(&sets)).chart_render_mode(Mode::Octants);
     let theme = Theme::builtin(Variant::Dark);
     let mut grid = Grid::new(4, 3);
     let mut clusters = ClusterTable::new();
 
-    for (octants, effective, top, bottom) in [
-        (true, Mode::Octants, "│  \u{1CEAB}", "│\u{1CEA3}  "),
-        (false, Mode::Sextants, "│  \u{1FB01}", "│\u{1FB0F}  "),
+    let all = GlyphCapabilities::default()
+        .octants(true)
+        .diagonal_wedges(true)
+        .sextants(true);
+    for (glyphs, requested, effective, top, bottom) in [
+        (
+            all,
+            Mode::Octants,
+            Mode::Octants,
+            "│  \u{1CEAB}",
+            "│\u{1CEA3}  ",
+        ),
+        (
+            all.octants(false),
+            Mode::Octants,
+            Mode::DiagonalWedges,
+            "│  \u{1FB62}",
+            "│\u{1FB3C}  ",
+        ),
+        (
+            all,
+            Mode::DiagonalWedges,
+            Mode::DiagonalWedges,
+            "│  \u{1FB62}",
+            "│\u{1FB3C}  ",
+        ),
+        (
+            all.diagonal_wedges(false),
+            Mode::DiagonalWedges,
+            Mode::Sextants,
+            "│  \u{1FB01}",
+            "│\u{1FB0F}  ",
+        ),
     ] {
-        let glyphs = GlyphCapabilities::default().octants(octants).sextants(true);
+        let chart = unit_axes(Chart::new(&sets)).chart_render_mode(requested);
         let caps = ChartCapabilities::default().with_glyphs(glyphs);
         let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
             .chart_render_config(ChartRenderConfig::new(Mode::Braille, caps));
         let state = chart.render_chart(Rect::new(0, 0, 4, 3), &mut cx);
-        assert_eq!(state.requested(), Mode::Octants);
+        assert_eq!(state.requested(), requested);
         assert_eq!(state.effective(), Some(effective));
-        assert_eq!(state.supported().any(|mode| mode == Mode::Octants), octants);
+        assert_eq!(
+            state.supported().any(|mode| mode == requested),
+            requested == effective
+        );
         assert_eq!(grid.row_display(0, &clusters), top);
         assert_eq!(grid.row_display(1, &clusters), bottom);
     }

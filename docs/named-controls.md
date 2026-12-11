@@ -285,6 +285,13 @@ Braille and two-color half blocks are available by explicit request. A requested
 mode falls through to the next usable renderer when the terminal or widget
 cannot draw it.
 
+`Chart` points and outlines, `Canvas` drawings, and `PieChart` discs can use
+octants, diagonal wedges, sextants, or Braille. `BarChart` and standard
+`Sparkline` bars use blended eighths on truecolor terminals and plain eighths
+on block-capable terminals with fewer colors. Blended eighths tint the bar tip
+to represent positions between two block levels. `PieChart` also supports
+two-color half blocks.
+
 Set the session preference with `RunOptions::chart_render_mode`. In
 `App::render_frame`, pass `frame.chart_render_config()` to
 `RenderCx::chart_render_config` before drawing the widgets. A widget's
