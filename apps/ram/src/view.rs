@@ -44,6 +44,7 @@ fn load_color(load: Load) -> Color {
     }
 }
 
+const HEAD: u16 = 2;
 const SWAY: f32 = 0.7;
 const SWING: f32 = 0.09;
 
@@ -222,16 +223,28 @@ fn stats(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
         Constraint::Fill(3),
     ])
     .split(area);
-    for (cell, (label, value, color)) in columns.segments.iter().zip(cells) {
+    for (index, (cell, (label, value, color))) in columns.segments.iter().zip(cells).enumerate() {
+        let shift = if index == 0 { 0 } else { 2.min(cell.width) };
+        let (x, width) = (cell.x + shift, cell.width - shift);
+        if index > 0 {
+            for row in 0..2 {
+                text(
+                    cx,
+                    Rect::new(cell.x, cell.y + row, 1, 1),
+                    "│",
+                    style(EDGE, BACKGROUND),
+                );
+            }
+        }
         text(
             cx,
-            Rect::new(cell.x, cell.y, cell.width, 1),
+            Rect::new(x, cell.y, width, 1),
             label,
             style(MUTED, BACKGROUND),
         );
         text(
             cx,
-            Rect::new(cell.x, cell.y + 1, cell.width, 1),
+            Rect::new(x, cell.y + 1, width, 1),
             &value,
             style(color, BACKGROUND),
         );
@@ -319,7 +332,8 @@ fn app_cells(
     load: Load,
 ) -> (VecSource, Vec<Vec<Style>>) {
     let mut rows = VecSource::new();
-    let mut looks: Vec<Vec<Style>> = Vec::new();
+    let mut looks: Vec<Vec<Style>> = vec![Vec::new()];
+    rows.push_row(vec![String::new(); 7]);
     for (place, &index) in order.iter().take(visible).enumerate() {
         let row = &model.rows[index];
         let selected = index == model.selected;
@@ -387,7 +401,7 @@ fn app_bars(
     let slide = model.sample_fraction();
     for (place, &index) in order.iter().enumerate() {
         let row = &model.rows[index];
-        let y = inside.y + 1 + u16::try_from(place).unwrap_or(0);
+        let y = inside.y + HEAD + u16::try_from(place).unwrap_or(0);
         let swatch = look.color(index);
         let ground = if index == model.selected {
             SELECTED
@@ -425,7 +439,7 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let inside = panel(cx, area, "Apps by memory");
     let load = model.load.unwrap_or(Load::Nominal);
     let inspect = 6.min(inside.height / 3);
-    let rows_height = u16::try_from(model.rows.len() + 1).unwrap_or(u16::MAX);
+    let rows_height = u16::try_from(model.rows.len()).unwrap_or(u16::MAX) + HEAD;
     let table_area = Rect::new(
         inside.x,
         inside.y,
@@ -435,7 +449,7 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
     let bar_width = 9.min(inside.width / 4);
     let fixed = bar_width + 9 + 7 + 2 + TREND_CELLS + 1 + 7;
     let name_width = inside.width.saturating_sub(fixed);
-    let visible = usize::from(table_area.height.saturating_sub(1));
+    let visible = usize::from(table_area.height.saturating_sub(HEAD));
     let order = model.order();
     if let Some(place) = order
         .iter()
@@ -445,7 +459,7 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
         Block::new().style(style(INK, SELECTED)).render(
             Rect::new(
                 inside.x,
-                inside.y + 1 + u16::try_from(place).unwrap_or(0),
+                inside.y + HEAD + u16::try_from(place).unwrap_or(0),
                 inside.width,
                 1,
             ),
@@ -487,6 +501,12 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
             .unwrap_or_default()
     })
     .render(table_area, cx);
+    text(
+        cx,
+        Rect::new(inside.x, inside.y + 1, inside.width, 1),
+        &"─".repeat(usize::from(inside.width)),
+        style(EDGE, BACKGROUND),
+    );
     app_bars(
         cx,
         inside,
@@ -577,14 +597,15 @@ fn inspector(cx: &mut RenderCx<'_>, area: Rect, model: &Model) {
             } else {
                 "steady"
             };
-            let (sign, amount) = if change < 0 {
-                ("-", -change)
-            } else {
-                ("+", change)
+            let tenths = (change.abs() * 10 + (512 << 20)) >> 30;
+            let sign = match (tenths, change < 0) {
+                (0, _) => "",
+                (_, true) => "-",
+                (_, false) => "+",
             };
             let detail = format!(
                 "{word} · {sign}{:.1} GB in {seconds:.1} s",
-                f64::from(i32::try_from(amount >> 20).unwrap_or(i32::MAX)) / 1024.0
+                f64::from(i32::try_from(tenths).unwrap_or(i32::MAX)) / 10.0
             );
             line(
                 3,
@@ -710,7 +731,7 @@ pub(crate) struct Plan {
 }
 
 pub(crate) fn plan(area: Rect, model: &Model) -> Option<Plan> {
-    let wanted = u16::try_from(model.rows.len()).unwrap_or(12) + 1 + 6 + 2;
+    let wanted = u16::try_from(model.rows.len()).unwrap_or(12) + HEAD + 6 + 2;
     let spare = area.height.saturating_sub(2 + 3 + 4 + 1 + wanted).min(3);
     let gap = |index: u16| Constraint::Length(u16::from(spare > index));
     let outer = Layout::vertical([
