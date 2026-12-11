@@ -629,7 +629,7 @@ fn put(cx: &mut RenderCx<'_>, x: u16, y: u16, end: u16, text: &[u8], style: Styl
         if at >= end {
             break;
         }
-        cx.put_char_patched(at, y, char::from(byte), style);
+        cx.put_char_patched_inline(at, y, char::from(byte), style);
     }
 }
 
