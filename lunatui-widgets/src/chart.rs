@@ -12,6 +12,8 @@ use crate::{Block, BorderType, RenderCx, Widget, WidgetState};
 
 #[cfg(feature = "pixel-chart")]
 mod pixel;
+#[cfg(feature = "pixel-chart")]
+mod vector;
 
 fn clip_area_to_coordinates(area: Rect) -> Rect {
     Rect::new(
@@ -199,11 +201,11 @@ impl Default for Axis<'_> {
 /// when it would take more than half of the plot, which
 /// [`hidden_legend_constraints`](Self::hidden_legend_constraints) changes.
 ///
-/// With the default `pixel-chart` feature and a measured image presenter, plots and legend
-/// swatches use antialiased pixels. Axes and labels remain text. [`pixels(false)`](Self::pixels)
-/// selects the cell renderer. Missing metrics, rejected images, excessive work, unresolved
-/// foregrounds, per-series backgrounds, or unsupported style attributes also use cells. DIM
-/// is rendered at half intensity; other series attributes, including REVERSE, use cells.
+/// With the default `pixel-chart` feature, Auto prefers Lumen vectors on supported terminals.
+/// Raster plots use antialiased pixels. Axes and labels remain text in both modes.
+/// [`pixels(false)`](Self::pixels) selects cells. Missing metrics, rejected images, excessive
+/// work, unresolved foregrounds, per-series backgrounds, or unsupported attributes also use
+/// cells. DIM draws at half intensity. Other series attributes, including REVERSE, use cells.
 /// iTerm2/Sixel use cells for an in-plot legend because they cannot put images below its text.
 ///
 /// ```
@@ -262,7 +264,7 @@ impl<'a> Chart<'a> {
         self
     }
 
-    /// Uses antialiased pixels when supported (the default), or explicitly selects cells.
+    /// Uses native vectors or antialiased pixels when supported, or explicitly selects cells.
     #[must_use]
     pub const fn pixels(mut self, enabled: bool) -> Self {
         self.pixels = enabled;
@@ -658,27 +660,39 @@ impl Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
-        let text_modes: &[_] = match self.datasets {
-            [] => &[],
+        let with_vectors: &[_] = match self.datasets {
+            [] => &[ChartRenderMode::LumenVector],
             datasets
                 if datasets
                     .iter()
                     .all(|set| matches!(set.graph_type, GraphType::Bar | GraphType::StepArea)) =>
             {
-                &[ChartRenderMode::PlainEighths]
+                &[ChartRenderMode::LumenVector, ChartRenderMode::PlainEighths]
             }
             _ => &[
+                ChartRenderMode::LumenVector,
                 ChartRenderMode::Octants,
                 ChartRenderMode::DiagonalWedges,
                 ChartRenderMode::Sextants,
                 ChartRenderMode::Braille,
             ],
         };
-        let state = cx.chart_render_state(
-            self.requested_mode,
-            self.pixels && cfg!(feature = "pixel-chart"),
-            text_modes,
-        );
+        let image_modes = self.pixels && cfg!(feature = "pixel-chart");
+        let renderers = if image_modes {
+            with_vectors
+        } else {
+            &with_vectors[1..]
+        };
+        let state = cx.chart_render_state(self.requested_mode, image_modes, renderers);
+        #[cfg(feature = "pixel-chart")]
+        let state = if state.effective() == Some(ChartRenderMode::LumenVector) {
+            if self.draw_vectors(rect, legend.as_ref(), &look, cx) {
+                return state;
+            }
+            state.without(ChartRenderMode::LumenVector)
+        } else {
+            state
+        };
         #[cfg(feature = "pixel-chart")]
         if self.pixels
             && cx.chart_uses_raster(state)

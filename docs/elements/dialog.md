@@ -77,7 +77,7 @@ Pass each event through the layer stack first. After the stack handles Escape, `
 
 ## Named control and agent
 
-Pass `ItemControls::new(first_id)` to `Dialog::controls`, with the dialog's layer from `DialogState::layer`, and an open dialog registers these named controls. The id of each is `first_id` plus `DialogControl::index`.
+Pass `ItemControls::new(first_id)` to `Dialog::controls`, with the dialog's layer from `DialogState::layer`, and an open dialog registers these named controls. The id of each is `first_id` plus `DialogControl::index`. A dialog uses the four ids `first_id` to `first_id + 3` (panel 0, field 1, cancel 2, confirm 3), whether or not every control is present. Give each dialog and each other registered widget a `first_id` whose range does not overlap another's, so an agent's request reaches one control.
 
 | Control | Role | Name | Value | Actions |
 | --- | --- | --- | --- | --- |
