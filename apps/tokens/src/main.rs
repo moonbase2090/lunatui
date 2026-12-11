@@ -16,27 +16,29 @@ use lunatui_term::{Event, terminal_size};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::RenderCx;
 
+mod presentation;
 mod screen;
 mod session;
 
-use session::{Follow, Session};
+use presentation::Presentation;
+use session::{Follow, LogStatus, Session};
 
 const DEFAULT_SIZE: (u16, u16) = (120, 36);
 const POLL: Duration = Duration::from_millis(50);
 const TIMING_LIMIT: usize = 4096;
 
 struct Dashboard {
-    source: Follow,
+    source: Option<Follow>,
     session: Session,
+    presentation: Presentation,
+    epoch: Instant,
     theme: Theme,
-    unavailable: bool,
+    log_status: LogStatus,
     timings: Option<Rc<RefCell<Vec<Duration>>>>,
 }
 
 impl Dashboard {
-    fn draw(&self, mut cx: RenderCx<'_>, area: Rect) {
-        let start = self.timings.as_ref().map(|_| Instant::now());
-        screen::draw(&mut cx, area, &self.session, self.unavailable);
+    fn record_draw(&self, start: Option<Instant>) {
         if let Some((start, timings)) = start.zip(self.timings.as_ref()) {
             let mut timings = timings.borrow_mut();
             if timings.len() < TIMING_LIMIT {
@@ -56,38 +58,66 @@ impl App for Dashboard {
     }
 
     fn poll(&mut self) -> bool {
-        let result = self.source.read(&mut self.session);
-        let recovered_or_failed = self.unavailable != result.is_err();
-        self.unavailable = result.is_err();
-        recovered_or_failed || result.unwrap_or(false)
+        let Some(source) = &mut self.source else {
+            return false;
+        };
+        let result = source.read(&mut self.session);
+        let status = if result.is_err() {
+            LogStatus::Retrying
+        } else {
+            LogStatus::Following
+        };
+        let recovered_or_failed = self.log_status != status;
+        self.log_status = status;
+        let changed = result.unwrap_or(false);
+        if changed || recovered_or_failed {
+            self.presentation
+                .retarget(&self.session, self.epoch.elapsed());
+        }
+        recovered_or_failed || changed
+    }
+
+    fn needs_animation_frames(&self) -> bool {
+        self.presentation.wants_frame()
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.draw(RenderCx::new(grid, clusters, &self.theme), area);
+        let frame = self.presentation.frame(self.epoch.elapsed());
+        let start = self.timings.as_ref().map(|_| Instant::now());
+        let panels = screen::draw(
+            &mut RenderCx::new(grid, clusters, &self.theme),
+            area,
+            &self.session,
+            &frame,
+            self.log_status,
+        );
+        screen::fade_panels(grid, panels, &frame);
+        self.record_draw(start);
     }
 
     fn render_frame(&mut self, frame: &mut RenderFrame<'_>, area: Rect) {
+        let presentation = self.presentation.frame(self.epoch.elapsed());
         let mode = frame.mode();
         let chart = frame.chart_render_config();
         let (grid, clusters, images) = frame.parts();
-        let cx = RenderCx::new(grid, clusters, &self.theme)
+        let start = self.timings.as_ref().map(|_| Instant::now());
+        let mut cx = RenderCx::new(grid, clusters, &self.theme)
             .image_sink(images)
             .render_mode(mode)
             .chart_render_config(chart);
-        self.draw(cx, area);
+        let panels = screen::draw(&mut cx, area, &self.session, &presentation, self.log_status);
+        screen::fade_panels(grid, panels, &presentation);
+        self.record_draw(start);
     }
 }
 
 fn default_log() -> io::Result<PathBuf> {
-    if let Some(path) = env::var_os("TOKENS_SESSION_LOG") {
-        return Ok(path.into());
-    }
     let directory = env::var_os("CODEX_HOME")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".codex")));
-    let directory = directory.ok_or_else(|| io::Error::other("set TOKENS_SESSION_LOG"))?;
+    let directory = directory
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no local sessions directory"))?;
     session::newest_log(&directory.join("sessions"))
-        .map_err(|error| io::Error::new(error.kind(), format!("{error}. Set TOKENS_SESSION_LOG.")))
 }
 
 fn print_timing(samples: &mut [Duration]) {
@@ -131,16 +161,32 @@ fn main() -> io::Result<()> {
             }
         }
     }
-    let path = match path {
-        Some(path) => path,
-        None => default_log()?,
-    };
-    let mut source = Follow::open(path)?;
     let mut session = Session::default();
-    source.read(&mut session)?;
+    let mut open = |path| {
+        let mut source = Follow::open(path)?;
+        source.read(&mut session)?;
+        Ok(source)
+    };
+    let explicit = path.or_else(|| env::var_os("TOKENS_SESSION_LOG").map(PathBuf::from));
+    let (source, log_status) = if let Some(path) = explicit {
+        (Some(open(path)?), LogStatus::Following)
+    } else {
+        match default_log().and_then(open) {
+            Ok(source) => (Some(source), LogStatus::Following),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (None, LogStatus::Missing),
+            Err(_) => (None, LogStatus::Unreadable),
+        }
+    };
     let timings = timing.then(|| Rc::new(RefCell::new(Vec::new())));
+    let motion = if snapshot || source.is_none() {
+        lunatui_motion::MotionPolicy::new(true)
+    } else {
+        lunatui_motion::MotionPolicy::from_env()
+    };
     let mut app = Dashboard {
         source,
+        presentation: Presentation::new(&session, motion),
+        epoch: Instant::now(),
         session,
         theme: Theme::with_overrides(
             Variant::Dark,
@@ -153,7 +199,7 @@ fn main() -> io::Result<()> {
                 (Token::Fail, screen::RED),
             ],
         ),
-        unavailable: false,
+        log_status,
         timings: timings.clone(),
     };
     let (width, height) = terminal_size().unwrap_or(DEFAULT_SIZE);
@@ -161,12 +207,13 @@ fn main() -> io::Result<()> {
         let (grid, clusters) = render_once(&mut app, width, height);
         writeln!(io::stdout().lock(), "{}", grid.display_text(&clusters))?;
     } else {
-        run(
-            app,
-            RunOptions::new(width, height)
-                .pixels(!cell)
-                .poll_interval(POLL),
-        )?;
+        let options = RunOptions::new(width, height).pixels(!cell);
+        let options = if app.source.is_some() {
+            options.poll_interval(POLL)
+        } else {
+            options
+        };
+        run(app, options)?;
     }
     if let Some(timings) = timings {
         print_timing(&mut timings.borrow_mut());
