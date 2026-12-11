@@ -91,7 +91,7 @@ impl<'a> Area<'a> {
             ]);
             let gradient = |fade| {
                 vector::gradient(vector::point(0.0, 0.0), vector::point(0.0, bottom), |at| {
-                    let tone = self.ramp.cycle(0.05 + 0.5 * at, self.phase * 0.5);
+                    let tone = crate::cycle(self.ramp, 0.05 + 0.5 * at, self.phase * 0.5);
                     fade_color(tone, self.ground, fade)
                 })
             };
@@ -109,9 +109,11 @@ impl<'a> Area<'a> {
                 let from_bottom = area.height - 1 - row;
                 let y = area.y + row;
                 let depth = 1.0 - f64::from(from_bottom) / rows;
-                let tone = self
-                    .ramp
-                    .cycle(unit(0.05 + 0.5 * (1.0 - depth)), self.phase * 0.5);
+                let tone = crate::cycle(
+                    self.ramp,
+                    unit(0.05 + 0.5 * (1.0 - depth)),
+                    self.phase * 0.5,
+                );
                 let cell = match (from_bottom + 1).cmp(&edge) {
                     Ordering::Less => (
                         " ",

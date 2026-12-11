@@ -83,7 +83,7 @@ impl<'a> Spark<'a> {
             let paint = vector::gradient(
                 vector::point(0.0, 0.0),
                 vector::point(f64::from(width), 0.0),
-                |at| self.ramp.cycle(at, self.phase),
+                |at| crate::cycle(self.ramp, at, self.phase),
             )?;
             Some(vec![vector::stroke(
                 vector::series(width, height, level),
@@ -97,7 +97,8 @@ impl<'a> Spark<'a> {
             let bits = fill(&LEFT, dots(level(f64::from(cell) / steps)))
                 | fill(&RIGHT, dots(level(f64::from(cell + 1) / steps)));
             let glyph = char::from_u32(0x2800 + bits).unwrap_or(' ');
-            let color = self.ramp.cycle(
+            let color = crate::cycle(
+                self.ramp,
                 crate::unit(f64::from(x) / f64::from(area.width.max(2) - 1)),
                 self.phase,
             );

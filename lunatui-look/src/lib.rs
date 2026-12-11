@@ -14,7 +14,7 @@ mod vector;
 pub use area::Area;
 pub use bar::GradientBar;
 pub use fade::{fade_color, fade_rect, wipe};
-pub use ramp::Ramp;
+pub use ramp::{Ramp, cycle};
 pub use spark::Spark;
 pub use vector::vector_probe;
 

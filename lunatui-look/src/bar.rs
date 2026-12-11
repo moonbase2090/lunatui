@@ -107,7 +107,7 @@ impl<'a> GradientBar<'a> {
         let Part {
             from, to, solid, ..
         } = self.parts[part];
-        solid.unwrap_or_else(|| self.ramp.cycle(from + (to - from) * fraction, self.phase))
+        solid.unwrap_or_else(|| crate::cycle(self.ramp, from + (to - from) * fraction, self.phase))
     }
 
     fn color(&self, part: usize, x: u16, start: u32, end: u32) -> Color {
