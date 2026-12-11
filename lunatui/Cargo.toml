@@ -71,6 +71,10 @@ name = "chart_agent"
 path = "../examples/chart_agent.rs"
 
 [[example]]
+name = "feedback_agent"
+path = "../examples/feedback_agent.rs"
+
+[[example]]
 name = "caps"
 path = "../examples/caps.rs"
 test = true

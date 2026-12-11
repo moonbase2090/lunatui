@@ -100,6 +100,16 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Floating panels and feedback
+
+An agent moves and resets an inspector, opens and dismisses an anchored popover,
+marks a notification read, dismisses a toast and scrolls notification history.
+The example renders real widgets after each request. Reproduce the recording with
+`cargo run --release -p lunatui --example feedback_agent -- --cast` and replay the
+cast with the renderer used for the widget showcase. [Named controls](docs/named-controls.md).
+
+<img src="docs/media/floating-feedback-agent.gif" alt="An inspector moves across a deployment dashboard, a filter popover opens and closes, and notification history changes as messages are read and dismissed" width="775">
+
 ### Chart text modes
 
 Octants, diagonal wedges, sextants, and Braille draw the same line with

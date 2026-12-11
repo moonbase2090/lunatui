@@ -440,6 +440,11 @@ path = "tests/notification_center.rs"
 required-features = ["notification-center"]
 
 [[test]]
+name = "agent_floating_feedback"
+path = "tests/agent_floating_feedback.rs"
+required-features = ["popover", "notification-center"]
+
+[[test]]
 name = "pixel_chart"
 required-features = ["pixel-chart"]
 

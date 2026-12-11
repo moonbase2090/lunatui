@@ -210,7 +210,7 @@ fn an_open_confirm_registers_its_panel_and_buttons_with_names_roles_and_actions(
     assert_eq!(panel.value.as_deref(), Some("confirm"));
     assert_eq!(panel.id, HitId(FIRST));
     let actions: Vec<_> = panel.actions.iter().map(|kind| kind.name()).collect();
-    assert_eq!(actions, ["focus", "dismiss"]);
+    assert_eq!(actions, ["dismiss"]);
     let confirm = snapshot
         .find(Selector::new(Role::Button, "Delete").layer(screen.state.layer()))
         .map_err(|_| "one button")?
@@ -230,6 +230,17 @@ fn an_open_confirm_registers_its_panel_and_buttons_with_names_roles_and_actions(
     );
     assert_eq!(cancel.actions, [ActionKind::Focus, ActionKind::Activate]);
     Ok(())
+}
+
+#[test]
+fn the_dialog_panel_rejects_focus_without_moving_it() {
+    let mut screen = Screen::open(DialogKind::Confirm, false);
+    let before = screen.view();
+    assert!(matches!(
+        screen.ask(Role::Dialog, "Delete branch", Action::Focus),
+        Err(ActError::Unsupported(ActionKind::Focus))
+    ));
+    assert_eq!(screen.view(), before);
 }
 
 #[test]

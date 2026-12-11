@@ -189,10 +189,10 @@ impl ItemControls {
         cx: &mut RenderCx<'_>,
         index: usize,
         area: Rect,
-        metadata: ControlMetadata,
+        metadata: impl FnOnce() -> ControlMetadata,
     ) {
         if let Some(id) = self.id(index) {
-            cx.register_control(Some(id), area, self.z, || metadata.layer(self.layer));
+            cx.register_control(Some(id), area, self.z, || metadata().layer(self.layer));
         }
     }
 

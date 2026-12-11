@@ -80,6 +80,14 @@ pub enum AccessibilityRole {
     /// prompt. Its value names the kind (`alert`, `confirm` or `prompt`). `Dismiss` closes it as
     /// Escape does. The buttons and the prompt's field are separate controls on the same layer.
     Dialog,
+    /// A floating panel that can move and return to its initial placement.
+    Popup,
+    /// A panel anchored to a control. `Dismiss` closes it.
+    Popover,
+    /// A displayed message that can be dismissed.
+    Toast,
+    /// An entry in notification history. Its checked state reports whether it has been read.
+    Notification,
 }
 
 impl AccessibilityRole {
@@ -111,6 +119,10 @@ impl AccessibilityRole {
             Self::Chart => "chart",
             Self::Heatmap => "heatmap",
             Self::Dialog => "dialog",
+            Self::Popup => "popup",
+            Self::Popover => "popover",
+            Self::Toast => "toast",
+            Self::Notification => "notification",
         }
     }
 }

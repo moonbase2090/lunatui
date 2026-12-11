@@ -11,7 +11,7 @@ A destructive confirmation with Cancel and Continue buttons.
 | Feature | always on |
 | Source | `lunatui-dialog/src/lib.rs` (`AlertDialog`) |
 | Role | `Dialog` for the panel; `Button` for Cancel and the action |
-| Agent actions | `focus`, `dismiss` on the panel; `focus`, `activate` on a button |
+| Agent actions | `dismiss` on the panel; `focus`, `activate` on a button |
 | State | `DialogState` |
 | Checked at | 0.1.51 |
 
