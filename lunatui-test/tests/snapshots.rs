@@ -62,12 +62,12 @@ fn a_golden_checked_out_with_crlf_endings_matches_lf_output() -> Result<(), Stri
 #[test]
 fn a_crlf_golden_still_fails_on_a_changed_line() -> Result<(), String> {
     let path = golden_file("crlf-changed.txt", "## scene\r\n0: abc\r\n")?;
-    let error = assert_golden(&path, "## scene\n0: abd\n")
+    let error = assert_golden(&path, "## scene\n0: xyz\n")
         .err()
         .unwrap_or_default();
     assert!(error.contains("line 2"), "{error}");
     assert!(
-        error.contains("\"0: abc\"") && error.contains("\"0: abd\""),
+        error.contains("\"0: abc\"") && error.contains("\"0: xyz\""),
         "{error}"
     );
     Ok(())
