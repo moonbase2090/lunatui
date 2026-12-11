@@ -10,6 +10,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. Axes and legends stay as terminal text, with the existing raster and cell renderers available as fallbacks.
 - Charts can use Kitty graphics through Unicode placeholders in supported tmux and pmux panes, or use Sixel and iTerm2 inline images where supported. `Auto` uses cells when pixel graphics are unavailable. The `pixel_chart` example accepts `auto`, `kitty`, `sixel` and `iterm2`, and the README shows recordings of each protocol.
 - `Caps::protocols.raster` reports Sixel, iTerm2 inline images and confirmed Kitty placeholder support through the new `lunatui_term::RasterCapabilities` type. `ChartCapabilities::raster_mode` returns the terminal's chart raster mode.
 

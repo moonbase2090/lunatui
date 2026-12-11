@@ -100,6 +100,25 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Chart text modes
+
+Octants, diagonal wedges, sextants, and Braille draw the same line with
+different cell geometry. Blended eighths tint fractional bar tips, plain
+eighths use solid ink, and two-color half blocks let neighboring pie slices
+share a cell. The app can request a mode and read which renderer was used.
+[Render mode selection and fallbacks](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-modes.gif" alt="The same moving line in octants, diagonal wedges, sextants, and Braille, beside blended and plain eighths sparklines and a two-color half-block pie" width="990">
+
+Recorded from a Kitty window running the `chart-modes` preview. Reproduce on
+Linux with Kitty, Xvfb, and FFmpeg.
+
+```sh
+EXAMPLE=widget_preview FEATURES=color-profiles WIDTH=90 HEIGHT=30 FONT_SIZE=14 \
+FPS=18 SECONDS_TO_RECORD=4 scripts/record-pixels.sh \
+  --side lunatui --case chart-modes --width 90 --height 30 --frames 144 --fps 18
+```
+
 ### Step charts
 
 `GraphType::Step` holds each value level until the next point and draws the
@@ -131,13 +150,19 @@ The benchmark fixture compares identical VT bytes and screen allocation with an 
 
 ### Chart
 
-Requests, Saturation CPU/memory, and latency scatter keep matching Braille and antialiased pixel views. Hourly bars use native pixels. Both views share the same scene data and layout; the axes, labels, and legends stay as text, with native pixel legend swatches. Pixels are enabled by default when the image presenter supports them; `.pixels(false)` retains the original cell rendering.
+With image presentation enabled, `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. It falls back to the available raster or cell renderer. Axes, labels, and legends stay as text in vector mode. Use `.pixels(false)` to draw in cells.
+
+Requests, CPU and memory saturation, and latency scatter compare Braille with Auto on the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
+
+<img src="docs/media/chart-vector.gif" alt="Bright shows Braille beside native Lumen vector plots for requests, CPU and memory saturation, and latency scatter, followed by native hourly bars" width="850">
+
+The 12-second GIF shows eight Bright snapshots of the example on macOS at 850×690 pixels. Each scene shows samples 0 and 18. [Bright 0.1.0-preview.6](https://github.com/moonbase2090/lumen/releases/tag/v0.1.0-preview.6).
 
 <img src="docs/media/chart.webp" alt="Matching Braille and native pixel Chart plots, including Saturation CPU and memory, followed by native hourly bars in a real Kitty terminal" width="1028">
 
 Screenshots: [Requests](docs/media/chart.png), [Saturation CPU/memory](docs/media/chart-saturation.png), [Latency scatter](docs/media/chart-scatter.png). Recorded from a clean source tree at `757abcef18301fcbe72dfbd17c1bf57ce1d1ad98` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_chart FEATURES=image-presenter FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:u,18:Right,21:u scripts/record-pixels.sh`: 100×32 cells, 1301×801 pixels, 30 fps, 24 seconds, lossless WebP 81,152 bytes. Each sample stays on screen for about 3 seconds. All 720 source frames exactly match one of eight inspected states, with no previous plot under new labels. The stills are unmodified video frames at 0, 7.5, and 13 seconds. No compositing or dropped frames.
 
-Charts use `auto` by default. To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. You can also pass `sixel` or `iterm2`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit.
+Charts use `auto` by default. To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. You can also pass `sixel` or `iterm2`. To start at a specific scene and sample, pass both numbers after the mode, as in `-- kitty 3 18`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit.
 
 Kitty uses Unicode placeholder cells in supported tmux and pmux panes. In tmux, set `allow-passthrough` to `on`. If iTerm2 asks to allow terminal-initiated display, approve the demo’s image. When a terminal cannot draw a raster, the demo’s `auto` mode uses cells.
 

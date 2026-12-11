@@ -558,6 +558,30 @@ impl<'a> RenderCx<'a> {
         self.put_char_patched_inline(x, y, glyph, style);
     }
 
+    #[cfg(any(feature = "barchart", feature = "sparkline"))]
+    pub(crate) fn chart_edge_style(&self, x: u16, y: u16, style: Style, coverage: f32) -> Style {
+        let base = self
+            .grid
+            .get(x, y)
+            .map(lunatui_core::Cell::style)
+            .unwrap_or_default();
+        let style = patch_style(base, style);
+        let fg = if style.fg == Color::Default {
+            self.token(Token::TextPrimary)
+        } else {
+            style.fg
+        };
+        let fg = resolve_rgb(fg, self.theme);
+        let bg = resolve_rgb(style.bg, self.theme);
+        if style.attrs.reverse() {
+            let (red, green, blue) = blend_rgb(fg, bg, coverage);
+            style.bg(Color::Rgb(red, green, blue))
+        } else {
+            let (red, green, blue) = blend_rgb(bg, fg, coverage);
+            style.fg(Color::Rgb(red, green, blue))
+        }
+    }
+
     #[cfg(any(
         feature = "barchart",
         feature = "bigtext",

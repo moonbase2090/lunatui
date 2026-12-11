@@ -20,21 +20,39 @@ const HEIGHT: u16 = 32;
 const CASES: [&str; 4] = ["Requests", "Saturation", "Latency scatter", "Hourly bars"];
 
 fn main() -> io::Result<()> {
-    let mode = match std::env::args().nth(1).as_deref() {
-        None | Some("auto") => ChartRenderMode::Auto,
-        Some("kitty") => ChartRenderMode::Kitty,
-        Some("sixel") => ChartRenderMode::Sixel,
-        Some("iterm2") => ChartRenderMode::Iterm2,
-        _ => {
-            return Err(io::Error::new(
+    let mut args = std::env::args().skip(1).peekable();
+    let mode = args.peek().and_then(|arg| {
+        [
+            ChartRenderMode::Auto,
+            ChartRenderMode::Kitty,
+            ChartRenderMode::Sixel,
+            ChartRenderMode::Iterm2,
+        ]
+        .into_iter()
+        .find(|mode| mode.name() == arg)
+    });
+    if mode.is_some() {
+        args.next();
+    }
+    let page = args
+        .next()
+        .map(|value| value.parse::<usize>())
+        .transpose()
+        .map_err(|_| {
+            io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "Choose auto, kitty, sixel, or iterm2",
-            ));
-        }
-    };
+                "Usage: pixel_chart [auto|kitty|sixel|iterm2] [page] [tick]",
+            )
+        })?
+        .filter(|&page| page < CASES.len())
+        .unwrap_or(0);
+    let tick = args
+        .next()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
     run(
-        Screen { page: 0, tick: 0 },
-        RunOptions::new(WIDTH, HEIGHT).chart_render_mode(mode),
+        Screen { page, tick },
+        RunOptions::new(WIDTH, HEIGHT).chart_render_mode(mode.unwrap_or_default()),
     )
 }
 
@@ -64,7 +82,7 @@ impl Screen {
         } else {
             for index in 0..2_u16 {
                 let left = 2 + index * 49;
-                Paragraph::new(if index == 0 { "Braille" } else { "Pixels" })
+                Paragraph::new(if index == 0 { "Braille" } else { "Auto" })
                     .style(accent)
                     .render(Rect::new(left + 1, 3, 44, 1), cx);
                 let board = ChartBoard::new(cx, self.tick)
