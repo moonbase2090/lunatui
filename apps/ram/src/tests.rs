@@ -366,3 +366,57 @@ fn only_the_largest_app_takes_the_load_colour_not_the_selected_row() {
     };
     assert_eq!(reds(&model), (true, false));
 }
+
+fn screen(model: &Model, width: u16, height: u16) -> Vec<String> {
+    let theme = lunatui_theme::Theme::builtin(lunatui_theme::Variant::Dark);
+    let mut grid = lunatui_core::Grid::new(width, height);
+    let mut clusters = lunatui_core::ClusterTable::new();
+    {
+        let mut cx = lunatui_widgets::RenderCx::new(&mut grid, &mut clusters, &theme);
+        crate::view::draw(
+            &mut cx,
+            lunatui_core::Rect::new(0, 0, width, height),
+            model,
+            "10:00:00",
+        );
+    }
+    (0..height)
+        .map(|row| grid.row_display(row, &clusters))
+        .collect()
+}
+
+#[test]
+fn a_rule_sits_under_the_table_header_and_dividers_split_the_stats() {
+    let lines = screen(&crowded(), 120, 36);
+    let header = lines
+        .iter()
+        .position(|line| line.contains("SHARE") && line.contains("USED"));
+    assert!(header.is_some(), "the table header is drawn");
+    let header = header.unwrap_or_default();
+    assert!(
+        lines[header + 1].contains(&"─".repeat(40)),
+        "the row under the header is a rule: {:?}",
+        lines[header + 1]
+    );
+    assert!(lines[header + 2].contains("app00"), "rows start below it");
+    let label = lines
+        .iter()
+        .position(|line| line.contains("USED") && line.contains("FREE"));
+    assert!(label.is_some(), "the stat labels are drawn");
+    let label = label.unwrap_or_default();
+    assert_eq!(lines[label].matches('│').count(), 3);
+    assert_eq!(lines[label + 1].matches('│').count(), 3);
+}
+
+#[test]
+fn a_tiny_change_in_the_trend_text_has_no_sign() {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    let before = vec![app("app00", 3 * GIB)];
+    let after = vec![app("app00", 3 * GIB - 10 * MIB)];
+    model.push(reading(3 * GIB, before), "10:00:00");
+    model.push(reading(3 * GIB, after), "10:00:01");
+    let text = screen(&model, 120, 36).join("\n");
+    assert!(text.contains("steady · 0.0 GB"), "{text}");
+    assert!(!text.contains("-0.0"));
+}
