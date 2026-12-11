@@ -26,6 +26,7 @@ pub fn probe_query() -> Option<Vec<u8>> {
 }
 
 /// Locates a supported capability response without consuming adjacent terminal input.
+#[must_use]
 pub fn find_capabilities(bytes: &[u8]) -> Option<Range<usize>> {
     let mut offset = 0;
     loop {
@@ -44,6 +45,7 @@ pub fn find_capabilities(bytes: &[u8]) -> Option<Range<usize>> {
 }
 
 /// Encodes one grid drawing and the packet that retires it.
+#[must_use]
 pub fn packets(
     id: NonZeroU32,
     area: Rect,
@@ -78,6 +80,7 @@ pub fn packets(
 }
 
 /// Creates an opaque paint from an RGB color.
+#[must_use]
 pub fn solid(color: Color) -> Option<Paint> {
     Some(Paint::Solid(rgba(color)?))
 }
@@ -108,6 +111,7 @@ fn rgba(color: Color) -> Option<[u8; 4]> {
 }
 
 /// Converts pixel coordinates to Lumen fixed-point coordinates.
+#[must_use]
 pub fn point(x: f64, y: f64) -> Pt {
     Pt {
         x: fixed(x),
@@ -124,6 +128,7 @@ fn fixed(pixel: f64) -> i32 {
 }
 
 /// Fills a path using the nonzero winding rule.
+#[must_use]
 pub fn fill(path: Vec<El>, paint: Paint) -> Draw {
     Draw::Fill {
         path,
@@ -133,6 +138,7 @@ pub fn fill(path: Vec<El>, paint: Paint) -> Draw {
 }
 
 /// Fills a rectangle starting at the top of the drawing.
+#[must_use]
 pub fn rect(left: f64, right: f64, height: f64, paint: Paint) -> Draw {
     fill(rect_path(left, 0.0, right, height).to_vec(), paint)
 }
@@ -156,6 +162,7 @@ pub fn series(width: u16, height: u16, mut level: impl FnMut(f64) -> f64) -> Vec
 }
 
 /// Strokes a path with a one-pixel round line.
+#[must_use]
 pub fn stroke(path: Vec<El>, paint: Paint) -> Draw {
     Draw::Stroke {
         path,
@@ -170,6 +177,7 @@ pub fn stroke(path: Vec<El>, paint: Paint) -> Draw {
 }
 
 /// Returns a closed rectangular path in pixel coordinates.
+#[must_use]
 pub fn rect_path(left: f64, top: f64, right: f64, bottom: f64) -> [El; 5] {
     [
         El::Move(point(left, top)),
