@@ -46,24 +46,37 @@ List::new(source)
 |---|---|---|
 | `new` | no styles, offset 0, nothing focused | Wraps a row source. |
 | `style` | `Style::new()` | The default row style. |
-| `highlight_style` | `Style::new()` | The style for the focused row. It covers the whole row. |
+| `highlight_style` | the theme's `controls.selection`, else `Style::new()` | The style for the focused row. It covers the whole row. Setting it makes the list ignore `controls.selection`. |
 | `offset` | `0` | The first visible row index. |
 | `selected` | none | The focused row. |
-| `highlight_symbol` | none | A marker drawn at the left edge of the focused row. Every row reserves its width, so the items stay aligned. |
+| `highlight_symbol` | none, or the theme's marker | A marker drawn at the left edge of the focused row. Every row reserves its width, so the items stay aligned. Without it, the theme's `focus.marker` (or `▌` for `selection = "marker"`) is drawn in the focus color with one blank cell after it. |
 | `icons` | none | One icon per row, drawn before the item text with one blank cell after it. An icon takes the row's background and keeps its own color and attributes. |
 | `marks` | none | An optional mark per row, right-aligned some cells in from the right edge. On a row with a mark, the item text is clipped so it ends before the mark. |
 | `controls` | none | Registers each visible row as a named control, named by its first cell, when the frame has a hit map. |
 | `chosen` | none | Reports each visible row's chosen state to an agent and lets it choose or clear the row. Pass the chosen rows of the state's selection. It draws nothing. |
 | `scroll_control` | none | Registers the list itself as a named control with its scroll position, so an agent can scroll it. Takes an id that no row uses and a name. It draws nothing. |
 | `row_areas` | | Where each visible row sits in an area, as `(index, rect)` pairs from the first visible row down, for hit testing. Each row is the full width of the area and one cell tall; rows past the end of the source are left out. |
+| `row_areas_for` | | `row_areas` with the theme's `[density]` row spacing, matching what `render` draws. |
+| `visible_items_for` | | How many items fit in the area with the theme's `density.pad_y`. Pass it to `ListState::sync` and use it to clamp `offset`; the named scroll control reports it as the visible count. |
 
 ## Appearance and states
 
 Every row of the area is cleared across its full width, and the focused row's highlight style covers the whole row, symbol gutter and mark included. Icons and marks take the row's background but keep their own color and attributes. A shorter second render clears the rows the first one used. With the `graphite-text` feature the rows are also drawn through the Graphite text path.
 
+The theme's look (see [Theme file format](../theme-format.md)) applies when the list does not set its own style. With no look tables, which is the `classic` preset and every older theme file, the list draws as described above.
+
+| Theme setting | Effect |
+|---|---|
+| `controls.selection = "fill"` | The focused row is `text.primary` on `surface.1`. |
+| `controls.selection = "reverse"` | The focused row is the row style in reverse video. `contrast = "high"` picks this when `selection` is unset. |
+| `controls.selection = "marker"` | No fill; a `▌` marker (`>` in ASCII) in the focus color. |
+| `focus.marker` | The marker glyph, one cell wide; a non-ASCII marker becomes `>` with `shape.glyphs = "ascii"`. |
+| `density.pad_x` | Item text starts this many cells after the gutter. |
+| `density.pad_y` | Blank rows after each item: one for `spacious`. |
+
 ## Layout
 
-`List` fills the area it is given, one row per source row from `offset`. `measure` returns the available width and as many rows as the source has, up to the available height. An empty area draws nothing. The row text is clipped to the space left after the symbol, the icon and the mark.
+`List` fills the area it is given, one row per source row from `offset`, followed by the theme's `density.pad_y` blank rows. `measure` returns the available width and as many rows as the source has, up to the available height. An empty area draws nothing. The row text is clipped to the space left after the symbol, the icon and the mark.
 
 ## Input and state
 
@@ -100,6 +113,10 @@ What a person does to a list, and what an agent can do about it:
 
 | Case | What happens | Test |
 |---|---|---|
+| No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-widgets/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
+| Theme marker, ASCII marker, and the classic look | A gutter with the marker on the focused row; `>` in ASCII; no gutter in classic. | `lunatui-widgets/tests/theme_look.rs::selection_marker_sits_in_a_gutter_on_the_selected_row` |
+| Spacious density | One blank row after each item; `row_areas_for` matches. | `lunatui-widgets/tests/theme_look.rs::density_changes_padding_and_list_rows` |
+| Padded rows and the scroll control | With `pad_y = 1` a five-row list at the end shows three items, and the named control reports offset 17, three visible, of 20. | `lunatui-widgets/tests/theme_look.rs::the_scroll_control_counts_items_not_padded_rows` |
 | Row layout | Icons, marks and the highlight symbol lay out each row. | `lunatui-widgets/tests/list.rs::icons_marks_and_the_highlight_symbol_lay_out_each_row` |
 | Long item text | Stops before its mark. | `lunatui-widgets/tests/list.rs::long_item_text_stops_before_its_mark` |
 | Plain list | Still draws text from the left edge. | `lunatui-widgets/tests/list.rs::a_plain_list_still_draws_text_from_the_left_edge` |
@@ -118,6 +135,7 @@ What a person does to a list, and what an agent can do about it:
 
 ## Related
 
+- [Theme file format](../theme-format.md)
 - [`table.md`](table.md): several columns, headers and sorting.
 - [`tabs.md`](tabs.md): the same `ItemControls` pattern for tabs.
 - [Named controls and agent actions](../named-controls.md).
@@ -125,5 +143,6 @@ What a person does to a list, and what an agent can do about it:
 
 ## Verified by
 
+- `lunatui-widgets/tests/theme_look.rs::every_selection_style_and_marker_matches_its_golden`
 - `lunatui-widgets/tests/list.rs::icons_marks_and_the_highlight_symbol_lay_out_each_row`
 - `lunatui-widgets/tests/agent_items.rs::an_agent_selects_a_tab_and_a_list_row_by_name`

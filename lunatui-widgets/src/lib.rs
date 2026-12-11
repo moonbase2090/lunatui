@@ -173,7 +173,7 @@ pub use bar_chart::{Bar, BarChart, BarDirection, BarGroup};
 #[cfg(feature = "bigtext")]
 pub use big_text::{BigText, BigTextFont, PixelSize};
 pub use block::{Alignment, Block, TitlePosition};
-pub use borders::{BorderType, Borders};
+pub use borders::{ASCII_BORDER, BLANK_BORDER, BorderType, Borders};
 pub use breadcrumbs::Breadcrumbs;
 #[cfg(feature = "button")]
 pub use button::{Button, ButtonState, ButtonVariant};
