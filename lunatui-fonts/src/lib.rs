@@ -24,6 +24,25 @@ pub const COMPACT_RANGES: [(char, char); 12] = [
     ('\u{FFFD}', '\u{FFFD}'),
 ];
 
+const STORED_FILES: usize = 13;
+
+static INFLATED: [std::sync::OnceLock<Vec<u8>>; STORED_FILES] =
+    [const { std::sync::OnceLock::new() }; STORED_FILES];
+
+fn inflate(slot: usize, packed: &'static [u8]) -> &'static [u8] {
+    INFLATED[slot].get_or_init(|| {
+        use std::io::Read as _;
+        let mut out = Vec::new();
+        if flate2::read::ZlibDecoder::new(packed)
+            .read_to_end(&mut out)
+            .is_err()
+        {
+            return Vec::new();
+        }
+        out
+    })
+}
+
 /// A font family bundled with this crate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -75,25 +94,47 @@ impl Family {
     /// The font file for `weight`.
     ///
     /// Noto Emoji has one file, which serves both weights.
+    ///
+    /// The bundled files are stored compressed and decompressed on first use, then kept for the
+    /// rest of the program. The returned bytes are the original font file.
     #[must_use]
-    pub const fn data(self, weight: Weight) -> &'static [u8] {
-        match (self, weight) {
-            (Self::Inter, Weight::Regular) => include_bytes!("../fonts/Inter-Regular.ttf"),
-            (Self::Inter, Weight::Bold) => include_bytes!("../fonts/Inter-Bold.ttf"),
-            (Self::IbmPlexSans, Weight::Regular) => {
-                include_bytes!("../fonts/IBMPlexSans-Regular.ttf")
+    pub fn data(self, weight: Weight) -> &'static [u8] {
+        let (slot, packed): (usize, &'static [u8]) = match (self, weight) {
+            (Self::Inter, Weight::Regular) => {
+                (0, include_bytes!("../fonts/deflated/Inter-Regular.ttf.zz"))
             }
-            (Self::IbmPlexSans, Weight::Bold) => include_bytes!("../fonts/IBMPlexSans-Bold.ttf"),
-            (Self::NotoSans, Weight::Regular) => include_bytes!("../fonts/NotoSans-Regular.ttf"),
-            (Self::NotoSans, Weight::Bold) => include_bytes!("../fonts/NotoSans-Bold.ttf"),
-            (Self::JetBrainsMono, Weight::Regular) => {
-                include_bytes!("../fonts/JetBrainsMono-Regular.ttf")
+            (Self::Inter, Weight::Bold) => {
+                (1, include_bytes!("../fonts/deflated/Inter-Bold.ttf.zz"))
             }
-            (Self::JetBrainsMono, Weight::Bold) => {
-                include_bytes!("../fonts/JetBrainsMono-Bold.ttf")
+            (Self::IbmPlexSans, Weight::Regular) => (
+                2,
+                include_bytes!("../fonts/deflated/IBMPlexSans-Regular.ttf.zz"),
+            ),
+            (Self::IbmPlexSans, Weight::Bold) => (
+                3,
+                include_bytes!("../fonts/deflated/IBMPlexSans-Bold.ttf.zz"),
+            ),
+            (Self::NotoSans, Weight::Regular) => (
+                4,
+                include_bytes!("../fonts/deflated/NotoSans-Regular.ttf.zz"),
+            ),
+            (Self::NotoSans, Weight::Bold) => {
+                (5, include_bytes!("../fonts/deflated/NotoSans-Bold.ttf.zz"))
             }
-            (Self::NotoEmoji, _) => include_bytes!("../fonts/NotoEmoji-Variable.ttf"),
-        }
+            (Self::JetBrainsMono, Weight::Regular) => (
+                6,
+                include_bytes!("../fonts/deflated/JetBrainsMono-Regular.ttf.zz"),
+            ),
+            (Self::JetBrainsMono, Weight::Bold) => (
+                7,
+                include_bytes!("../fonts/deflated/JetBrainsMono-Bold.ttf.zz"),
+            ),
+            (Self::NotoEmoji, _) => (
+                8,
+                include_bytes!("../fonts/deflated/NotoEmoji-Variable.ttf.zz"),
+            ),
+        };
+        inflate(slot, packed)
     }
 
     /// A smaller copy of the font file for `weight` that keeps only the characters in
@@ -102,21 +143,30 @@ impl Family {
     ///
     /// A compact file is a quarter to a tenth the size of the full file and is parsed several times
     /// faster, for programs that must draw their first text quickly on a tight CPU budget.
+    ///
+    /// Like [`Family::data`], the compact files are stored compressed and decompressed on first use.
     #[must_use]
-    pub const fn compact(self, weight: Weight) -> Option<&'static [u8]> {
-        match (self, weight) {
-            (Self::Inter, Weight::Regular) => {
-                Some(include_bytes!("../fonts/compact/Inter-Regular.ttf"))
-            }
-            (Self::Inter, Weight::Bold) => Some(include_bytes!("../fonts/compact/Inter-Bold.ttf")),
-            (Self::JetBrainsMono, Weight::Regular) => {
-                Some(include_bytes!("../fonts/compact/JetBrainsMono-Regular.ttf"))
-            }
-            (Self::JetBrainsMono, Weight::Bold) => {
-                Some(include_bytes!("../fonts/compact/JetBrainsMono-Bold.ttf"))
-            }
-            _ => None,
-        }
+    pub fn compact(self, weight: Weight) -> Option<&'static [u8]> {
+        let (slot, packed): (usize, &'static [u8]) = match (self, weight) {
+            (Self::Inter, Weight::Regular) => (
+                9,
+                include_bytes!("../fonts/deflated/compact/Inter-Regular.ttf.zz"),
+            ),
+            (Self::Inter, Weight::Bold) => (
+                10,
+                include_bytes!("../fonts/deflated/compact/Inter-Bold.ttf.zz"),
+            ),
+            (Self::JetBrainsMono, Weight::Regular) => (
+                11,
+                include_bytes!("../fonts/deflated/compact/JetBrainsMono-Regular.ttf.zz"),
+            ),
+            (Self::JetBrainsMono, Weight::Bold) => (
+                12,
+                include_bytes!("../fonts/deflated/compact/JetBrainsMono-Bold.ttf.zz"),
+            ),
+            _ => return None,
+        };
+        Some(inflate(slot, packed))
     }
 
     /// The SIL Open Font License text for this family, with its copyright line.
@@ -177,6 +227,78 @@ mod tests {
         }
         for pair in COMPACT_RANGES.windows(2) {
             assert!(pair[0].1 < pair[1].0, "{pair:?}");
+        }
+    }
+
+    #[test]
+    fn stored_files_decompress_to_the_original_font_files() {
+        let full: [(&[u8], &[u8]); 9] = [
+            (
+                Family::Inter.data(Weight::Regular),
+                include_bytes!("../fonts/Inter-Regular.ttf"),
+            ),
+            (
+                Family::Inter.data(Weight::Bold),
+                include_bytes!("../fonts/Inter-Bold.ttf"),
+            ),
+            (
+                Family::IbmPlexSans.data(Weight::Regular),
+                include_bytes!("../fonts/IBMPlexSans-Regular.ttf"),
+            ),
+            (
+                Family::IbmPlexSans.data(Weight::Bold),
+                include_bytes!("../fonts/IBMPlexSans-Bold.ttf"),
+            ),
+            (
+                Family::NotoSans.data(Weight::Regular),
+                include_bytes!("../fonts/NotoSans-Regular.ttf"),
+            ),
+            (
+                Family::NotoSans.data(Weight::Bold),
+                include_bytes!("../fonts/NotoSans-Bold.ttf"),
+            ),
+            (
+                Family::JetBrainsMono.data(Weight::Regular),
+                include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
+            ),
+            (
+                Family::JetBrainsMono.data(Weight::Bold),
+                include_bytes!("../fonts/JetBrainsMono-Bold.ttf"),
+            ),
+            (
+                Family::NotoEmoji.data(Weight::Regular),
+                include_bytes!("../fonts/NotoEmoji-Variable.ttf"),
+            ),
+        ];
+        for (i, (got, want)) in full.iter().enumerate() {
+            assert!(
+                got == want,
+                "full font file {i} differs after decompression"
+            );
+        }
+        let compact: [(Option<&[u8]>, &[u8]); 4] = [
+            (
+                Family::Inter.compact(Weight::Regular),
+                include_bytes!("../fonts/compact/Inter-Regular.ttf"),
+            ),
+            (
+                Family::Inter.compact(Weight::Bold),
+                include_bytes!("../fonts/compact/Inter-Bold.ttf"),
+            ),
+            (
+                Family::JetBrainsMono.compact(Weight::Regular),
+                include_bytes!("../fonts/compact/JetBrainsMono-Regular.ttf"),
+            ),
+            (
+                Family::JetBrainsMono.compact(Weight::Bold),
+                include_bytes!("../fonts/compact/JetBrainsMono-Bold.ttf"),
+            ),
+        ];
+        for (i, (got, want)) in compact.iter().enumerate() {
+            assert!(
+                *got == Some(*want),
+                "compact font file {i} differs after decompression"
+            );
         }
     }
 

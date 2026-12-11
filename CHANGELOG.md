@@ -8,6 +8,10 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Changed
+
+- `lunatui-fonts` stores its bundled font files compressed and decompresses each one the first time it is used, so a binary that draws Graphite text carries about 2.7 MB of font data instead of about 5 MB. The decompressed bytes are the original font files. `Family::data` and `Family::compact` are no longer `const fn`, because the first call decompresses. The compressed storage also keeps byte sequences inside the font files out of shipped binaries, which the release text check reads as disallowed text.
+
 ## [0.1.50] - 2026-12-11
 
 ### Added

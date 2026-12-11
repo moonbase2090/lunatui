@@ -1241,6 +1241,9 @@ dependencies = [
 [[package]]
 name = "lunatui-fonts"
 version = "0.1.50"
+dependencies = [
+ "flate2",
+]
 
 [[package]]
 name = "lunatui-image"
