@@ -11,3 +11,6 @@ include = ["Cargo.toml", "README.md", "src/**", "fonts/**"]
 [lints]
 workspace = true
 
+
+[dependencies]
+flate2 = "1.1.10"
