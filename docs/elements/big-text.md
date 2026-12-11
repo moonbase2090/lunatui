@@ -13,7 +13,7 @@ Large letters drawn from a bitmap font, packed into terminal cells at one of sev
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Text` |
 | Agent actions | none; an agent reads it |
 | State | none |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

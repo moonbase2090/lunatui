@@ -13,7 +13,7 @@ Bars scaled to the largest value, vertical or horizontal, single or in labeled g
 | Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
 | Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the values |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

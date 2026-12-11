@@ -13,7 +13,7 @@ A column chart of sampled values, one bar per cell of width, in block steps or w
 | Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
 | Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the samples |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

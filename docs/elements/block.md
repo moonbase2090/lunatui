@@ -13,7 +13,7 @@ A frame with optional borders, titles and padding, drawn around content the appl
 | Role | `AccessibilityRole::Text` when registered with `control` |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

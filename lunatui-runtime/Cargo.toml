@@ -43,14 +43,14 @@ path = "../examples/accessibility_roles.rs"
 required-features = ["app"]
 
 [dependencies]
-lunatui-core = { version = "0.1.49", path = "../lunatui-core", features = ["subcell"] }
-lunatui-image = { version = "0.1.49", path = "../lunatui-image", optional = true }
-lunatui-motion = { version = "0.1.49", path = "../lunatui-motion" }
-lunatui-prismattyc = { version = "0.1.49", path = "../lunatui-prismattyc", optional = true }
-lunatui-term = { version = "0.1.49", path = "../lunatui-term" }
+lunatui-core = { version = "0.1.50", path = "../lunatui-core", features = ["subcell"] }
+lunatui-image = { version = "0.1.50", path = "../lunatui-image", optional = true }
+lunatui-motion = { version = "0.1.50", path = "../lunatui-motion" }
+lunatui-prismattyc = { version = "0.1.50", path = "../lunatui-prismattyc", optional = true }
+lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
 
 [dev-dependencies]
-lunatui-term = { version = "0.1.49", path = "../lunatui-term", features = ["pty"] }
+lunatui-term = { version = "0.1.50", path = "../lunatui-term", features = ["pty"] }
 lunatui-test = { path = "../lunatui-test" }
 proptest = "1.9"
 

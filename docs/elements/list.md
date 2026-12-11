@@ -13,7 +13,7 @@ A single-column list over any row source, with a highlight on the focused row, o
 | Role | `AccessibilityRole::ListItem` for each visible row, and `AccessibilityRole::List` for the list itself, when controls are registered |
 | Agent actions | rows: `focus`, `select`, `activate`, and `toggle` when the list reports chosen rows; the list: `focus`, `scroll` |
 | State | `ListState` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

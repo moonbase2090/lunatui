@@ -13,7 +13,7 @@ A one-row search field: a prompt, the query (or a placeholder while it is empty)
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::TextInput` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps the query `String` and the caret |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A matrix of readings drawn as colored blocks in five theme bands, with row and c
 | Role | `Heatmap` inside a `NamedControl`, which carries its cells and its render-mode state |
 | Agent actions | `focus`, `set_value`, `set_chart_render_mode` |
 | State | none; the application owns the readings, the scale and the selected cell, and moves it with `step`, `select` and `act` |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

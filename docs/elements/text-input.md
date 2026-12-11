@@ -13,7 +13,7 @@ A one-line text field that draws a string and a cursor. It holds no state and ha
 | Role | `AccessibilityRole::TextInput` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps a `String` and a byte cursor |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 

@@ -13,7 +13,7 @@ A progress bar for a known share done, stacked colored segments, or work of unkn
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Meter` |
 | Agent actions | none; an agent reads it |
 | State | none; the application keeps the ratio or tick |
-| Checked at | 0.1.49 |
+| Checked at | 0.1.50 |
 
 ## When to use
 
