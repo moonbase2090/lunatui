@@ -1136,6 +1136,7 @@ dependencies = [
  "lunatui-card",
  "lunatui-core",
  "lunatui-term",
+ "lunatui-test",
  "lunatui-theme",
  "lunatui-ui-tokens",
  "lunatui-widgets",
@@ -1360,6 +1361,7 @@ version = "0.1.50"
 dependencies = [
  "lunatui-core",
  "lunatui-term",
+ "lunatui-theme",
  "proptest",
  "vt100",
 ]

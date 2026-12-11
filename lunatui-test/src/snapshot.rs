@@ -74,3 +74,96 @@ fn style_span_width(grid: &Grid, col: u16, row: u16) -> u16 {
         _ => 1,
     }
 }
+
+/// Serializes `grid` compactly for golden files: each row's text, then one line per
+/// run of cells that share a style, as `row:first-last fg bg attrs`.
+///
+/// # Examples
+///
+/// ```
+/// use lunatui_core::{ClusterTable, Color, Grid, Style};
+/// use lunatui_test::styled_runs;
+///
+/// let mut grid = Grid::new(4, 1);
+/// let mut clusters = ClusterTable::new();
+/// grid.put_str(0, 0, Style::new().fg(Color::Indexed(2)), "ok", &mut clusters);
+/// let snap = styled_runs(&grid, &clusters);
+/// assert!(snap.starts_with("ok  \n"));
+/// assert!(snap.contains("0:0-1 Indexed(2) Default"));
+/// ```
+#[must_use]
+pub fn styled_runs(grid: &Grid, clusters: &ClusterTable) -> String {
+    let mut out = grid.display_text(clusters);
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    for row in 0..grid.height() {
+        let mut start = 0_u16;
+        let mut current = None;
+        let mut col = 0_u16;
+        while col < grid.width() {
+            let Some(cell) = grid.get(col, row) else {
+                break;
+            };
+            let style = cell.style();
+            let key = (style.fg, style.bg, style.attrs);
+            match current {
+                Some(previous) if previous == key => {}
+                Some((fg, bg, attrs)) => {
+                    let _ = writeln!(out, "{row}:{start}-{} {fg:?} {bg:?} {attrs:?}", col - 1);
+                    start = col;
+                    current = Some(key);
+                }
+                None => current = Some(key),
+            }
+            col += style_span_width(grid, col, row);
+        }
+        if let Some((fg, bg, attrs)) = current {
+            let _ = writeln!(out, "{row}:{start}-{} {fg:?} {bg:?} {attrs:?}", col - 1);
+        }
+    }
+    out
+}
+
+/// Environment variable that makes [`assert_golden`] write the golden file instead of comparing.
+pub const BLESS_VAR: &str = "LUNATUI_BLESS";
+
+/// Compares `actual` with the golden file at `path`.
+///
+/// With `LUNATUI_BLESS=1` the file is written instead, so a reviewer sees the new
+/// output in the diff. A missing file fails rather than being created silently.
+///
+/// # Panics
+///
+/// Panics when the file is missing or differs from `actual`, naming the first
+/// differing line.
+pub fn assert_golden(path: &std::path::Path, actual: &str) {
+    if std::env::var_os(BLESS_VAR).is_some_and(|value| value == "1") {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("create golden directory");
+        }
+        std::fs::write(path, actual).expect("write golden file");
+        return;
+    }
+    let Ok(expected) = std::fs::read_to_string(path) else {
+        panic!(
+            "golden file {} is missing; run with {BLESS_VAR}=1 and review the new file",
+            path.display()
+        );
+    };
+    if expected == actual {
+        return;
+    }
+    let line = expected
+        .lines()
+        .zip(actual.lines())
+        .position(|(left, right)| left != right)
+        .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
+    panic!(
+        "{} differs at line {}:\n  golden: {:?}\n  actual: {:?}\nrerun with {BLESS_VAR}=1 if the change is intended",
+        path.display(),
+        line + 1,
+        expected.lines().nth(line).unwrap_or("<end of file>"),
+        actual.lines().nth(line).unwrap_or("<end of file>"),
+    );
+}

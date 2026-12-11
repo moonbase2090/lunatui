@@ -16,6 +16,7 @@ lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
 lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["button"] }
 
 [dev-dependencies]
+lunatui-test = { version = "0.1.50", path = "../lunatui-test", features = ["look"] }
 lunatui-badge = { version = "0.1.50", path = "../lunatui-badge" }
 lunatui-card = { version = "0.1.50", path = "../lunatui-card" }
 lunatui-term = { version = "0.1.50", path = "../lunatui-term" }

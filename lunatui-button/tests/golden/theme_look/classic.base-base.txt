@@ -1,0 +1,43 @@
+## button truecolor
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Rgb(30, 30, 46) Rgb(158, 206, 106) Attrs(1)
+1:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+2:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+3:0-0 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+3:1-8 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+3:9-9 Rgb(180, 188, 250) Rgb(30, 30, 46) Attrs(0)
+4:0-9 Rgb(30, 30, 46) Rgb(180, 188, 250) Attrs(1)
+5:0-9 Rgb(205, 214, 244) Rgb(30, 30, 46) Attrs(0)
+## button 256
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(234) Indexed(114) Attrs(1)
+1:0-9 Indexed(234) Indexed(147) Attrs(1)
+2:0-9 Indexed(189) Indexed(236) Attrs(0)
+3:0-0 Indexed(147) Indexed(234) Attrs(0)
+3:1-8 Indexed(189) Indexed(234) Attrs(0)
+3:9-9 Indexed(147) Indexed(234) Attrs(0)
+4:0-9 Indexed(234) Indexed(147) Attrs(1)
+5:0-9 Indexed(189) Indexed(234) Attrs(0)
+## button 16
+   Save   
+   Save   
+   Save   
+[  Save  ]
+[  Save  ]
+   Save   
+0:0-9 Indexed(0) Indexed(3) Attrs(1)
+1:0-9 Indexed(0) Indexed(7) Attrs(1)
+2:0-9 Indexed(7) Indexed(8) Attrs(0)
+3:0-9 Indexed(7) Indexed(0) Attrs(0)
+4:0-9 Indexed(0) Indexed(7) Attrs(1)
+5:0-9 Indexed(7) Indexed(0) Attrs(0)

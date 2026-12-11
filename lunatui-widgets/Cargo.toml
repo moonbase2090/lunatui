@@ -102,7 +102,7 @@ ab_glyph_rasterizer = { version = "=0.1.10", optional = true }
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 
 [dev-dependencies]
-lunatui-test = { version = "0.1.50", path = "../lunatui-test" }
+lunatui-test = { version = "0.1.50", path = "../lunatui-test", features = ["look"] }
 lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
 lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime" }
 ratatui = "=0.30.2"
@@ -122,6 +122,10 @@ required-features = ["layout-debug"]
 [[test]]
 name = "block"
 path = "tests/block.rs"
+
+[[test]]
+name = "theme_look"
+path = "tests/theme_look.rs"
 
 [[test]]
 name = "symbol_font_fallback"
