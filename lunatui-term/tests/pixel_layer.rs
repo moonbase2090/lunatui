@@ -102,8 +102,11 @@ fn kitty_placeholders_repaint_text_and_retire_only_their_own_image() {
                 .pixel_target(area)
                 .is_some_and(lunatui_image::PixelTarget::text_underlay)
         );
-        assert!(one(&mut layer, 7, 1, area, -1).is_empty());
-        assert!(one(&mut layer, 7, 1, Rect::new(0, 0, 298, 1), 0).is_empty());
+        assert_eq!(one(&mut layer, 7, 1, area, -1), [] as [u8; 0]);
+        assert_eq!(
+            one(&mut layer, 7, 1, Rect::new(0, 0, 298, 1), 0),
+            [] as [u8; 0]
+        );
 
         let placed = text(&one(&mut layer, 7, 1, area, 0));
         assert!(placed.contains("a=t,i=7,f=32,s=1,v=1,q=2;AQIDBA=="));

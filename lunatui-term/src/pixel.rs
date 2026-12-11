@@ -37,8 +37,8 @@ pub enum PixelMode {
 }
 
 impl PixelMode {
-    /// Chooses a positively reported protocol on a direct terminal connection.
-    /// Multiplexers retain cells until a verified passthrough path is available.
+    /// Chooses a reported terminal protocol. Multiplexed Kitty uses Unicode
+    /// placeholder cells when the connection can display them.
     #[must_use]
     pub fn from_caps(caps: &Caps) -> Self {
         if caps.supports_kitty_placeholders() {
@@ -223,7 +223,7 @@ impl PixelLayer {
         layer
     }
 
-    /// Whether the runtime must repaint cells to remove immediate-mode images.
+    /// Whether the runtime must repaint cells to remove images or placeholder cells.
     #[must_use]
     pub fn needs_cell_repaint(&self) -> bool {
         (self.placeholders.is_some() || matches!(self.mode, PixelMode::Iterm2 | PixelMode::Sixel))
