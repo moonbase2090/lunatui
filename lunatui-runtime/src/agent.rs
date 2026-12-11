@@ -104,7 +104,7 @@ impl ActionKind {
             AccessibilityRole::Table if control.checked.is_some() => {
                 &[Self::Focus, Self::Scroll, Self::Toggle]
             }
-            AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],
+            AccessibilityRole::Menu | AccessibilityRole::Dialog => &[Self::Focus, Self::Dismiss],
             AccessibilityRole::Popup => &[Self::MoveBy, Self::Reset],
             AccessibilityRole::Popover | AccessibilityRole::Toast => &[Self::Dismiss],
             AccessibilityRole::Notification => &[Self::Select, Self::Activate, Self::Dismiss],

@@ -76,6 +76,10 @@ pub enum AccessibilityRole {
     /// A matrix of readings with one selected cell. Its value names the selected cell as
     /// `row,column`, and `SetValue` with the same text selects a cell.
     Heatmap,
+    /// A modal panel that asks the person something, such as an alert, a confirmation or a
+    /// prompt. Its value names the kind (`alert`, `confirm` or `prompt`). `Dismiss` closes it as
+    /// Escape does. The buttons and the prompt's field are separate controls on the same layer.
+    Dialog,
     /// A floating panel that can move and return to its initial placement.
     Popup,
     /// A panel anchored to a control. `Dismiss` closes it.
@@ -114,6 +118,7 @@ impl AccessibilityRole {
             Self::Splitter => "splitter",
             Self::Chart => "chart",
             Self::Heatmap => "heatmap",
+            Self::Dialog => "dialog",
             Self::Popup => "popup",
             Self::Popover => "popover",
             Self::Toast => "toast",

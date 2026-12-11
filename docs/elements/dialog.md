@@ -6,14 +6,14 @@ A modal alert, confirmation or single-line prompt with a shared state for focus 
 
 | Row | Content |
 | --- | --- |
-| Type | `lunatui_widgets::Dialog`, `lunatui_widgets::DialogState`, `lunatui_widgets::DialogKind`, `lunatui_widgets::DialogFocus`, `lunatui_widgets::DialogClosed`, `lunatui_widgets::DialogOutcome` |
+| Type | `lunatui_widgets::Dialog`, `lunatui_widgets::DialogState`, `lunatui_widgets::DialogKind`, `lunatui_widgets::DialogFocus`, `lunatui_widgets::DialogClosed`, `lunatui_widgets::DialogOutcome`, `lunatui_widgets::DialogControl`, `lunatui_widgets::DialogAct` |
 | Crate | `lunatui-widgets` |
 | Feature | `dialog` |
 | Source | `lunatui-widgets/src/dialog.rs` |
-| Role | none |
-| Agent actions | none |
+| Role | `Dialog` for the panel; `TextInput` for the prompt field and `Button` for each button |
+| Agent actions | `focus`, `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
 | State | `DialogState` |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
@@ -56,6 +56,7 @@ let outcome = answer.map(|closed| closed.outcome());
 | `width` | 52 columns | Set the panel width including its border. |
 | `state` | First focus for the kind | Show the current `DialogState` focus when the dialog has that control. |
 | `border_type` | Rounded | Set the border glyphs. |
+| `controls` | None | Register the panel, field and buttons as named controls. |
 | `backdrop` | 0.55 | Fade the screen toward `surface.0` by a fraction from zero to one. |
 
 ## Appearance and states
@@ -76,7 +77,18 @@ Pass each event through the layer stack first. After the stack handles Escape, `
 
 ## Named control and agent
 
-The dialog and its painted controls register no named controls. The title and button labels alone give an agent no target. To expose a decision, register an application-owned named button while the dialog is open. Drain its activation request, map its id to `DialogFocus::Cancel` or `DialogFocus::Confirm`, and call `click_with` with agent provenance. Apply the decision only after an accepted close.
+Pass `ItemControls::new(first_id)` to `Dialog::controls`, with the dialog's layer from `DialogState::layer`, and an open dialog registers these named controls. The id of each is `first_id` plus `DialogControl::index`. A dialog uses the four ids `first_id` to `first_id + 3` (panel 0, field 1, cancel 2, confirm 3), whether or not every control is present. Give each dialog and each other registered widget a `first_id` whose range does not overlap another's, so an agent's request reaches one control.
+
+| Control | Role | Name | Value | Actions |
+| --- | --- | --- | --- | --- |
+| `DialogControl::Panel` | `Dialog` | the title | the kind: `alert`, `confirm` or `prompt` | `focus`, `dismiss` |
+| `DialogControl::Field` (prompt only) | `TextInput` | the title | the text | `focus`, `set_value` |
+| `DialogControl::Cancel` (confirm and prompt) | `Button` | its label | none | `focus`, `activate` |
+| `DialogControl::Confirm` | `Button` | its label | none | `focus`, `activate` |
+
+A closed dialog registers nothing. Turn each request into a `DialogControl` with `from_index` and call `DialogState::act` with the layer stack, the focus manager and a `ChangeContext` for the agent. `focus` moves focus as Tab does. `activate` on a button answers it as a click does, and `dismiss` on the panel cancels as Escape does; both close the layer and give focus back to the opener. `set_value` on the field focuses it and returns `DialogAct::Text`, because the application owns the prompt text. Read the focus from `DialogState::focused_control`, whose id is the focused id for `Agent::snapshot`. `DialogControl::from_focus` gives the control that holds a `DialogFocus`. A policy that refuses the change leaves the dialog, its focus and its layer as they were.
+
+A destructive confirm button is marked destructive, so by default the agent holds an `activate` on it until the application confirms it. Apply the dialog's action only when the answer is `DialogOutcome::Confirmed`, which is the only outcome Confirm, Enter and a confirmed agent request produce. Cancel and `dismiss` are never held. An alert has no Cancel control and no Field, and an action a control does not take is refused or ignored.
 
 ## Limits and edge cases
 
@@ -103,3 +115,11 @@ The dialog and its painted controls register no named controls. The title and bu
 - `lunatui-widgets/tests/dialog.rs::a_press_outside_leaves_the_dialog_open_and_never_reaches_the_screen`
 - `lunatui-widgets/tests/dialog.rs::rows_that_reach_the_bottom_border_are_not_drawn`
 - `lunatui-widgets/tests/dialog.rs::caret_inside_a_character_moves_to_its_start`
+- `lunatui-widgets/tests/agent_dialog.rs::an_open_confirm_registers_its_panel_and_buttons_with_names_roles_and_actions`
+- `lunatui-widgets/tests/agent_dialog.rs::an_alert_has_a_panel_and_one_button_and_a_prompt_adds_its_field`
+- `lunatui-widgets/tests/agent_dialog.rs::confirm_cancel_and_dismiss_reach_the_same_state_by_pointer_keys_and_agent`
+- `lunatui-widgets/tests/agent_dialog.rs::focus_moves_by_tab_pointer_and_agent_to_the_same_button`
+- `lunatui-widgets/tests/agent_dialog.rs::an_agent_sets_the_prompt_text_and_enter_in_the_field_confirms`
+- `lunatui-widgets/tests/agent_dialog.rs::a_destructive_confirm_waits_for_the_app_and_only_a_confirmed_request_acts`
+- `lunatui-widgets/tests/agent_dialog.rs::a_policy_veto_leaves_the_dialog_open_with_its_focus_and_layer`
+- `lunatui-widgets/tests/agent_dialog.rs::actions_a_control_does_not_take_are_refused_or_ignored`

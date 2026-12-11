@@ -9,7 +9,10 @@ use lunatui_core::{Rect, Size};
 use lunatui_ui_tokens::BORDER;
 use lunatui_widgets::{BorderType, Dialog as Core, RenderCx, Widget};
 
-pub use lunatui_widgets::{DialogClosed, DialogFocus, DialogKind, DialogOutcome, DialogState};
+pub use lunatui_widgets::{
+    DialogAct, DialogClosed, DialogControl, DialogFocus, DialogKind, DialogOutcome, DialogState,
+    ItemControls,
+};
 
 /// A centered panel over a dimmed screen, with a message, an optional field and buttons.
 #[derive(Clone, Debug)]
@@ -103,6 +106,14 @@ impl<'a> Dialog<'a> {
         self
     }
 
+    /// Registers the open dialog as named controls an agent can find, with ids from `controls`.
+    /// See [`DialogControl`].
+    #[must_use]
+    pub fn controls(mut self, controls: ItemControls) -> Self {
+        self.core = self.core.controls(controls);
+        self
+    }
+
     /// The kind of dialog.
     #[must_use]
     pub fn kind(&self) -> DialogKind {
@@ -188,6 +199,14 @@ impl<'a> AlertDialog<'a> {
     #[must_use]
     pub fn backdrop(mut self, alpha: f32) -> Self {
         self.dialog = self.dialog.backdrop(alpha);
+        self
+    }
+
+    /// Registers the open dialog as named controls an agent can find, with ids from `controls`.
+    /// See [`DialogControl`].
+    #[must_use]
+    pub fn controls(mut self, controls: ItemControls) -> Self {
+        self.dialog = self.dialog.controls(controls);
         self
     }
 

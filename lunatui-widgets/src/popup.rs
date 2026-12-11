@@ -224,6 +224,10 @@ impl<W> Popup<W> {
         self
     }
 
+    pub(crate) fn title_text(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+
     /// Content size inside the border.
     #[must_use]
     pub fn size(mut self, size: Size) -> Self {
