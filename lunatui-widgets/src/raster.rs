@@ -3,6 +3,7 @@
 
 #[cfg(any(feature = "chart", feature = "canvas"))]
 use lunatui_core::Rect;
+use lunatui_core::subcell::GlyphSet;
 
 /// Glyphs a drawing is made of.
 #[non_exhaustive]
@@ -18,7 +19,9 @@ pub enum Marker {
     Quadrant,
     /// A cell split into a 2×3 grid of sextant blocks.
     Sextant,
-    /// A cell split into a 2×4 grid of Braille dots, the finest resolution.
+    /// A cell split into a 2×4 grid of octant blocks. Requires octant glyph support.
+    Octant,
+    /// A cell split into a 2×4 grid of Braille dots.
     #[default]
     Braille,
 }
@@ -32,6 +35,7 @@ pub(crate) enum Ink {
     Half,
     Quadrant,
     Sextant,
+    Octant,
     Braille,
     #[cfg(feature = "chart")]
     Eighths,
@@ -70,6 +74,10 @@ pub(crate) fn sextant(mask: u8) -> char {
     char::from_u32(code).unwrap_or(' ')
 }
 
+pub(crate) fn octant(mask: u8) -> char {
+    GlyphSet::Octants.glyph(mask)
+}
+
 #[cfg(feature = "chart")]
 pub(crate) const EIGHTHS_UP: [char; 9] = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
@@ -96,7 +104,7 @@ impl Raster {
     pub(crate) fn resolution(&self, marker: Marker) -> (i64, i64) {
         let (width, height) = (i64::from(self.rect.width), i64::from(self.rect.height));
         match marker {
-            Marker::Braille => (width * 2, height * 4),
+            Marker::Braille | Marker::Octant => (width * 2, height * 4),
             Marker::Sextant => (width * 2, height * 3),
             Marker::Quadrant => (width * 2, height * 2),
             Marker::HalfBlock => (width, height * 2),
@@ -114,6 +122,7 @@ impl Raster {
                     [usize::try_from(y % 4).unwrap_or(0)],
             ),
             Marker::Sextant => (Ink::Sextant, x / 2, y / 3, 1 << (x % 2 + 2 * (y % 3))),
+            Marker::Octant => (Ink::Octant, x / 2, y / 4, 1 << (x % 2 + 2 * (y % 4))),
             Marker::Quadrant => (Ink::Quadrant, x / 2, y / 2, 1 << (x % 2 + 2 * (y % 2))),
             Marker::HalfBlock => (Ink::Half, x, y / 2, 1 << (y % 2)),
             Marker::Dot => (Ink::Dot, x, y, 1),
@@ -432,6 +441,7 @@ pub(crate) fn glyph(spot: Spot) -> char {
         },
         Ink::Quadrant => QUADRANT[usize::from(spot.mask & 15)],
         Ink::Sextant => sextant(spot.mask),
+        Ink::Octant => octant(spot.mask),
         Ink::Braille => char::from_u32(0x2800 + u32::from(spot.mask)).unwrap_or(' '),
         #[cfg(feature = "chart")]
         Ink::Eighths => EIGHTHS_UP[usize::from(spot.mask.min(8))],

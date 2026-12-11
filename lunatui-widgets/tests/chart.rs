@@ -727,6 +727,35 @@ fn quadrant_and_sextant_markers_draw_their_glyphs() {
 }
 
 #[test]
+fn octants_select_their_own_plot_and_fall_back_to_sextants() {
+    use lunatui_core::subcell::GlyphCapabilities;
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+
+    let points = [(0.0, 0.0), (1.0, 1.0)];
+    let sets = [Dataset::new(&points).marker(Marker::Block)];
+    let chart = unit_axes(Chart::new(&sets)).chart_render_mode(Mode::Octants);
+    let theme = Theme::builtin(Variant::Dark);
+    let mut grid = Grid::new(4, 3);
+    let mut clusters = ClusterTable::new();
+
+    for (octants, effective, top, bottom) in [
+        (true, Mode::Octants, "│  \u{1CEAB}", "│\u{1CEA3}  "),
+        (false, Mode::Sextants, "│  \u{1FB01}", "│\u{1FB0F}  "),
+    ] {
+        let glyphs = GlyphCapabilities::default().octants(octants).sextants(true);
+        let caps = ChartCapabilities::default().with_glyphs(glyphs);
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+            .chart_render_config(ChartRenderConfig::new(Mode::Braille, caps));
+        let state = chart.render_chart(Rect::new(0, 0, 4, 3), &mut cx);
+        assert_eq!(state.requested(), Mode::Octants);
+        assert_eq!(state.effective(), Some(effective));
+        assert_eq!(state.supported().any(|mode| mode == Mode::Octants), octants);
+        assert_eq!(grid.row_display(0, &clusters), top);
+        assert_eq!(grid.row_display(1, &clusters), bottom);
+    }
+}
+
+#[test]
 fn a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column() {
     let data = [(0.0, 0.25), (0.5, 1.0), (1.0, 0.5)];
     let sets = [Dataset::new(&data).graph_type(GraphType::StepArea)];

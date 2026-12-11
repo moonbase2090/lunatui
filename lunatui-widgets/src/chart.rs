@@ -498,6 +498,7 @@ impl Chart<'_> {
                 raster: &mut layer,
                 window,
                 marker: match mode {
+                    Some(ChartRenderMode::Octants) => Marker::Octant,
                     Some(ChartRenderMode::Sextants) => Marker::Sextant,
                     Some(ChartRenderMode::Braille) => Marker::Braille,
                     _ => set.marker,
@@ -659,7 +660,11 @@ impl Chart<'_> {
         let state = cx.chart_render_state(
             self.requested_mode,
             self.pixels && cfg!(feature = "pixel-chart"),
-            &[ChartRenderMode::Sextants, ChartRenderMode::Braille],
+            &[
+                ChartRenderMode::Octants,
+                ChartRenderMode::Sextants,
+                ChartRenderMode::Braille,
+            ],
         );
         #[cfg(feature = "pixel-chart")]
         if self.pixels

@@ -11,7 +11,7 @@ use lunatui_runtime::{ChartRenderMode, ChartRenderState};
 use lunatui_theme::Token;
 
 use crate::chart_text::{self, ValueText};
-use crate::raster::{BRAILLE_BITS, QUADRANT, round_to_tick, sextant};
+use crate::raster::{BRAILLE_BITS, QUADRANT, octant, round_to_tick, sextant};
 use crate::render_cx::clip_to_coordinates;
 use crate::{Marker, RenderCx, Widget, WidgetState, blend_rgb};
 
@@ -518,6 +518,7 @@ impl PieChart {
             Marker::HalfBlock => ['█', '▀', '▄', '█'][usize::from(mask & 3)],
             Marker::Quadrant => QUADRANT[usize::from(mask & 15)],
             Marker::Sextant => sextant(mask),
+            Marker::Octant => octant(mask),
             Marker::Dot => '•',
             _ => '█',
         };
@@ -618,6 +619,7 @@ impl PieChart {
 
 impl PieChart {
     const TEXT_MODES: &[ChartRenderMode] = &[
+        ChartRenderMode::Octants,
         ChartRenderMode::Sextants,
         ChartRenderMode::Braille,
         ChartRenderMode::TwoColorHalfBlocks,
@@ -631,6 +633,7 @@ impl PieChart {
         fallback: Marker,
     ) {
         let marker = match mode {
+            Some(ChartRenderMode::Octants) => Marker::Octant,
             Some(ChartRenderMode::Sextants) => Marker::Sextant,
             Some(ChartRenderMode::Braille) => Marker::Braille,
             Some(ChartRenderMode::TwoColorHalfBlocks) => Marker::HalfBlock,
@@ -688,7 +691,7 @@ impl Widget for PieChart {
 
 fn sub_cells(marker: Marker) -> (u16, u16) {
     match marker {
-        Marker::Braille => (2, 4),
+        Marker::Braille | Marker::Octant => (2, 4),
         Marker::Sextant => (2, 3),
         Marker::Quadrant => (2, 2),
         Marker::HalfBlock => (1, 2),
