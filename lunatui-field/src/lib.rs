@@ -338,7 +338,13 @@ impl<'a> Field<'a> {
         }
     }
 
-    fn render_look(&self, body: Rect, look: &Look, cx: &mut RenderCx<'_>) {
+    pub(crate) fn render_look(
+        &self,
+        body: Rect,
+        focused: bool,
+        look: &Look,
+        cx: &mut RenderCx<'_>,
+    ) {
         let last_row = Rect::new(body.x, body.y + body.height - 1, body.width, 1);
         let underline = Attrs::new().set_underline(UnderlineStyle::Single);
         match look.shape().field() {
@@ -350,7 +356,7 @@ impl<'a> Field<'a> {
             }
             _ => {}
         }
-        if !self.focused || self.is_disabled() {
+        if !focused || self.is_disabled() {
             return;
         }
         let ring = cx.token(look.focus().token());
@@ -419,6 +425,7 @@ impl Widget for Field<'_> {
             );
             self.render_look(
                 Rect::new(area.x, area.y.saturating_add(1), area.width, body_rows),
+                self.focused,
                 &look,
                 cx,
             );

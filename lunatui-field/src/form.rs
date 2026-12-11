@@ -284,6 +284,7 @@ fn render_label(
 
 impl Widget for Form<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let look = *cx.theme().look();
         for field_area in self.layout_for(area, cx.theme()) {
             let field = &self.fields[field_area.index];
             let (label_style, error_style) = self.field_styles(cx, field_area.index);
@@ -299,7 +300,11 @@ impl Widget for Form<'_> {
                 "form control IDs overflow"
             );
             field.register(field_area.input, cx, fallback);
-            field.render_body(field_area.input, cx, self.focus == Some(field_area.index));
+            let focused = self.focus == Some(field_area.index);
+            field.render_body(field_area.input, cx, focused);
+            if field_area.input.width > 0 && field_area.input.height > 0 {
+                field.render_look(field_area.input, focused, &look, cx);
+            }
             let message = field_area.message;
             let (text, style) = match (&field.error, field.help.as_ref()) {
                 (Some(error), _) => (format!("✖ {error}"), error_style),

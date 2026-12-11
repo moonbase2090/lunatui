@@ -103,6 +103,13 @@ fn every_field_style_and_field_focus_style_matches_its_golden() {
     for field in ["outlined", "filled", "underline"] {
         let theme = themed(&format!("[shape]\nfield = \"{field}\""));
         out.push_str(&look_sections(
+            &format!("form field={field}"),
+            &theme,
+            26,
+            10,
+            form_scene,
+        ));
+        out.push_str(&look_sections(
             &format!("field field={field}"),
             &theme,
             20,
@@ -151,6 +158,20 @@ fn field_styles_mark_the_input_row() {
         "the underline style changes the input row"
     );
     assert_eq!(input_row("[shape]\nfield = \"outlined\""), classic);
+    let form_input = |tables: &str| {
+        let snap = look_sections("f", &themed(tables), 26, 10, form_scene);
+        let truecolor = snap.split("## f 256").next().unwrap_or_default().to_owned();
+        truecolor
+            .lines()
+            .filter(|line| line.starts_with("3:"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert!(
+        form_input("[shape]\nfield = \"filled\"").contains(&surface1),
+        "a form's inputs take the field style too"
+    );
+    assert!(!form_input("").contains(&surface1));
 }
 
 #[test]

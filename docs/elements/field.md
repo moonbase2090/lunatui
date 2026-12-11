@@ -99,7 +99,7 @@ When rendered with a hit map and an id (from `id`, or from `Form::first_id`), th
 | Case | What happens | Test |
 |---|---|---|
 | No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-field/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
-| `filled`, `underline` and `outlined` fields | Filled sits on `surface.1`, underline changes the input row, outlined changes nothing. | `lunatui-field/tests/theme_look.rs::field_styles_mark_the_input_row` |
+| `filled`, `underline` and `outlined` fields, alone and in a `Form` | Filled sits on `surface.1`, underline changes the input row, outlined changes nothing. A form marks its inputs the same way. | `lunatui-field/tests/theme_look.rs::field_styles_mark_the_input_row` |
 | Layout | Rows run label control help. | `lunatui-field/tests/field.rs::rows_run_label_control_help` |
 | Messages | Error replaces help in the destructive color. | `lunatui-field/tests/field.rs::error_replaces_help_in_the_destructive_color` |
 | Label | Required marks the label after its text. | `lunatui-field/tests/field.rs::required_marks_the_label_after_its_text` |

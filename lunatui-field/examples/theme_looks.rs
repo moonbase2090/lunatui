@@ -114,7 +114,7 @@ fn main() -> io::Result<()> {
     };
     let theme = prepared_theme(&theme, profile);
     let width = u16::try_from(number("--width", 64)).unwrap_or(64);
-    let height = u16::try_from(number("--height", 14)).unwrap_or(14);
+    let height = u16::try_from(number("--height", 18)).unwrap_or(18);
     let area = Rect::new(0, 0, width, height);
     let mut clusters = ClusterTable::new();
     let mut next = Grid::new(width, height);

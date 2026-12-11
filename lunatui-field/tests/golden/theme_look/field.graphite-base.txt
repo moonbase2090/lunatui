@@ -1,3 +1,75 @@
+## form field=outlined truecolor
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Rgb(230, 233, 238) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Rgb(98, 168, 255) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Rgb(230, 233, 238) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=outlined 256
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(75) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=outlined 16
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-25 Default Default Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(4) Default Attrs(1)
+3:5-25 Default Default Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-25 Default Default Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
 ## field field=outlined truecolor
 Email               
 ada@example.com     
@@ -58,6 +130,87 @@ Required
 5:0-19 Indexed(7) Indexed(0) Attrs(0)
 6:0-7 Indexed(1) Indexed(0) Attrs(0)
 6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## form field=filled truecolor
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Rgb(230, 233, 238) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Rgb(24, 27, 33) Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Rgb(98, 168, 255) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Rgb(24, 27, 33) Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Rgb(230, 233, 238) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Rgb(24, 27, 33) Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=filled 256
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Indexed(234) Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(75) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Indexed(234) Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Indexed(234) Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=filled 16
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Indexed(0) Attrs(0)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(4) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Indexed(0) Attrs(0)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Indexed(0) Attrs(0)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
 ## field field=filled truecolor
 Email               
 ada@example.com     
@@ -118,6 +271,87 @@ Required
 5:0-19 Indexed(7) Indexed(0) Attrs(0)
 6:0-7 Indexed(1) Indexed(0) Attrs(0)
 6:8-19 Indexed(7) Indexed(0) Attrs(0)
+## form field=underline truecolor
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Rgb(230, 233, 238) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Default Attrs(8)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Rgb(98, 168, 255) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Default Attrs(8)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Rgb(230, 233, 238) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Default Attrs(8)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=underline 256
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Default Attrs(8)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(75) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Default Attrs(8)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Default Attrs(8)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
+## form field=underline 16
+Name   Ada                
+                          
+                          
+Email  ada@example.com    
+                          
+                          
+Role   Admin              
+                          
+                          
+                          
+0:0-3 Indexed(7) Default Attrs(0)
+0:4-6 Default Default Attrs(0)
+0:7-25 Default Default Attrs(8)
+1:0-25 Default Default Attrs(0)
+2:0-25 Default Default Attrs(0)
+3:0-4 Indexed(4) Default Attrs(1)
+3:5-6 Default Default Attrs(0)
+3:7-25 Default Default Attrs(8)
+4:0-25 Default Default Attrs(0)
+5:0-25 Default Default Attrs(0)
+6:0-3 Indexed(7) Default Attrs(0)
+6:4-6 Default Default Attrs(0)
+6:7-25 Default Default Attrs(8)
+7:0-25 Default Default Attrs(0)
+8:0-25 Default Default Attrs(0)
+9:0-25 Default Default Attrs(0)
 ## field field=underline truecolor
 Email               
 ada@example.com     

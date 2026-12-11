@@ -63,7 +63,7 @@ A label is drawn in the foreground color. The focused field's label is the accen
 
 ## Layout
 
-Each field takes its input rows plus one message row, with the gap between fields. The label column fits the longest label and its marker, or `label_width`, but leaves at least one cell for the input. The input starts two cells after the label column. Fields that do not fit the height are left out. `measure` returns the width and the rows the fields use, and a form with no room draws nothing. `layout` returns where each field's parts sit with the form's own gap or one row; `layout_for` returns what `render` draws, with the theme's `[density]` gap (`compact` 0, `comfortable` 1, `spacious` 2, or `gap`) when the form sets none. `measure` has no theme, so it counts the form's own gap or one row.
+Each field takes its input rows plus one message row, with the gap between fields. The label column fits the longest label and its marker, or `label_width`, but leaves at least one cell for the input. The input starts two cells after the label column. Fields that do not fit the height are left out. `measure` returns the width and the rows the fields use, and a form with no room draws nothing. `layout` returns where each field's parts sit with the form's own gap or one row; `layout_for` returns what `render` draws, with the theme's `[density]` gap (`compact` 0, `comfortable` 1, `spacious` 2, or `gap`) when the form sets none. `measure` has no theme, so it counts the form's own gap or one row. Each input area takes the theme's `shape.field` mark, and the focused one its `underline` or `glow` focus mark, as on a [`Field`](field.md).
 
 ## Input and state
 
