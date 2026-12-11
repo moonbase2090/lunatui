@@ -80,7 +80,7 @@ A top-level key the format does not define is ignored when its value is plain, a
 | `motion` | `Look::motion` | Durations, easing and the reduced-motion choice for animations. |
 | `shape.card`, `elevation`, `controls.switch`, `controls.tabs`, `controls.status`, `focus.visible` | `Look` accessors | Parsed and resolved for widgets and apps to read; the bundled widgets do not draw them yet. |
 
-A setting the widget's caller makes explicitly wins over the theme: `Block::border_type`, `Block::padding`, `List::highlight_style`, `List::highlight_symbol` and `Form::gap`. ASCII glyphs are the exception: `glyphs = "ascii"` applies to an explicit border type too, because the terminal cannot draw the others.
+A setting the widget's caller makes explicitly wins over the theme: `Block::border_type`, `Block::padding`, `List::highlight_style`, `List::highlight_symbol` and `Form::gap`. ASCII glyphs are the exception: `shape.glyphs = "ascii"` applies to an explicit border type too, because the terminal cannot draw the others.
 
 ## Shape
 
