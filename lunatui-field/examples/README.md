@@ -23,3 +23,12 @@ Focus moves from the folder list through the three fields to the two buttons, on
 `--theme` takes a bundled id such as `classic` or a path to a TOML file; `themes/` holds four
 samples (`soft`, `ledger`, `open`, `ascii`). `--profile 256` or `--profile 16` prepares the colors
 for that terminal. `--snapshot --tick N` prints step `N` as text. The example reads no keyboard input.
+
+Real terminal captures of the example at 64×18 cells and 10 frames per second.
+
+- [Classic (default)](../../docs/proof/theme-v2/classic-truecolor.gif)
+- [Soft](../../docs/proof/theme-v2/soft-truecolor.gif)
+- [Ledger](../../docs/proof/theme-v2/ledger-truecolor.gif)
+- [Open](../../docs/proof/theme-v2/open-truecolor.gif)
+- [ASCII](../../docs/proof/theme-v2/ascii-truecolor.gif)
+- [Ledger in 16 colors](../../docs/proof/theme-v2/ledger-16.gif)
