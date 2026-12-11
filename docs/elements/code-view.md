@@ -13,7 +13,7 @@ Read-only lines of code or text with a line-number gutter, gutter marks, a curso
 | Role | none |
 | Agent actions | none |
 | State | `CodeViewState`, kept by the application between frames |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

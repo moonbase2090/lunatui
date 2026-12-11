@@ -13,7 +13,7 @@ A stack of section headers that reveal space for the application to draw each se
 | Role | `AccessibilityRole::Disclosure` when the app registers a header |
 | Agent actions | `focus`, `toggle` |
 | State | The `Accordion` owns its sections and their open flags. The app sets header focus. |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

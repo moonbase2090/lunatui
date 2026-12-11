@@ -12,12 +12,12 @@ publish = false
 workspace = true
 
 [dependencies]
-lunatui-core = { version = "0.1.50", path = "../lunatui-core", features = ["render-color"] }
-lunatui-motion = { version = "0.1.50", path = "../lunatui-motion" }
-lunatui-image = { version = "0.1.50", path = "../lunatui-image" }
-lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime", default-features = false, features = ["app"] }
-lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["image"] }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core", features = ["render-color"] }
+lunatui-motion = { version = "0.1.51", path = "../lunatui-motion" }
+lunatui-image = { version = "0.1.51", path = "../lunatui-image" }
+lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", default-features = false, features = ["app"] }
+lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false, features = ["image"] }
 
 [dev-dependencies]
 lumen-vector-wire = { git = "https://github.com/moonbase2090/lumen", rev = "5de528185524acda7cbbd9562d66e9bfc084f42e" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
+lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }

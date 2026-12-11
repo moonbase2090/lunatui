@@ -13,7 +13,7 @@ A file browser for a listing the application provides: the path, a filter, a hea
 | Role | none |
 | Agent actions | none |
 | State | `FilePickerState` |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
