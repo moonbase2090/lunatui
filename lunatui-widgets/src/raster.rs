@@ -82,16 +82,19 @@ pub(crate) fn octant(mask: u8) -> char {
 }
 
 pub(crate) fn diagonal_wedge(mask: u8) -> char {
-    const WEDGE_COVERAGE: [(u8, char); 30] = [
+    const WEDGE_COVERAGE: [(u8, char); 33] = [
         (0x01, '\u{1fb57}'),
         (0x02, '\u{1fb62}'),
+        (0x03, '\u{1fb82}'),
         (0x05, '\u{1fb5b}'),
         (0x07, '\u{1fb5a}'),
         (0x0a, '\u{1fb66}'),
         (0x0b, '\u{1fb65}'),
+        (0x0c, '\u{1fb77}'),
         (0x0f, '▀'),
         (0x1f, '\u{1fb60}'),
         (0x2f, '\u{1fb55}'),
+        (0x30, '\u{1fb79}'),
         (0x40, '\u{1fb3c}'),
         (0x50, '\u{1fb40}'),
         (0x55, '▌'),

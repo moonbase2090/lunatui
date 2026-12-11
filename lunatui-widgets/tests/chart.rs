@@ -788,6 +788,29 @@ fn octants_and_wedges_select_their_own_plot_and_fall_back() {
 }
 
 #[test]
+fn horizontal_runs_in_wedge_mode_stay_flat_between_cell_edges() {
+    use lunatui_core::subcell::GlyphCapabilities;
+    use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode as Mode};
+
+    let theme = Theme::builtin(Variant::Dark);
+    let glyphs = GlyphCapabilities::default().diagonal_wedges(true);
+    let caps = ChartCapabilities::default().with_glyphs(glyphs);
+    for (value, glyph) in [(0.8, '\u{1FB77}'), (0.7, '\u{1FB79}')] {
+        let points = [(0.0, value), (1.0, value)];
+        let sets = [Dataset::new(&points).graph_type(GraphType::Line)];
+        let mut grid = Grid::new(4, 3);
+        let mut clusters = ClusterTable::new();
+        let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
+            .chart_render_config(ChartRenderConfig::new(Mode::DiagonalWedges, caps));
+        unit_axes(Chart::new(&sets)).render(Rect::new(0, 0, 4, 3), &mut cx);
+        assert_eq!(
+            grid.row_display(0, &clusters),
+            format!("│{glyph}{glyph}{glyph}")
+        );
+    }
+}
+
+#[test]
 fn a_step_area_holds_each_value_until_the_next_point_and_ends_in_one_column() {
     let data = [(0.0, 0.25), (0.5, 1.0), (1.0, 0.5)];
     let sets = [Dataset::new(&data).graph_type(GraphType::StepArea)];
