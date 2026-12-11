@@ -1,0 +1,114 @@
+## list selection=fill truecolor
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Rgb(205, 214, 244) Rgb(49, 50, 68) Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=fill 256
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Indexed(189) Indexed(236) Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=fill 16
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Indexed(7) Indexed(8) Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker truecolor
+  Inbox   
+▌ Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Rgb(180, 188, 250) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker 256
+  Inbox   
+▌ Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(147) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker 16
+  Inbox   
+▌ Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=reverse truecolor
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Default Default Attrs(128)
+2:0-9 Default Default Attrs(0)
+## list selection=reverse 256
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Default Default Attrs(128)
+2:0-9 Default Default Attrs(0)
+## list selection=reverse 16
+Inbox     
+Drafts    
+Sent      
+0:0-9 Default Default Attrs(0)
+1:0-9 Default Default Attrs(128)
+2:0-9 Default Default Attrs(0)
+## list marker=› truecolor
+  Inbox   
+› Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Rgb(158, 206, 106) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list marker=› 256
+  Inbox   
+› Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(114) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list marker=› 16
+  Inbox   
+› Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(3) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker glyphs=ascii truecolor
+  Inbox   
+> Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Rgb(180, 188, 250) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker glyphs=ascii 256
+  Inbox   
+> Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(147) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)
+## list selection=marker glyphs=ascii 16
+  Inbox   
+> Drafts  
+  Sent    
+0:0-9 Default Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(1)
+1:1-9 Default Default Attrs(0)
+2:0-9 Default Default Attrs(0)

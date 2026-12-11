@@ -9,8 +9,9 @@ use lunatui_theme::theme_from_json_strict;
 use lunatui_theme::{BUNDLED_COUNT, ThemeLoadError, Token, bundled_catalog, load_bundled};
 
 #[test]
-fn bundled_catalog_matches_prismattyc_host_count() {
-    assert_eq!(BUNDLED_COUNT, 29);
+fn bundled_catalog_is_the_prismattyc_host_themes_and_classic() {
+    assert_eq!(BUNDLED_COUNT, 30);
+    assert!(bundled_catalog().iter().any(|entry| entry.id == "classic"));
     assert_eq!(bundled_catalog().len(), BUNDLED_COUNT);
 }
 

@@ -1,0 +1,16 @@
+# An open look: no border lines, a focus bar, spacious rows, outline buttons.
+variant = "dark"
+
+[shape]
+border = "none"
+caps = "ascii"
+
+[focus]
+style = "bar"
+marker = "›"
+
+[density]
+scale = "spacious"
+
+[controls]
+button = "outline"

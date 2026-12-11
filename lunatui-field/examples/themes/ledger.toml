@@ -1,0 +1,17 @@
+# A dense, square look: thick focus borders, underlined fields, a marker on the selected row.
+variant = "dark"
+
+[shape]
+radius = "square"
+field = "underline"
+caps = "square"
+
+[focus]
+style = "thick"
+
+[density]
+scale = "compact"
+
+[controls]
+button = "solid"
+selection = "marker"
