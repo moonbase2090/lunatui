@@ -8,7 +8,7 @@ A scatter, line and bar chart over one or more datasets of `(x, y)` points, with
 |---|---|
 | Type | `lunatui_widgets::Chart`, `lunatui_widgets::Dataset`, `lunatui_widgets::Axis`, `lunatui_widgets::GraphType`, `lunatui_widgets::LegendPosition`, `lunatui_widgets::Marker` |
 | Crate | `lunatui-widgets` |
-| Feature | `chart` (on by default, because the default feature `pixel-chart` enables it; part of `all-widgets`); `pixel-chart` adds antialiased pixel plots |
+| Feature | `chart` (on by default through `pixel-chart`, and part of `all-widgets`). `pixel-chart` enables native vector and antialiased raster plots. |
 | Source | `lunatui-widgets/src/chart.rs` |
 | Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
 | Agent actions | `set_chart_render_mode` |
@@ -45,7 +45,7 @@ Chart::new(&sets)
 | `legend_position` | `Some(LegendPosition::TopRight)` | Where the legend sits; `None` hides it. |
 | `hidden_legend_constraints` | half of the plot in each direction | The largest width and height the legend may take, measured against the plot. A larger legend is not drawn. |
 | `background` | cells reset to the default style | The style the area is reset to before anything is drawn. |
-| `pixels` | `true` | Uses antialiased pixels when the frame supports them. `false` selects the cell renderer. |
+| `pixels` | `true` | Uses native vectors or antialiased pixels when the frame supports them. `false` selects the cell renderer. |
 | `state` | `WidgetState::Normal` | The theme look for axes and series that have no explicit style. |
 
 `Dataset`:
@@ -75,7 +75,9 @@ Chart::new(&sets)
 
 Series colors cycle through the `Accent`, `FocusRing`, `Warn`, `Fail`, `Ok` and `TextPrimary` tokens in dataset order, then repeat. A dataset `style` replaces its color. Axes are dimmed text; when focused the axis is in the `FocusRing` token; when disabled the axes and series are dimmed. An axis `style` replaces the axis line style, and a `label_style` replaces the label and title style. The legend lists named datasets with a `■` swatch in the series color.
 
-When the frame has a measured image presenter and `pixels` is on, plots and legend swatches are drawn with antialiased pixels, while axes and labels stay text. The cell renderer is used instead when metrics are missing, an image is rejected, the work is too large, a foreground cannot be resolved, a series has a background, or a series has an attribute other than dim. A dim series is drawn at half intensity.
+With `pixels` enabled, Auto tries Lumen vectors first on terminals that advertise vector drawings. Axes, labels, and legend swatches remain text in vector mode. When the presenter declines a vector drawing, Auto tries the available raster or cell renderer.
+
+With a measured raster presenter, plots and legend swatches use antialiased pixels, while axes and labels stay text. The cell renderer handles missing metrics, rejected images, excessive work, unresolved foregrounds, per-series backgrounds, and series attributes other than dim. A dim series is drawn at half intensity.
 
 ## Layout
 

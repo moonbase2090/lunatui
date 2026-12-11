@@ -201,11 +201,11 @@ impl Default for Axis<'_> {
 /// when it would take more than half of the plot, which
 /// [`hidden_legend_constraints`](Self::hidden_legend_constraints) changes.
 ///
-/// With the default `pixel-chart` feature and a measured image presenter, plots and legend
-/// swatches use antialiased pixels. Axes and labels remain text. [`pixels(false)`](Self::pixels)
-/// selects the cell renderer. Missing metrics, rejected images, excessive work, unresolved
-/// foregrounds, per-series backgrounds, or unsupported style attributes also use cells. DIM
-/// is rendered at half intensity; other series attributes, including REVERSE, use cells.
+/// With the default `pixel-chart` feature, Auto prefers Lumen vectors on supported terminals.
+/// Raster plots use antialiased pixels. Axes and labels remain text in both modes.
+/// [`pixels(false)`](Self::pixels) selects cells. Missing metrics, rejected images, excessive
+/// work, unresolved foregrounds, per-series backgrounds, or unsupported attributes also use
+/// cells. DIM draws at half intensity. Other series attributes, including REVERSE, use cells.
 /// iTerm2/Sixel use cells for an in-plot legend because they cannot put images below its text.
 ///
 /// ```
@@ -264,7 +264,7 @@ impl<'a> Chart<'a> {
         self
     }
 
-    /// Uses antialiased pixels when supported (the default), or explicitly selects cells.
+    /// Uses native vectors or antialiased pixels when supported, or explicitly selects cells.
     #[must_use]
     pub const fn pixels(mut self, enabled: bool) -> Self {
         self.pixels = enabled;

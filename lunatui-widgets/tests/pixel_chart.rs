@@ -8,6 +8,7 @@ use core::num::NonZeroU32;
 use lunatui_core::{Attrs, ClusterTable, Color, Grid, Rect, Style};
 use lunatui_image::{ImageRequest, ImageSink, ImageSource, PixelSize, PixelTarget, VectorPackets};
 use lunatui_runtime::{ChartCapabilities, ChartRenderConfig, ChartRenderMode};
+use lunatui_term::{Caps, GraphicsProtocol, ProbeEnv};
 use lunatui_theme::{Theme, Token, Variant};
 use lunatui_widgets::{Axis, Chart, Dataset, GraphType, LegendPosition, RenderCx, Widget};
 
@@ -16,6 +17,7 @@ struct Capture {
     underlay: bool,
     background: Option<[u8; 3]>,
     accept: bool,
+    accept_vector: bool,
     attempts: usize,
     images: Vec<(ImageSource, Rect, i32)>,
     vectors: Vec<(Rect, VectorPackets)>,
@@ -52,7 +54,11 @@ impl ImageSink for Capture {
         area: Rect,
         encode: &mut dyn FnMut(NonZeroU32) -> Option<VectorPackets>,
     ) -> bool {
-        let Some(packets) = self.accept.then(|| encode(NonZeroU32::MIN)).flatten() else {
+        let Some(packets) = self
+            .accept_vector
+            .then(|| encode(NonZeroU32::MIN))
+            .flatten()
+        else {
             return false;
         };
         self.vectors.push((area, packets));
@@ -66,6 +72,7 @@ fn capture(width: u32, height: u32) -> Capture {
         underlay: true,
         background: Some([0, 0, 0]),
         accept: true,
+        accept_vector: true,
         attempts: 0,
         images: Vec::new(),
         vectors: Vec::new(),
@@ -78,14 +85,17 @@ fn auto_draws_lumen_vectors_and_keeps_the_cell_fallback() {
     let sets = [Dataset::new(&samples).graph_type(GraphType::Line)];
     let area = Rect::new(0, 0, 6, 5);
     let theme = Theme::builtin(Variant::Dark);
+    let mut terminal = Caps::from_env(&ProbeEnv::default());
+    terminal.protocols.graphics = GraphicsProtocol::Kitty;
     let config = ChartRenderConfig::new(
         ChartRenderMode::Auto,
-        ChartCapabilities::default().with_lumen_vector(true),
+        ChartCapabilities::from_terminal(&terminal).with_lumen_vector(true),
     );
     let mut grid = Grid::new(area.width, area.height);
     let mut clusters = ClusterTable::new();
     let mut images = capture(32, 32);
-    let chart = Chart::new(&sets);
+    let background = Color::Rgb(11, 22, 33);
+    let chart = Chart::new(&sets).background(Style::new().bg(background));
     let state = chart.render_chart(
         area,
         &mut RenderCx::new(&mut grid, &mut clusters, &theme)
@@ -94,21 +104,35 @@ fn auto_draws_lumen_vectors_and_keeps_the_cell_fallback() {
     );
     assert_eq!(state.effective(), Some(ChartRenderMode::LumenVector));
     assert_eq!(grid.row_display(4, &clusters), "└─────");
-    assert!(images.images.is_empty());
+    assert_eq!(
+        grid.get(1, 0).map(|cell| cell.style().bg),
+        Some(Color::Default)
+    );
+    assert_eq!(grid.get(0, 4).map(|cell| cell.style().bg), Some(background));
+    assert_eq!(images.images.len(), 0);
     assert!(matches!(
         &images.vectors[..],
         [(plot, packets)] if *plot == Rect::new(1, 0, 5, 4)
             && !packets.put.is_empty() && !packets.delete.is_empty()
     ));
     let native_row = grid.row_display(0, &clusters);
-    images.accept = false;
+    images.accept_vector = false;
     let state = chart.render_chart(
         area,
         &mut RenderCx::new(&mut grid, &mut clusters, &theme)
             .image_sink(&mut images)
             .chart_render_config(config),
     );
-    assert_ne!(state.effective(), Some(ChartRenderMode::LumenVector));
+    assert_eq!(state.effective(), Some(ChartRenderMode::Kitty));
+    assert_eq!(images.images.len(), 1);
+    assert_eq!(&pixel(&images.images[0].0, 0, 0)[..3], &[11, 22, 33]);
+    let state = chart.pixels(false).render_chart(
+        area,
+        &mut RenderCx::new(&mut grid, &mut clusters, &theme)
+            .image_sink(&mut images)
+            .chart_render_config(config),
+    );
+    assert_eq!(state.effective(), None);
     assert_ne!(grid.row_display(0, &clusters), native_row);
 }
 

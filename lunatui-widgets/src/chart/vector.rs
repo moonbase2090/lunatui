@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use lunatui_core::{Color, Rect};
+use lunatui_core::{Color, Rect, Style};
 use lunatui_image::vector::{El, MAX_ELEMENTS, Paint, fill, point, rect_path, stroke};
 
 use super::{Chart, LegendLayout, Look, PlotTarget, pixel::color};
@@ -37,54 +37,46 @@ impl Chart<'_> {
         let Some(colors) = colors else {
             return false;
         };
-        let legend_ink = legend.and_then(|_| cx.pixel_rgb(look.legend_bg, None));
-        if legend.is_some() && legend_ink.is_none() {
+        let background = self.background.unwrap_or_default();
+        if background.attrs.reverse() {
             return false;
         }
-        let drawn = vector::draw(
-            cx,
-            area,
-            self.requested_mode,
-            "Chart",
-            Color::Default,
-            |w, h| {
-                let mut draws = Vec::new();
-                for (dataset, &[r, g, b]) in self.datasets.iter().zip(&colors) {
-                    let mut plot = VectorPlot {
-                        window,
-                        width: f64::from(w),
-                        height: f64::from(h),
-                        cell: f64::from(w) / f64::from(area.width),
-                        fills: Vec::new(),
-                        strokes: Vec::new(),
-                    };
-                    dataset.plot_into(&mut plot);
-                    let paint = Paint::Solid([r, g, b, 255]);
-                    if !plot.fills.is_empty() {
-                        draws.push(fill(plot.fills, paint.clone()));
-                    }
-                    if !plot.strokes.is_empty() {
-                        draws.push(stroke(plot.strokes, paint));
-                    }
+        let ground = match background.bg {
+            Color::Default => Color::Default,
+            color => {
+                let Some([r, g, b]) = cx.pixel_rgb(color, None) else {
+                    return false;
+                };
+                Color::Rgb(r, g, b)
+            }
+        };
+        let drawn = vector::draw(cx, area, self.requested_mode, "Chart", ground, |w, h| {
+            let mut draws = Vec::new();
+            for (dataset, &[r, g, b]) in self.datasets.iter().zip(&colors) {
+                let mut plot = VectorPlot {
+                    window,
+                    width: f64::from(w),
+                    height: f64::from(h),
+                    cell: f64::from(w) / f64::from(area.width),
+                    fills: Vec::new(),
+                    strokes: Vec::new(),
+                };
+                dataset.plot_into(&mut plot);
+                let paint = Paint::Solid([r, g, b, 255]);
+                if !plot.fills.is_empty() {
+                    draws.push(fill(plot.fills, paint.clone()));
                 }
-                if let (Some(legend), Some([r, g, b])) = (legend, legend_ink) {
-                    let x = f64::from(w) / f64::from(area.width);
-                    let y = f64::from(h) / f64::from(area.height);
-                    let left = f64::from(legend.area.x - area.x) * x;
-                    let top = f64::from(legend.area.y - area.y) * y;
-                    let path = rect_path(
-                        left,
-                        top,
-                        left + f64::from(legend.area.width) * x,
-                        top + f64::from(legend.area.height) * y,
-                    );
-                    draws.push(fill(path.to_vec(), Paint::Solid([r, g, b, 255])));
+                if !plot.strokes.is_empty() {
+                    draws.push(stroke(plot.strokes, paint));
                 }
-                (!draws.is_empty()).then_some(draws)
-            },
-        );
-        if drawn && let Some(legend) = legend {
-            self.draw_legend(legend, look, cx, true);
+            }
+            (!draws.is_empty()).then_some(draws)
+        });
+        if drawn {
+            cx.clear_area(area, Style::new());
+            if let Some(legend) = legend {
+                self.draw_legend(legend, look, cx, true);
+            }
         }
         drawn
     }

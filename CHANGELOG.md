@@ -8,6 +8,10 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Added
+
+- `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. Axes and legends stay as terminal text, with the existing raster and cell renderers available as fallbacks.
+
 ## [0.1.50] - 2026-12-11
 
 ### Added
