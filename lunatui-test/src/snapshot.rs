@@ -132,6 +132,8 @@ pub const BLESS_VAR: &str = "LUNATUI_BLESS";
 ///
 /// With `LUNATUI_BLESS=1` the file is written instead, so a reviewer sees the new
 /// output in the diff. A missing file fails rather than being created silently.
+/// CRLF and LF line endings compare equal, so a checkout that converts them does
+/// not fail; any other difference, a final newline included, does.
 ///
 /// # Errors
 ///
@@ -152,14 +154,25 @@ pub fn assert_golden(path: &std::path::Path, actual: &str) -> Result<(), String>
             path.display()
         ));
     };
+    let expected = expected.replace("\r\n", "\n");
+    let actual = actual.replace("\r\n", "\n");
     if expected == actual {
         return Ok(());
     }
+    let shared = expected.lines().count().min(actual.lines().count());
     let line = expected
         .lines()
         .zip(actual.lines())
         .position(|(left, right)| left != right)
-        .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
+        .unwrap_or(shared);
+    if line == shared && expected.lines().count() == actual.lines().count() {
+        return Err(format!(
+            "{} differs only in its final newline (golden ends with one: {}, actual: {})\nrerun with {BLESS_VAR}=1 if the change is intended",
+            path.display(),
+            expected.ends_with('\n'),
+            actual.ends_with('\n'),
+        ));
+    }
     Err(format!(
         "{} differs at line {}:\n  golden: {:?}\n  actual: {:?}\nrerun with {BLESS_VAR}=1 if the change is intended",
         path.display(),
