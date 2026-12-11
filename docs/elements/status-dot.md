@@ -13,7 +13,7 @@ A one-cell `●` in the color of a state: ok, fail or idle.
 | Role | none |
 | Agent actions | none |
 | State | none |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

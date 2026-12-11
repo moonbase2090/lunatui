@@ -13,7 +13,7 @@ A table over a row source with constraint-sized columns, a header, styles at eve
 | Role | none unless `controls` is set; then `AccessibilityRole::Table` for the viewport, `AccessibilityRole::ListItem` per drawn row and `AccessibilityRole::ColumnHeader` per header |
 | Agent actions | viewport: `focus`, `scroll` and `toggle`; rows: `focus`, `select`, `activate` and `toggle`; headers: `focus`, `activate` and `set_value`. Applied with `TableState::act_viewport`, `act` and `act_header` |
 | State | `TableState` |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

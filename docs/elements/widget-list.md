@@ -13,7 +13,7 @@ A vertical list whose items are different widgets with different heights, and wh
 | Role | none |
 | Agent actions | none |
 | State | `WidgetListState` |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

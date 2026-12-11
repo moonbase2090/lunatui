@@ -13,7 +13,7 @@ A pie or donut of labeled slices with a legend, drawn with sub-cell glyphs or, w
 | Role | `Chart` inside a `NamedControl`, which carries its data and its render-mode state |
 | Agent actions | `set_chart_render_mode` |
 | State | none; the application owns the slices, the highlight and the reveal |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

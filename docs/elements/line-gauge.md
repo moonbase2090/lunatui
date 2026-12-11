@@ -13,7 +13,7 @@ A one-row progress line: `━` for the filled part and `─` for the rest.
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::Meter` |
 | Agent actions | none; an agent reads it |
 | State | none; the application passes the ratio each frame |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

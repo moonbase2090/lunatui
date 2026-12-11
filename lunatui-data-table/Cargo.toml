@@ -15,13 +15,13 @@ default = ["graphite-text"]
 graphite-text = ["lunatui-widgets/graphite-text"]
 
 [dependencies]
-lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
-lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
-lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
+lunatui-ui-tokens = { version = "0.1.51", path = "../lunatui-ui-tokens" }
+lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false }
 
 [dev-dependencies]
-lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
+lunatui-term = { version = "0.1.51", path = "../lunatui-term" }
+lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_data_table"

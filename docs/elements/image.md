@@ -13,7 +13,7 @@ A decoded RGBA image drawn with half blocks, or handed to a pixel-capable termin
 | Role | none |
 | Agent actions | none |
 | State | none; the application owns the `ImageSource`, id and generation |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
