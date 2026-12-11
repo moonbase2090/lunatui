@@ -3,6 +3,7 @@
 
 #[cfg(any(feature = "chart", feature = "canvas"))]
 use lunatui_core::Rect;
+use lunatui_core::subcell::GlyphSet;
 
 /// Glyphs a drawing is made of.
 #[non_exhaustive]
@@ -18,7 +19,11 @@ pub enum Marker {
     Quadrant,
     /// A cell split into a 2×3 grid of sextant blocks.
     Sextant,
-    /// A cell split into a 2×4 grid of Braille dots, the finest resolution.
+    /// A cell split into a 2×4 grid of octant blocks. Requires octant glyph support.
+    Octant,
+    /// Covers a cell with a diagonal block. Requires legacy diagonal glyph support.
+    DiagonalWedge,
+    /// A cell split into a 2×4 grid of Braille dots.
     #[default]
     Braille,
 }
@@ -32,6 +37,8 @@ pub(crate) enum Ink {
     Half,
     Quadrant,
     Sextant,
+    Octant,
+    DiagonalWedge,
     Braille,
     #[cfg(feature = "chart")]
     Eighths,
@@ -70,6 +77,60 @@ pub(crate) fn sextant(mask: u8) -> char {
     char::from_u32(code).unwrap_or(' ')
 }
 
+pub(crate) fn octant(mask: u8) -> char {
+    GlyphSet::Octants.glyph(mask)
+}
+
+pub(crate) fn diagonal_wedge(mask: u8) -> char {
+    const WEDGE_COVERAGE: [(u8, char); 33] = [
+        (0x01, '\u{1fb57}'),
+        (0x02, '\u{1fb62}'),
+        (0x03, '\u{1fb82}'),
+        (0x05, '\u{1fb5b}'),
+        (0x07, '\u{1fb5a}'),
+        (0x0a, '\u{1fb66}'),
+        (0x0b, '\u{1fb65}'),
+        (0x0c, '\u{1fb77}'),
+        (0x0f, '▀'),
+        (0x1f, '\u{1fb60}'),
+        (0x2f, '\u{1fb55}'),
+        (0x30, '\u{1fb79}'),
+        (0x40, '\u{1fb3c}'),
+        (0x50, '\u{1fb40}'),
+        (0x55, '▌'),
+        (0x5f, '\u{1fb61}'),
+        (0x7f, '\u{1fb5f}'),
+        (0x80, '\u{1fb47}'),
+        (0xa0, '\u{1fb4b}'),
+        (0xaa, '▐'),
+        (0xaf, '\u{1fb56}'),
+        (0xbf, '\u{1fb54}'),
+        (0xc0, '▂'),
+        (0xd0, '\u{1fb3f}'),
+        (0xe0, '\u{1fb4a}'),
+        (0xf0, '▄'),
+        (0xf4, '\u{1fb4f}'),
+        (0xf5, '\u{1fb50}'),
+        (0xf8, '\u{1fb44}'),
+        (0xfa, '\u{1fb45}'),
+        (0xfc, '▆'),
+        (0xfd, '\u{1fb4e}'),
+        (0xfe, '\u{1fb43}'),
+    ];
+    match mask {
+        0 => ' ',
+        0xff => '█',
+        _ => WEDGE_COVERAGE
+            .iter()
+            .min_by_key(|&&(coverage, _)| {
+                let different = (coverage ^ mask).count_ones();
+                let missed = (mask & !coverage).count_ones();
+                (different, missed)
+            })
+            .map_or('█', |&(_, glyph)| glyph),
+    }
+}
+
 #[cfg(feature = "chart")]
 pub(crate) const EIGHTHS_UP: [char; 9] = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
@@ -96,7 +157,7 @@ impl Raster {
     pub(crate) fn resolution(&self, marker: Marker) -> (i64, i64) {
         let (width, height) = (i64::from(self.rect.width), i64::from(self.rect.height));
         match marker {
-            Marker::Braille => (width * 2, height * 4),
+            Marker::Braille | Marker::Octant | Marker::DiagonalWedge => (width * 2, height * 4),
             Marker::Sextant => (width * 2, height * 3),
             Marker::Quadrant => (width * 2, height * 2),
             Marker::HalfBlock => (width, height * 2),
@@ -114,6 +175,8 @@ impl Raster {
                     [usize::try_from(y % 4).unwrap_or(0)],
             ),
             Marker::Sextant => (Ink::Sextant, x / 2, y / 3, 1 << (x % 2 + 2 * (y % 3))),
+            Marker::Octant => (Ink::Octant, x / 2, y / 4, 1 << (x % 2 + 2 * (y % 4))),
+            Marker::DiagonalWedge => (Ink::DiagonalWedge, x / 2, y / 4, 1 << (x % 2 + 2 * (y % 4))),
             Marker::Quadrant => (Ink::Quadrant, x / 2, y / 2, 1 << (x % 2 + 2 * (y % 2))),
             Marker::HalfBlock => (Ink::Half, x, y / 2, 1 << (y % 2)),
             Marker::Dot => (Ink::Dot, x, y, 1),
@@ -432,6 +495,8 @@ pub(crate) fn glyph(spot: Spot) -> char {
         },
         Ink::Quadrant => QUADRANT[usize::from(spot.mask & 15)],
         Ink::Sextant => sextant(spot.mask),
+        Ink::Octant => octant(spot.mask),
+        Ink::DiagonalWedge => diagonal_wedge(spot.mask),
         Ink::Braille => char::from_u32(0x2800 + u32::from(spot.mask)).unwrap_or(' '),
         #[cfg(feature = "chart")]
         Ink::Eighths => EIGHTHS_UP[usize::from(spot.mask.min(8))],

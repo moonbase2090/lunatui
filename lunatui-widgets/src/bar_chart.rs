@@ -395,6 +395,24 @@ struct BarPlacement {
     value: u64,
     max: u64,
     style: Style,
+    blended: bool,
+}
+
+impl BarPlacement {
+    fn fill(self) -> (u16, usize, f32) {
+        let cells = match self.direction {
+            BarDirection::Vertical => self.track.height,
+            BarDirection::Horizontal => self.track.width,
+        };
+        let (eighths, coverage) = if self.blended {
+            chart_text::blended_eighths(self.value, self.max, cells)
+        } else {
+            (u64::from(ticks(self.value, self.max, cells)), 1.0)
+        };
+        let whole = eighths.saturating_sub(u64::from(coverage < 1.0)) / 8;
+        let head = usize::try_from(eighths - whole * 8).unwrap_or(0);
+        (u16::try_from(whole).unwrap_or(cells), head, coverage)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -441,6 +459,7 @@ struct Layout<'chart, 'data> {
     max: u64,
     colors: Colors,
     plot: Plot,
+    blended: bool,
 }
 
 impl<'chart, 'data> Layout<'chart, 'data> {
@@ -492,6 +511,7 @@ impl<'chart, 'data> Layout<'chart, 'data> {
             max: chart.max.unwrap_or_else(|| chart.largest()),
             colors: chart.colors(cx),
             plot,
+            blended: false,
         }
     }
 
@@ -526,18 +546,20 @@ impl<'chart, 'data> Layout<'chart, 'data> {
                 }
                 let width = self.chart.bar_width.min(right - x);
                 let style = bar.style.unwrap_or(self.colors.bar);
-                let filled = ticks(bar.value, self.max, plot.height);
-                visitor.bar(BarPlacement {
+                let placement = BarPlacement {
                     track: Rect::new(x, plot.y, width, plot.height),
                     direction: BarDirection::Vertical,
                     value: bar.value,
                     max: self.max,
                     style,
-                })?;
+                    blended: self.blended,
+                };
+                visitor.bar(placement)?;
                 if let Some(text) = self.chart.value_text(bar)
                     && plot.height > 0
                 {
-                    let used = filled / 8 + u16::from(!filled.is_multiple_of(8));
+                    let (whole, head, _) = placement.fill();
+                    let used = whole + u16::from(head != 0);
                     let (style, y) = if used == 0 {
                         (self.colors.value, bottom - 1)
                     } else if used < plot.height {
@@ -619,16 +641,15 @@ impl<'chart, 'data> Layout<'chart, 'data> {
                 }
                 let height = self.chart.bar_width.min(bottom - y);
                 let style = bar.style.unwrap_or(self.colors.bar);
-                let filled = ticks(bar.value, self.max, plot.width);
-                let whole = filled / 8;
-                let partial = !filled.is_multiple_of(8);
-                visitor.bar(BarPlacement {
+                let placement = BarPlacement {
                     track: Rect::new(plot.x, y, plot.width, height),
                     direction: BarDirection::Horizontal,
                     value: bar.value,
                     max: self.max,
                     style,
-                })?;
+                    blended: self.blended,
+                };
+                visitor.bar(placement)?;
                 let row = y.saturating_add((height - 1) / 2);
                 if let Some(text) = bar.label {
                     visitor.text(TextPlacement {
@@ -641,6 +662,7 @@ impl<'chart, 'data> Layout<'chart, 'data> {
                     })?;
                 }
                 if let Some(text) = self.chart.value_text(bar) {
+                    let (whole, head, _) = placement.fill();
                     let used = u16::try_from(text_display_width(&text)).unwrap_or(u16::MAX);
                     if whole >= used.saturating_add(1) {
                         visitor.text(TextPlacement {
@@ -655,7 +677,7 @@ impl<'chart, 'data> Layout<'chart, 'data> {
                         let after = plot
                             .x
                             .saturating_add(whole)
-                            .saturating_add(u16::from(partial))
+                            .saturating_add(u16::from(head != 0))
                             .saturating_add(1);
                         visitor.text(TextPlacement {
                             x: after,
@@ -698,16 +720,7 @@ fn paint_bar_cells(bar: BarPlacement, cx: &mut RenderCx<'_>, ink: Ink) {
         width,
         height,
     } = bar.track;
-    let filled = ticks(
-        bar.value,
-        bar.max,
-        match bar.direction {
-            BarDirection::Vertical => height,
-            BarDirection::Horizontal => width,
-        },
-    );
-    let whole = filled / 8;
-    let partial = usize::from(filled % 8);
+    let (whole, partial, coverage) = bar.fill();
     match bar.direction {
         BarDirection::Vertical => {
             let bottom = y.saturating_add(height);
@@ -724,13 +737,14 @@ fn paint_bar_cells(bar: BarPlacement, cx: &mut RenderCx<'_>, ink: Ink) {
             }
             if partial != 0 {
                 for column in 0..width {
-                    put_styled(
-                        cx,
-                        x.saturating_add(column),
-                        bottom - 1 - whole,
-                        ink.glyph(EIGHTHS_UP[partial]),
-                        bar.style,
-                    );
+                    let x = x.saturating_add(column);
+                    let y = bottom - 1 - whole;
+                    let style = if coverage < 1.0 {
+                        cx.chart_edge_style(x, y, bar.style, coverage)
+                    } else {
+                        bar.style
+                    };
+                    put_styled(cx, x, y, ink.glyph(EIGHTHS_UP[partial]), style);
                 }
             }
             for row in whole + u16::from(partial != 0)..height {
@@ -757,13 +771,14 @@ fn paint_bar_cells(bar: BarPlacement, cx: &mut RenderCx<'_>, ink: Ink) {
                     );
                 }
                 if partial != 0 {
-                    put_styled(
-                        cx,
-                        x.saturating_add(whole),
-                        y.saturating_add(row),
-                        ink.glyph(EIGHTHS_ACROSS[partial]),
-                        bar.style,
-                    );
+                    let x = x.saturating_add(whole);
+                    let y = y.saturating_add(row);
+                    let style = if coverage < 1.0 {
+                        cx.chart_edge_style(x, y, bar.style, coverage)
+                    } else {
+                        bar.style
+                    };
+                    put_styled(cx, x, y, ink.glyph(EIGHTHS_ACROSS[partial]), style);
                 }
             }
         }
@@ -817,22 +832,27 @@ impl BarChart<'_> {
             return cx.chart_render_state(self.requested_mode, false, &[]);
         }
         cx.clear_area(area, self.background.unwrap_or_default());
-        let layout = Layout::new(self, area, cx);
+        let mut layout = Layout::new(self, area, cx);
         let state = cx.chart_render_state(
             self.requested_mode,
             self.pixels && cfg!(feature = "pixel-barchart"),
-            &[ChartRenderMode::PlainEighths],
+            &[
+                ChartRenderMode::BlendedEighths,
+                ChartRenderMode::PlainEighths,
+            ],
         );
         #[cfg(feature = "pixel-barchart")]
         if self.pixels && cx.chart_uses_raster(state) && pixel::render(&layout, cx) {
             return state;
         }
+        let state = state.raster_fallback();
+        layout.blended = state.effective() == Some(ChartRenderMode::BlendedEighths);
         let result = layout.visit(&mut CellBackend { cx });
         match result {
             Ok(()) => (),
             Err(never) => match never {},
         }
-        state.raster_fallback()
+        state
     }
 }
 

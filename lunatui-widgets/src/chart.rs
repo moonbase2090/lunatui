@@ -498,6 +498,8 @@ impl Chart<'_> {
                 raster: &mut layer,
                 window,
                 marker: match mode {
+                    Some(ChartRenderMode::Octants) => Marker::Octant,
+                    Some(ChartRenderMode::DiagonalWedges) => Marker::DiagonalWedge,
                     Some(ChartRenderMode::Sextants) => Marker::Sextant,
                     Some(ChartRenderMode::Braille) => Marker::Braille,
                     _ => set.marker,
@@ -656,10 +658,26 @@ impl Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
+        let text_modes: &[_] = match self.datasets {
+            [] => &[],
+            datasets
+                if datasets
+                    .iter()
+                    .all(|set| matches!(set.graph_type, GraphType::Bar | GraphType::StepArea)) =>
+            {
+                &[ChartRenderMode::PlainEighths]
+            }
+            _ => &[
+                ChartRenderMode::Octants,
+                ChartRenderMode::DiagonalWedges,
+                ChartRenderMode::Sextants,
+                ChartRenderMode::Braille,
+            ],
+        };
         let state = cx.chart_render_state(
             self.requested_mode,
             self.pixels && cfg!(feature = "pixel-chart"),
-            &[ChartRenderMode::Sextants, ChartRenderMode::Braille],
+            text_modes,
         );
         #[cfg(feature = "pixel-chart")]
         if self.pixels

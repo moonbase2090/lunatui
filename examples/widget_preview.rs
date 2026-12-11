@@ -42,6 +42,7 @@ mod canvas_showcase;
 #[path = "color_picker_showcase.rs"]
 mod color_picker_showcase;
 use bar_scene::BarBoard;
+mod chart_modes_scene;
 mod chart_scene;
 mod command_palette_showcase;
 mod heatmap_showcase;
@@ -334,6 +335,11 @@ const PREVIEWS: &[Preview] = &[
     Preview {
         name: "chart-step",
         native: chart_step_native,
+        baseline: chart_step_baseline,
+    },
+    Preview {
+        name: "chart-modes",
+        native: chart_modes_native,
         baseline: chart_step_baseline,
     },
     Preview {
@@ -6698,6 +6704,18 @@ fn chart_step_native(
 }
 
 fn chart_step_baseline(_buffer: &mut Buffer, _area: RatRect, _theme: &Theme, _tick: u32) {}
+
+fn chart_modes_native(
+    grid: &mut Grid,
+    clusters: &mut ClusterTable,
+    theme: &Theme,
+    area: Rect,
+    tick: u32,
+) {
+    let mut cx =
+        RenderCx::new(grid, clusters, theme).chart_render_config(chart_modes_scene::config());
+    chart_modes_scene::draw(&mut cx, area, tick);
+}
 
 fn stacked_bar_native(
     grid: &mut Grid,
