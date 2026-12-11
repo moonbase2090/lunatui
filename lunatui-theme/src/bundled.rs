@@ -30,6 +30,7 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         "Catppuccin Mocha",
         include_str!("../themes/catppuccin-mocha.toml"),
     ),
+    ("classic", "Classic", include_str!("../themes/classic.toml")),
     ("dracula", "Dracula", include_str!("../themes/dracula.toml")),
     ("ghost", "Ghost", include_str!("../themes/ghost.toml")),
     (
@@ -198,6 +199,10 @@ pub fn load_bundled(id: &str) -> Result<Theme, ThemeLoadError> {
         } else {
             crate::Variant::Dark
         }));
+    }
+    if id == "classic" {
+        // Classic is the built-in palette for the background, so it sets no tokens.
+        return crate::serde::theme_from_toml(raw);
     }
     theme_from_toml_strict(raw)
 }
