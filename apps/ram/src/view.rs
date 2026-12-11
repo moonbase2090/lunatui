@@ -23,6 +23,9 @@ const RED: Color = Color::Rgb(226, 98, 96);
 const COOL: [[u8; 3]; 4] = [[56, 150, 140], [70, 110, 150], [80, 96, 112], [54, 64, 68]];
 pub(crate) const SELECTED: Color = Color::Rgb(14, 32, 30);
 const TREND_CELLS: u16 = 12;
+const GUTTER: u16 = 2;
+const PANEL_GAP: u16 = 1;
+const NAME_CELLS: u16 = 24;
 
 fn style(fg: Color, bg: Color) -> Style {
     Style::new().fg(fg).bg(bg)
@@ -446,8 +449,11 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
         inside.width,
         rows_height.min(inside.height.saturating_sub(inspect + 1)),
     );
-    let bar_width = 9.min(inside.width / 4);
-    let fixed = bar_width + 9 + 7 + 2 + TREND_CELLS + 1 + 7;
+    let others = 9 + 7 + 2 + TREND_CELLS + GUTTER + 7;
+    let base = 9.min(inside.width / 4);
+    let spare = inside.width.saturating_sub(base + others + NAME_CELLS);
+    let bar_width = base + spare / 3;
+    let fixed = bar_width + others;
     let name_width = inside.width.saturating_sub(fixed);
     let visible = usize::from(table_area.height.saturating_sub(HEAD));
     let order = model.order();
@@ -475,7 +481,7 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
             Constraint::Length(9),
             Constraint::Length(7),
             Constraint::Length(2),
-            Constraint::Length(TREND_CELLS + 1),
+            Constraint::Length(TREND_CELLS + GUTTER),
             Constraint::Length(7),
         ],
     )
@@ -742,10 +748,11 @@ pub(crate) fn plan(area: Rect, model: &Model) -> Option<Plan> {
         Constraint::Length(4),
         gap(2),
         Constraint::Fill(1),
+        Constraint::Length(u16::from(area.height >= 30)),
         Constraint::Length(1),
     ])
     .split(area);
-    let [top, _, strip, _, bar, _, body, footer] = outer.segments.as_slice() else {
+    let [top, _, strip, _, bar, _, body, _, footer] = outer.segments.as_slice() else {
         return None;
     };
     let wide = area.width >= 90;
@@ -760,7 +767,9 @@ pub(crate) fn plan(area: Rect, model: &Model) -> Option<Plan> {
             footer: *footer,
         });
     }
-    let columns = Layout::horizontal([Constraint::Fill(7), Constraint::Fill(4)]).split(*body);
+    let columns = Layout::horizontal([Constraint::Fill(7), Constraint::Fill(4)])
+        .spacing(PANEL_GAP.cast_signed())
+        .split(*body);
     let [left, right] = columns.segments.as_slice() else {
         return None;
     };
