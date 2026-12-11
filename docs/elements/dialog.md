@@ -11,7 +11,7 @@ A modal alert, confirmation or single-line prompt with a shared state for focus 
 | Feature | `dialog` |
 | Source | `lunatui-widgets/src/dialog.rs` |
 | Role | `Dialog` for the panel; `TextInput` for the prompt field and `Button` for each button |
-| Agent actions | `focus`, `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
+| Agent actions | `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
 | State | `DialogState` |
 | Checked at | 0.1.51 |
 
@@ -81,12 +81,12 @@ Pass `ItemControls::new(first_id)` to `Dialog::controls`, with the dialog's laye
 
 | Control | Role | Name | Value | Actions |
 | --- | --- | --- | --- | --- |
-| `DialogControl::Panel` | `Dialog` | the title | the kind: `alert`, `confirm` or `prompt` | `focus`, `dismiss` |
+| `DialogControl::Panel` | `Dialog` | the title | the kind: `alert`, `confirm` or `prompt` | `dismiss` |
 | `DialogControl::Field` (prompt only) | `TextInput` | the title | the text | `focus`, `set_value` |
 | `DialogControl::Cancel` (confirm and prompt) | `Button` | its label | none | `focus`, `activate` |
 | `DialogControl::Confirm` | `Button` | its label | none | `focus`, `activate` |
 
-A closed dialog registers nothing. Turn each request into a `DialogControl` with `from_index` and call `DialogState::act` with the layer stack, the focus manager and a `ChangeContext` for the agent. `focus` moves focus as Tab does. `activate` on a button answers it as a click does, and `dismiss` on the panel cancels as Escape does; both close the layer and give focus back to the opener. `set_value` on the field focuses it and returns `DialogAct::Text`, because the application owns the prompt text. Read the focus from `DialogState::focused_control`, whose id is the focused id for `Agent::snapshot`. `DialogControl::from_focus` gives the control that holds a `DialogFocus`. A policy that refuses the change leaves the dialog, its focus and its layer as they were.
+A closed dialog registers nothing. Turn each request into a `DialogControl` with `from_index` and call `DialogState::act` with the layer stack, the focus manager and a `ChangeContext` for the agent. `focus` moves focus to a button or prompt field as Tab does. `activate` on a button answers it as a click does, and `dismiss` on the panel cancels as Escape does; both close the layer and give focus back to the opener. `set_value` on the field focuses it and returns `DialogAct::Text`, because the application owns the prompt text. Read the focus from `DialogState::focused_control`, whose id is the focused id for `Agent::snapshot`. `DialogControl::from_focus` gives the control that holds a `DialogFocus`. A policy that refuses the change leaves the dialog, its focus and its layer as they were.
 
 A destructive confirm button is marked destructive, so by default the agent holds an `activate` on it until the application confirms it. Apply the dialog's action only when the answer is `DialogOutcome::Confirmed`, which is the only outcome Confirm, Enter and a confirmed agent request produce. Cancel and `dismiss` are never held. An alert has no Cancel control and no Field, and an action a control does not take is refused or ignored.
 

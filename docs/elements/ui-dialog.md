@@ -11,7 +11,7 @@ The design-system Dialog wraps the core modal and uses the design system’s rou
 | Feature | always on |
 | Source | `lunatui-dialog/src/lib.rs` (`Dialog`) |
 | Role | `Dialog` for the panel; `TextInput` for the prompt field and `Button` for each button |
-| Agent actions | `focus`, `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
+| Agent actions | `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
 | State | `DialogState` |
 | Checked at | 0.1.51 |
 

@@ -137,8 +137,8 @@ one selected cell. It takes `Focus` and `SetValue`: its value names the selected
 step as the keys and a click. `Calendar` was not stretched to cover it, since a heatmap's cells are
 not dates. The version-2 export gains the two role names and writes no value.
 
-One more role names a modal panel. `Dialog` (`dialog`) is an alert, a confirmation or a prompt: its
-value is the kind, and it takes `Focus` and `Dismiss`, which closes it as Escape does. Its buttons
+One more role names a modal panel. `Dialog` (`dialog`) is an alert, a confirmation or a prompt. Its
+value is the kind, and it takes `Dismiss`, which closes it as Escape does. Its buttons
 are `Button` controls and a prompt's field is a `TextInput` on the same layer, so nothing about
 them is new. `Menu` was not stretched to cover it, since a dialog is not a menu of items. The
 version-2 export gains the role name and writes no value.
