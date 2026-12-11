@@ -117,7 +117,7 @@ fn work(chart: &Chart<'_>, plot: Rect, size: PixelSize) -> Option<u64> {
     Some(total)
 }
 
-fn color(style: Style, cx: &RenderCx<'_>) -> Option<[u8; 3]> {
+pub(super) fn color(style: Style, cx: &RenderCx<'_>) -> Option<[u8; 3]> {
     let supported = Attrs::new().set_dim(true).to_bits();
     if style.attrs.to_bits() & !supported != 0 || style.bg != Color::Default {
         return None;

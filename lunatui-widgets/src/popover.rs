@@ -3,8 +3,8 @@
 
 use lunatui_core::{Rect, Size, Style};
 use lunatui_runtime::{
-    Change, ChangeContext, ChangeReason, FocusManager, HitId, Layer, LayerEvent, LayerId,
-    LayerSlot, LayerStack,
+    AccessibilityRole, Action, Change, ChangeContext, ChangeReason, FocusManager, HitId, Layer,
+    LayerEvent, LayerId, LayerSlot, LayerStack,
 };
 
 use crate::anchor::{AnchorSide, place};
@@ -40,6 +40,14 @@ impl<W> Popover<W> {
             anchor,
             side: AnchorSide::Below,
         }
+    }
+
+    /// Registers the panel with the attached hit map while it fits on screen. The title supplies
+    /// its name, or `Popover` when untitled. Pass the layer of the open [`PopoverState`].
+    #[must_use]
+    pub fn control(mut self, id: HitId, layer: LayerId, z: u16) -> Self {
+        self.popup = self.popup.control(id, Some(layer), z);
+        self
     }
 
     /// The side tried first.
@@ -121,6 +129,7 @@ impl<W: Widget> Popover<W> {
 impl<W: Widget> Widget for Popover<W> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         if let Some(panel) = self.area(area) {
+            self.popup.register(panel, cx, AccessibilityRole::Popover);
             self.popup.draw(clip_to_coordinates(area), panel, cx);
         }
     }
@@ -190,6 +199,23 @@ impl PopoverState {
             return Change::ignored();
         };
         context.apply(ChangeReason::Close(layer), (), || self.close(layers, focus))
+    }
+
+    /// Applies an agent dismissal through the same close and focus restoration as other input.
+    /// Use the request's change context to preserve its source and any application guard.
+    pub fn act(
+        &mut self,
+        layers: &mut LayerStack,
+        focus: &mut FocusManager,
+        action: &Action,
+        context: ChangeContext<'_>,
+    ) -> Change<()> {
+        if !matches!(action, Action::Dismiss)
+            || self.layer().is_none_or(|id| layers.get(id).is_none())
+        {
+            return Change::ignored();
+        }
+        self.close_with(layers, focus, context)
     }
 
     /// Opens a closed popover and closes an open one, as a press on its anchor does.

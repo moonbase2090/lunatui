@@ -52,6 +52,8 @@ toasts.render(now, Rect::new(0, 0, 80, 24), |_pane| None, &mut cx);
 | `placements` | | Where each shown toast sits at a time, oldest first, as `ToastPlacement` values with an id, a rectangle and a layer depth. |
 | `layer` | | The toasts' layer for the application's layer stack at a time, or `None` when no toast is shown. |
 | `render` | | Draws the shown toasts at a time. |
+| `render_named` | | Draws and registers the visible toasts. |
+| `act` | | Dismisses a live toast by id. |
 | `Toast::id` | | The toast's id. |
 | `text` | | The message. |
 | `kind` | | The kind. |
@@ -72,7 +74,7 @@ The stack takes no events and reads no system clock. Times are durations since a
 
 ## Named control and agent
 
-`Toast` has no accessibility role and no agent action, so an agent cannot see or dismiss a toast through `Agent::act`. The `layer` is non-modal: Esc and outside presses leave it alone, so a toast stays until it expires or is dismissed. Open the layer in a layer slot while it is `Some` and close the slot once it is `None`. An application that needs agents to read its messages can mirror them into a log and register it. See [named controls](../named-controls.md).
+Use `ToastStack::render_named` with `ItemControls` to register each visible message. Its name includes its stable `ToastId`, so two messages with the same text can be dismissed separately. Convert the request's hit id back to a toast id and pass `Dismiss` to `ToastStack::act` through `ActWith`, using the current time. The toast layer is non-modal and stays open until its last visible toast expires or is dismissed. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -98,7 +100,7 @@ The stack takes no events and reads no system clock. Times are durations since a
 | Removal | Dismiss and clear remove toasts. | `lunatui-widgets/tests/toast.rs::dismiss_and_clear_remove_toasts` |
 | Ids | Ids keep counting after toasts go away. | `lunatui-widgets/tests/toast.rs::ids_keep_counting_after_toasts_go_away` |
 | Drawing | Drawing with nothing to show leaves the grid alone. | `lunatui-widgets/tests/toast.rs::drawing_with_nothing_to_show_leaves_the_grid_alone` |
-| Agent reads or dismisses a toast | No role or action exists for it. | `no test yet` |
+| Agent dismisses a visible toast | The stable id targets one message. An expired request leaves the stack alone. | `lunatui-widgets/tests/agent_floating_feedback.rs::toast_actions_target_visible_stable_ids_and_ignore_an_expired_request` |
 | The `layer` | A non-modal layer over the cells the shown toasts cover that Esc and outside presses leave alone. | `no test yet` |
 
 ## Related

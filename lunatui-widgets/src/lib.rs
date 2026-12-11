@@ -173,7 +173,7 @@ pub use bar_chart::{Bar, BarChart, BarDirection, BarGroup};
 #[cfg(feature = "bigtext")]
 pub use big_text::{BigText, BigTextFont, PixelSize};
 pub use block::{Alignment, Block, TitlePosition};
-pub use borders::{BorderType, Borders};
+pub use borders::{ASCII_BORDER, BLANK_BORDER, BorderType, Borders};
 pub use breadcrumbs::Breadcrumbs;
 #[cfg(feature = "button")]
 pub use button::{Button, ButtonState, ButtonVariant};
@@ -194,7 +194,10 @@ pub use command_palette::{CommandPalette, PaletteEntry};
 #[cfg(feature = "date-picker")]
 pub use date_picker::DatePicker;
 #[cfg(feature = "dialog")]
-pub use dialog::{Dialog, DialogClosed, DialogFocus, DialogKind, DialogOutcome, DialogState};
+pub use dialog::{
+    Dialog, DialogAct, DialogClosed, DialogControl, DialogFocus, DialogKind, DialogOutcome,
+    DialogState,
+};
 #[cfg(feature = "diff-view")]
 pub use diff_view::{Diff, DiffHunk, DiffKind, DiffLayout, DiffLine, DiffView};
 #[cfg(feature = "file-picker")]
@@ -320,3 +323,7 @@ pub use terminal::{PseudoTerminal, TerminalCell, TerminalScreen};
 
 #[cfg(feature = "node-graph")]
 pub use node_graph::{GraphNode, NodeConnection, NodeGraph, NodeGraphError, NodeGraphView};
+
+/// Submit Lumen vector drawings through a widget render context.
+#[cfg(feature = "image")]
+pub mod vector;

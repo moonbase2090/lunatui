@@ -1136,6 +1136,7 @@ dependencies = [
  "lunatui-card",
  "lunatui-core",
  "lunatui-term",
+ "lunatui-test",
  "lunatui-theme",
  "lunatui-ui-tokens",
  "lunatui-widgets",
@@ -1250,6 +1251,7 @@ name = "lunatui-image"
 version = "0.1.51"
 dependencies = [
  "image",
+ "lumen-vector-wire",
  "lunatui-core",
 ]
 
@@ -1360,6 +1362,7 @@ version = "0.1.51"
 dependencies = [
  "lunatui-core",
  "lunatui-term",
+ "lunatui-theme",
  "proptest",
  "vt100",
 ]

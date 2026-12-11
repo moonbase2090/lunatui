@@ -113,6 +113,35 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Floating panels and feedback
+
+An agent moves and resets an inspector, opens and dismisses an anchored popover,
+marks a notification read, dismisses a toast and scrolls notification history.
+The example renders real widgets after each request. Reproduce the recording with
+`cargo run --release -p lunatui --example feedback_agent -- --cast` and replay the
+cast with the renderer used for the widget showcase. [Named controls](docs/named-controls.md).
+
+<img src="docs/media/floating-feedback-agent.gif" alt="An inspector moves across a deployment dashboard, a filter popover opens and closes, and notification history changes as messages are read and dismissed" width="775">
+
+### Chart text modes
+
+Octants, diagonal wedges, sextants, and Braille draw the same line with
+different cell geometry. Blended eighths tint fractional bar tips, plain
+eighths use solid ink, and two-color half blocks let neighboring pie slices
+share a cell. The app can request a mode and read which renderer was used.
+[Render mode selection and fallbacks](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-modes.gif" alt="The same moving line in octants, diagonal wedges, sextants, and Braille, beside blended and plain eighths sparklines and a two-color half-block pie" width="990">
+
+Recorded from a Kitty window running the `chart-modes` preview. Reproduce on
+Linux with Kitty, Xvfb, and FFmpeg.
+
+```sh
+EXAMPLE=widget_preview FEATURES=color-profiles WIDTH=90 HEIGHT=30 FONT_SIZE=14 \
+FPS=18 SECONDS_TO_RECORD=4 scripts/record-pixels.sh \
+  --side lunatui --case chart-modes --width 90 --height 30 --frames 144 --fps 18
+```
+
 ### Step charts
 
 `GraphType::Step` holds each value level until the next point and draws the
@@ -144,7 +173,13 @@ The benchmark fixture compares identical VT bytes and screen allocation with an 
 
 ### Chart
 
-Requests, Saturation CPU/memory, and latency scatter keep matching Braille and antialiased pixel views. Hourly bars use native pixels. Both views share the same scene data and layout; the axes, labels, and legends stay as text, with native pixel legend swatches. Pixels are enabled by default when the image presenter supports them; `.pixels(false)` retains the original cell rendering.
+With image presentation enabled, `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. It falls back to the available raster or cell renderer. Axes, labels, and legends stay as text in vector mode. Use `.pixels(false)` to draw in cells.
+
+Requests, CPU and memory saturation, and latency scatter compare Braille with Auto on the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
+
+<img src="docs/media/chart-vector.gif" alt="Bright shows Braille beside native Lumen vector plots for requests, CPU and memory saturation, and latency scatter, followed by native hourly bars" width="850">
+
+The 12-second GIF shows eight Bright snapshots of the example on macOS at 850×690 pixels. Each scene shows samples 0 and 18. [Bright 0.1.0-preview.6](https://github.com/moonbase2090/lumen/releases/tag/v0.1.0-preview.6).
 
 <img src="docs/media/chart.webp" alt="Matching Braille and native pixel Chart plots, including Saturation CPU and memory, followed by native hourly bars in a real Kitty terminal" width="1028">
 

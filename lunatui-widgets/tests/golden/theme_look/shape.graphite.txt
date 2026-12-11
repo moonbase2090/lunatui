@@ -1,0 +1,405 @@
+## block border=none radius=square truecolor
+ Panel      
+ body       
+            
+            
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=none radius=square 256
+ Panel      
+ body       
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=none radius=square 16
+ Panel      
+ body       
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=none radius=rounded truecolor
+ Panel      
+ body       
+            
+            
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=none radius=rounded 256
+ Panel      
+ body       
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=none radius=rounded 16
+ Panel      
+ body       
+            
+            
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thin radius=square truecolor
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=thin radius=square 256
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thin radius=square 16
+┌Panel─────┐
+│body      │
+│          │
+└──────────┘
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thin radius=rounded truecolor
+╭Panel─────╮
+│body      │
+│          │
+╰──────────╯
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=thin radius=rounded 256
+╭Panel─────╮
+│body      │
+│          │
+╰──────────╯
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thin radius=rounded 16
+╭Panel─────╮
+│body      │
+│          │
+╰──────────╯
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thick radius=square truecolor
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=thick radius=square 256
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thick radius=square 16
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thick radius=rounded truecolor
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=thick radius=rounded 256
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=thick radius=rounded 16
+┏Panel━━━━━┓
+┃body      ┃
+┃          ┃
+┗━━━━━━━━━━┛
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=double radius=square truecolor
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=double radius=square 256
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=double radius=square 16
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=double radius=rounded truecolor
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block border=double radius=rounded 256
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block border=double radius=rounded 16
+╔Panel═════╗
+║body      ║
+║          ║
+╚══════════╝
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block glyphs=ascii truecolor
++Panel-----+
+|body      |
+|          |
++----------+
+0:0-0 Rgb(230, 233, 238) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Rgb(230, 233, 238) Default Attrs(0)
+1:0-0 Rgb(230, 233, 238) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Rgb(230, 233, 238) Default Attrs(0)
+2:0-0 Rgb(230, 233, 238) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Rgb(230, 233, 238) Default Attrs(0)
+3:0-11 Rgb(230, 233, 238) Default Attrs(0)
+## block glyphs=ascii 256
++Panel-----+
+|body      |
+|          |
++----------+
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)
+## block glyphs=ascii 16
++Panel-----+
+|body      |
+|          |
++----------+
+0:0-0 Indexed(7) Default Attrs(0)
+0:1-5 Default Default Attrs(0)
+0:6-11 Indexed(7) Default Attrs(0)
+1:0-0 Indexed(7) Default Attrs(0)
+1:1-10 Default Default Attrs(0)
+1:11-11 Indexed(7) Default Attrs(0)
+2:0-0 Indexed(7) Default Attrs(0)
+2:1-10 Default Default Attrs(0)
+2:11-11 Indexed(7) Default Attrs(0)
+3:0-11 Indexed(7) Default Attrs(0)

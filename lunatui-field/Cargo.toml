@@ -20,19 +20,23 @@ graphite-text = ["lunatui-widgets/graphite-text"]
 lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", default-features = false, features = ["app"] }
 lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
 lunatui-term = { version = "0.1.51", path = "../lunatui-term" }
+lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }
 lunatui-ui-tokens = { version = "0.1.51", path = "../lunatui-ui-tokens" }
 lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false, features = ["widget-state"] }
 
 [dev-dependencies]
-lunatui-test = { path = "../lunatui-test" }
+lunatui-test = { path = "../lunatui-test", features = ["look"] }
 lunatui-widgets = { path = "../lunatui-widgets", features = ["scroll-view", "button", "toggle", "select", "text-area"] }
 lunatui-badge = { path = "../lunatui-badge" }
 lunatui-button = { path = "../lunatui-button" }
 lunatui-choice = { path = "../lunatui-choice" }
 lunatui-card = { path = "../lunatui-card" }
-lunatui-theme = { path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_field"
 path = "examples/ui_field.rs"
 test = true
+
+[[example]]
+name = "theme_looks"
+path = "examples/theme_looks.rs"

@@ -30,7 +30,7 @@ let block = Block::bordered()
     .title("Deploy");
 let area = Rect::new(0, 0, 40, 8);
 block.render(area, &mut cx);
-Paragraph::new("Ready to send").render(block.inner(area), &mut cx);
+Paragraph::new("Ready to send").render(block.inner_for(area, cx.theme()), &mut cx);
 ```
 
 ## Construction
@@ -41,9 +41,10 @@ Paragraph::new("Ready to send").render(block.inner(area), &mut cx);
 | `bordered` | All four borders | A frame with every border. |
 | `borders` | none for `new` | Chooses which edges have a border. |
 | `border_style` | `Style::new()` | The style of the border cells. |
-| `border_type` | `BorderType::Plain` | The border glyph set: plain, rounded, double or thick. |
+| `border_type` | the theme's `[shape]`, starting from `BorderType::Plain` | The border glyph set: plain, rounded, double or thick. Setting it makes the block ignore the theme's `shape.border` and `shape.radius`. |
 | `style` | `Style::new()` | The style applied to every cell of the area before the border is drawn. |
-| `padding` | zero | Cells kept free inside the borders. |
+| `padding` | the theme's `[density]` padding in `inner_for`, zero in `inner` | Cells kept free inside the borders. Setting it makes `inner_for` ignore the theme. |
+| `focused` | `false` | Draws the block in the theme's `[focus]` style. |
 | `title` | none | Adds a title at the default position and alignment. |
 | `title_top_aligned` | | Adds a top title with its own alignment. |
 | `title_at` | | Adds a title with its own position, alignment and style. |
@@ -52,17 +53,31 @@ Paragraph::new("Ready to send").render(block.inner(area), &mut cx);
 | `title_style` | `Style::new()` | The style of titles that do not set one. |
 | `title_inset` | `0` | Border cells kept between the left corner and left-aligned titles. |
 | `control` | none | Registers the block as a `Text` named control when the frame has a hit map. |
-| `inner` | | The content rectangle inside borders, titles and padding. |
+| `inner` | | The content rectangle inside borders, titles and padding, ignoring the theme. |
+| `inner_for` | | The content rectangle for a theme: like `inner`, with the theme's `density.pad_x` and `density.pad_y` when the block has no `padding` of its own. |
 
 ## Appearance and states
 
-In Cell mode the border is drawn with the glyphs of its `BorderType`, and titles are written over the top or bottom edge. The block has no focus, hover or disabled look of its own.
+In Cell mode the border is drawn with the glyphs of its `BorderType`, and titles are written over the top or bottom edge. The block has no hover or disabled look of its own.
+
+The theme's look (see [Theme file format](../theme-format.md)) changes the Cell form. With no look tables, which is the `classic` preset and every older theme file, the block draws as described above.
+
+| Theme setting | Effect on the block |
+|---|---|
+| `shape.border` | `thin`, `thick` or `double` lines; `none` leaves the border cells blank, so the content does not move. |
+| `shape.radius` | `rounded` gives thin borders `╭╮╰╯` corners; `square` gives `┌┐└┘`. Thick and double lines have no rounded form. |
+| `shape.glyphs = "ascii"` | `+`, `-` and `\|`, even with an explicit `border_type`. |
+| `focus.style` on a `focused` block | `outline`: the border in the focus color. `thick`: a bold thick border in the focus color. `glow`: as `outline`, bold, with the border cells tinted `focus.glow` percent toward the focus color in truecolor. `underline`: a `━` bottom edge in the focus color. `bracket`: `[` and `]` on the side borders at the middle row. `bar`: a `▌` left edge. ASCII uses `=` and `\|`. |
+| `focus.color` | The token for focus marks; `focus.ring` when unset. |
+| `contrast = "high"` | A focused block without a `focus.style` is drawn `thick`. |
+
+A `focused` block under the classic look draws the same as an unfocused one. In Graphite mode the hairline outline replaces the border glyphs, so `[shape]` and `[focus]` apply only to the Cell form.
 
 In Graphite mode, when the frame's sink can place pixels under text and the block has all four borders, the border is one hairline rounded outline through the middle of the border cells, drawn under the cell text. A title is drawn in the proportional font at the same cell position it would take in Cell mode, with the line cut away behind it. The border glyphs and the title cells are not written. Without a sink that can place pixels under text, or with fewer than four borders, the block draws exactly its Cell form. `border_style` colors the outline and `title_style` colors the titles; a color left at its default uses the theme's text color, softened for the outline.
 
 ## Layout
 
-`measure` asks for at least two columns and two rows. `inner` removes one cell for each border or title edge, then the padding. A title edge counts as a row even without a border. The pixel form uses the same cells, so `inner` is the same in both modes and the content does not move.
+`measure` asks for at least two columns and two rows. `inner` removes one cell for each border or title edge, then the padding. `inner_for` does the same with the theme's `[density]` padding when the block has none of its own: `compact` 0, `comfortable` one column on each side, `spacious` two columns and one row; `pad_x` and `pad_y` override the scale. A title edge counts as a row even without a border. The pixel form uses the same cells, so `inner` is the same in both modes and the content does not move.
 
 ## Input and state
 
@@ -83,10 +98,17 @@ With `control(id)` and a hit map attached, the block registers one control with 
 | Graphite mode with all borders | One image under the text, no border glyphs, the line cut behind the title. | `lunatui-widgets/tests/graphite_frames.rs::a_block_draws_a_hairline_card_under_its_text_with_the_title_cut_into_the_line` |
 | Sink cannot place pixels under text, or fewer than four borders | The Cell form is drawn. | `lunatui-widgets/tests/graphite_frames.rs::a_block_whose_sink_cannot_put_pixels_under_text_draws_cells` |
 | Pixels not shown | The cells are identical to Cell mode. | `lunatui-widgets/tests/graphite_frames.rs::every_widget_keeps_its_cell_output_when_pixels_are_not_shown` |
+| No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-widgets/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
+| Each border weight and radius | Matches its golden file in three color depths. | `lunatui-widgets/tests/theme_look.rs::every_border_and_radius_matches_its_golden` |
+| Explicit `border_type` with a theme shape | The explicit type wins; ASCII still applies. | `lunatui-widgets/tests/theme_look.rs::an_explicit_border_type_wins_over_the_shape_but_not_over_ascii` |
+| Each focus style | Marks only the focused block and matches its golden file. | `lunatui-widgets/tests/theme_look.rs::focus_styles_mark_only_the_focused_block` |
+| Glow in 256 or 16 colors | No tint; the bold border in the focus color is the mark. | `lunatui-widgets/tests/theme_look.rs::glow_tints_the_border_in_truecolor_only` |
+| Density padding, and an explicit padding | `inner_for` insets by the theme; an explicit padding wins. | `lunatui-widgets/tests/theme_look.rs::density_changes_padding_and_list_rows` |
 | Agent reads the title | The same `Text` control in both modes; none without a title. | `lunatui-widgets/tests/graphite_frames.rs::an_agent_reads_a_blocks_title_whichever_way_it_is_drawn` |
 
 ## Related
 
+- [Theme file format](../theme-format.md)
 - [Named controls and agent actions](../named-controls.md)
 - [Tabs](tabs.md) and [Accordion](accordion.md), which draw in Graphite mode the same way
 - [Graphite mode design](../graphite-mode-design.md)
@@ -94,5 +116,9 @@ With `control(id)` and a hit map attached, the block registers one control with 
 ## Verified by
 
 - `lunatui-widgets/tests/block.rs::bordered_block_styled_snapshot`
+- `lunatui-widgets/tests/theme_look.rs::themes_without_look_tables_draw_as_before`
+- `lunatui-widgets/tests/theme_look.rs::every_border_and_radius_matches_its_golden`
+- `lunatui-widgets/tests/theme_look.rs::every_focus_style_matches_its_golden`
+- `lunatui-widgets/tests/theme_look.rs::every_density_matches_its_golden`
 - `lunatui-widgets/tests/block_ratatui.rs::plain_bordered_block_matches_ratatui`
 - `lunatui-widgets/tests/graphite_frames.rs::a_block_draws_a_hairline_card_under_its_text_with_the_title_cut_into_the_line`

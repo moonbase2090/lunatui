@@ -29,6 +29,10 @@ name = "theme_tokens"
 path = "tests/theme_tokens.rs"
 
 [[test]]
+name = "theme_look"
+path = "tests/theme_look.rs"
+
+[[test]]
 name = "bundled_themes"
 path = "tests/bundled_themes.rs"
 

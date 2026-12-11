@@ -136,8 +136,8 @@ impl Widget for NamedControl<'_> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ItemControls {
     first: HitId,
-    layer: Option<LayerId>,
-    z: u16,
+    pub(crate) layer: Option<LayerId>,
+    pub(crate) z: u16,
 }
 
 impl ItemControls {
@@ -189,10 +189,10 @@ impl ItemControls {
         cx: &mut RenderCx<'_>,
         index: usize,
         area: Rect,
-        metadata: ControlMetadata,
+        metadata: impl FnOnce() -> ControlMetadata,
     ) {
         if let Some(id) = self.id(index) {
-            cx.register_control(Some(id), area, self.z, || metadata.layer(self.layer));
+            cx.register_control(Some(id), area, self.z, || metadata().layer(self.layer));
         }
     }
 

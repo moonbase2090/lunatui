@@ -451,10 +451,7 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
                     let segment = Rect::new(segment.x, y, segment.width, 1);
                     if let Some(controls) = &self.controls {
                         let sorted = self.sort.filter(|(i, _)| *i == column);
-                        controls.headers.register_metadata(
-                            cx,
-                            column,
-                            segment,
+                        controls.headers.register_metadata(cx, column, segment, || {
                             lunatui_runtime::ControlMetadata::new(
                                 text,
                                 crate::AccessibilityRole::ColumnHeader,
@@ -463,8 +460,8 @@ impl<S: RowSource, C: CellStyle> Table<S, C> {
                             .selected(sorted.is_some())
                             .checked(
                                 sorted.map(|(_, direction)| direction == SortDirection::Ascending),
-                            ),
-                        );
+                            )
+                        });
                     }
                     self.put_header(cx, segment, column, y, text, *style);
                 }

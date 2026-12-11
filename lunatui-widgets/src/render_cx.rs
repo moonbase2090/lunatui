@@ -558,6 +558,30 @@ impl<'a> RenderCx<'a> {
         self.put_char_patched_inline(x, y, glyph, style);
     }
 
+    #[cfg(any(feature = "barchart", feature = "sparkline"))]
+    pub(crate) fn chart_edge_style(&self, x: u16, y: u16, style: Style, coverage: f32) -> Style {
+        let base = self
+            .grid
+            .get(x, y)
+            .map(lunatui_core::Cell::style)
+            .unwrap_or_default();
+        let style = patch_style(base, style);
+        let fg = if style.fg == Color::Default {
+            self.token(Token::TextPrimary)
+        } else {
+            style.fg
+        };
+        let fg = resolve_rgb(fg, self.theme);
+        let bg = resolve_rgb(style.bg, self.theme);
+        if style.attrs.reverse() {
+            let (red, green, blue) = blend_rgb(fg, bg, coverage);
+            style.bg(Color::Rgb(red, green, blue))
+        } else {
+            let (red, green, blue) = blend_rgb(bg, fg, coverage);
+            style.fg(Color::Rgb(red, green, blue))
+        }
+    }
+
     #[cfg(any(
         feature = "barchart",
         feature = "bigtext",
@@ -768,6 +792,28 @@ impl<'a> RenderCx<'a> {
     /// Applies `style` to every cell in `area`, keeping glyphs unchanged.
     pub fn set_style(&mut self, area: Rect, style: Style) {
         self.grid.set_style(area, style);
+    }
+
+    /// Merges `over` into every cell in `area`, keeping glyphs: colors in `over`
+    /// that are not [`Color::Default`] replace the cell's, and attributes set in
+    /// `over` are added. Use it to mark an area a widget has already drawn.
+    pub fn patch_style(&mut self, area: Rect, over: Style) {
+        let end_x = area.x.saturating_add(area.width).min(self.grid.width());
+        let end_y = area.y.saturating_add(area.height).min(self.grid.height());
+        for y in area.y..end_y {
+            for x in area.x..end_x {
+                let Some(cell) = self.grid.get(x, y) else {
+                    continue;
+                };
+                if cell.meta().width == lunatui_core::CellWidth::Continuation {
+                    continue;
+                }
+                let merged = patch_style(cell.style(), over);
+                if merged != cell.style() {
+                    self.grid.set_style(Rect::new(x, y, 1, 1), merged);
+                }
+            }
+        }
     }
 
     /// Declares whether the host draws native alpha and sub-cell offsets this frame.
