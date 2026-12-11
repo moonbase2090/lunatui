@@ -80,8 +80,10 @@ pub(crate) fn from_replies(env: &ProbeEnv, replies: &[u8]) -> ProbeReply {
     if let Some(cells) = scaled_cells {
         caps.cell_pixels = Some(cells);
     }
+    caps.protocols.raster.sixel = sixel;
+    caps.protocols.raster.iterm2_inline = inline_files && live_iterm;
     if caps.protocols.graphics != GraphicsProtocol::Kitty {
-        caps.protocols.graphics = if inline_files && live_iterm {
+        caps.protocols.graphics = if caps.protocols.raster.iterm2_inline {
             GraphicsProtocol::Iterm2
         } else if sixel {
             GraphicsProtocol::Sixel

@@ -104,14 +104,12 @@ impl ChartCapabilities {
         let multiplexer = caps.identity.multiplexer;
         let kitty_placeholders =
             caps.identity.pmux || matches!(multiplexer, Multiplexer::Tmux | Multiplexer::Both);
-        let graphics = match caps.protocols.graphics {
-            GraphicsProtocol::Kitty
-                if !matches!(multiplexer, Multiplexer::Screen | Multiplexer::Both) =>
-            {
-                GraphicsProtocol::Kitty
-            }
-            protocol if multiplexer == Multiplexer::None && !caps.identity.pmux => protocol,
-            _ => GraphicsProtocol::Unknown,
+        let graphics = if !kitty_placeholders && multiplexer == Multiplexer::None
+            || caps.supports_kitty_placeholders()
+        {
+            caps.protocols.graphics
+        } else {
+            GraphicsProtocol::Unknown
         };
         Self {
             glyphs,
@@ -152,8 +150,18 @@ impl ChartCapabilities {
     /// The raster protocol a direct image renderer can use on this connection.
     #[must_use]
     pub const fn direct_raster_mode(self) -> Option<ChartRenderMode> {
+        if self.kitty_placeholders {
+            None
+        } else {
+            self.raster_mode()
+        }
+    }
+
+    /// The reported raster protocol, including Kitty with Unicode placeholders.
+    #[must_use]
+    pub const fn raster_mode(self) -> Option<ChartRenderMode> {
         match self.graphics {
-            GraphicsProtocol::Kitty if !self.kitty_placeholders => Some(ChartRenderMode::Kitty),
+            GraphicsProtocol::Kitty => Some(ChartRenderMode::Kitty),
             GraphicsProtocol::Sixel => Some(ChartRenderMode::Sixel),
             GraphicsProtocol::Iterm2 => Some(ChartRenderMode::Iterm2),
             _ => None,

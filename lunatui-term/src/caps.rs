@@ -178,10 +178,24 @@ pub struct Protocols {
     pub keyboard: KeyboardProtocol,
     /// Kitty graphics protocol.
     pub graphics: GraphicsProtocol,
+    /// Additional raster and placement capabilities.
+    pub raster: RasterCapabilities,
     /// OSC 8 hyperlinks, from the terminal name.
     pub hyperlinks: Hyperlinks,
     /// The terminal reported support for Lumen vector drawings on the full-screen grid.
     pub lumen_vector: bool,
+}
+
+/// Raster capabilities independent of the preferred graphics protocol.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RasterCapabilities {
+    /// Sixel is available.
+    pub sixel: bool,
+    /// iTerm2 inline images are available.
+    pub iterm2_inline: bool,
+    /// A Kitty placeholder path was confirmed.
+    pub kitty_placeholders: bool,
 }
 
 /// Columns for East Asian Width Ambiguous scalars when mode 2027 is off.
@@ -436,6 +450,17 @@ pub struct Caps {
 }
 
 impl Caps {
+    /// Whether Kitty image cells can be used through the active multiplexer.
+    #[must_use]
+    pub const fn supports_kitty_placeholders(&self) -> bool {
+        matches!(self.protocols.graphics, GraphicsProtocol::Kitty)
+            && match self.identity.multiplexer {
+                Multiplexer::Tmux => self.protocols.raster.kitty_placeholders,
+                Multiplexer::None => self.identity.pmux && self.identity.prismattyc_native,
+                _ => false,
+            }
+    }
+
     /// Whether the foreground app can send Lumen grid drawings directly.
     #[must_use]
     pub const fn supports_lumen_vector(&self) -> bool {

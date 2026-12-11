@@ -44,12 +44,12 @@ fn terminal_profiles_use_probe_replies_and_detect_placeholder_connections() {
         (
             ProbeEnv::default().multiplexer(Multiplexer::Tmux),
             kitty.as_slice(),
-            Some(Mode::Kitty),
+            None,
             false,
             true,
         ),
         (
-            ProbeEnv::default().pmux(true),
+            ProbeEnv::default().term_program("prismattyc").pmux(true),
             kitty.as_slice(),
             Some(Mode::Kitty),
             false,
@@ -75,6 +75,7 @@ fn terminal_profiles_use_probe_replies_and_detect_placeholder_connections() {
         let state =
             ChartRenderState::resolve(Mode::Auto, caps, &[Mode::Kitty, Mode::Sixel, Mode::Iterm2]);
         assert_eq!(state.effective(), expected, "{env:?}");
+        assert_eq!(caps.raster_mode(), expected, "{env:?}");
         assert_eq!(caps.terminal_draws_blocks(), draws_blocks, "{env:?}");
         assert_eq!(caps.kitty_needs_placeholders(), placeholders, "{env:?}");
         assert_eq!(

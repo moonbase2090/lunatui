@@ -113,18 +113,18 @@ impl<'a> RenderCx<'a> {
 
     /// Selects a renderer for a chart, using the context default when `requested` is absent.
     ///
-    /// Custom charts supply modes they can draw here. Pass `direct_raster` only when the chart
-    /// implements a direct image renderer for its drawing area.
+    /// Custom charts supply modes they can draw here. Pass `terminal_raster` only when the chart
+    /// can render an image through the terminal presenter for its drawing area.
     #[must_use]
     pub fn chart_render_state(
         &self,
         requested: Option<ChartRenderMode>,
-        direct_raster: bool,
+        terminal_raster: bool,
         renderers: &[ChartRenderMode],
     ) -> ChartRenderState {
         #[cfg(feature = "image")]
-        let raster = self.charts.capabilities().direct_raster_mode().filter(|_| {
-            direct_raster
+        let raster = self.charts.capabilities().raster_mode().filter(|_| {
+            terminal_raster
                 && !self.charts.uses_native_raster()
                 && self
                     .image_sink
@@ -133,7 +133,7 @@ impl<'a> RenderCx<'a> {
         });
         #[cfg(not(feature = "image"))]
         let raster = {
-            let _ = direct_raster;
+            let _ = terminal_raster;
             None
         };
         self.charts

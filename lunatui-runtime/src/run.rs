@@ -137,7 +137,7 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
     }
     #[cfg(feature = "image-presenter")]
     let (images, pending_input, pointer, chart_caps) = if options.pixel_images {
-        probe_pixel_layer()
+        probe_pixel_layer(options.chart_render_mode)
     } else {
         cell_pixel_layer(&ProbeEnv::from_process())
     };
@@ -755,11 +755,13 @@ fn direct_terminal() -> bool {
 }
 
 #[cfg(all(feature = "image-presenter", unix))]
-fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
+fn probe_pixel_layer(
+    requested: crate::ChartRenderMode,
+) -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
     use std::fs::OpenOptions;
     use std::os::fd::AsFd;
 
-    use lunatui_term::{PrivateMode, probe_fd};
+    use lunatui_term::{GraphicsProtocol, PrivateMode, probe_fd};
 
     let environment = ProbeEnv::from_process();
     let Ok(tty) = OpenOptions::new().read(true).write(true).open("/dev/tty") else {
@@ -767,13 +769,24 @@ fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabil
     };
     probe_fd(tty.as_fd(), &environment).map_or_else(
         |_| cell_pixel_layer(&environment),
-        |reply| {
+        |mut reply| {
             let pointer = reply.caps.cell_pixels.filter(|_| {
                 matches!(
                     reply.caps.modes.sgr_pixel_mouse,
                     PrivateMode::Set | PrivateMode::Reset
                 )
             });
+            reply.caps.cell_pixels = reply.caps.cell_pixels.or_else(terminal_cell_pixels);
+            let protocols = &mut reply.caps.protocols;
+            protocols.graphics = match requested {
+                crate::ChartRenderMode::Sixel if protocols.raster.sixel => GraphicsProtocol::Sixel,
+                crate::ChartRenderMode::Sixel | crate::ChartRenderMode::Iterm2
+                    if protocols.raster.iterm2_inline =>
+                {
+                    GraphicsProtocol::Iterm2
+                }
+                _ => protocols.graphics,
+            };
             (
                 PixelLayer::from_caps(&reply.caps),
                 reply.pending_input,
@@ -785,7 +798,9 @@ fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabil
 }
 
 #[cfg(all(feature = "image-presenter", not(unix)))]
-fn probe_pixel_layer() -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
+fn probe_pixel_layer(
+    _requested: crate::ChartRenderMode,
+) -> (PixelLayer, Vec<u8>, Option<CellPixels>, ChartCapabilities) {
     cell_pixel_layer(&ProbeEnv::from_process())
 }
 

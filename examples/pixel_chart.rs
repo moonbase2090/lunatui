@@ -5,7 +5,7 @@
 
 use std::io;
 
-use lunatui::{App, ControlFlow, RunOptions, is_quit, run};
+use lunatui::{App, ChartRenderMode, ControlFlow, RunOptions, is_quit, run};
 use lunatui_core::{ClusterTable, Grid, Rect, Style};
 use lunatui_runtime::RenderFrame;
 use lunatui_term::{Event, KeyCode};
@@ -20,7 +20,22 @@ const HEIGHT: u16 = 32;
 const CASES: [&str; 4] = ["Requests", "Saturation", "Latency scatter", "Hourly bars"];
 
 fn main() -> io::Result<()> {
-    run(Screen { page: 0, tick: 0 }, RunOptions::new(WIDTH, HEIGHT))
+    let mode = match std::env::args().nth(1).as_deref() {
+        None | Some("auto") => ChartRenderMode::Auto,
+        Some("kitty") => ChartRenderMode::Kitty,
+        Some("sixel") => ChartRenderMode::Sixel,
+        Some("iterm2") => ChartRenderMode::Iterm2,
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Choose auto, kitty, sixel, or iterm2",
+            ));
+        }
+    };
+    run(
+        Screen { page: 0, tick: 0 },
+        RunOptions::new(WIDTH, HEIGHT).chart_render_mode(mode),
+    )
 }
 
 struct Screen {

@@ -82,6 +82,51 @@ fn mode_needs_the_kitty_reply_and_no_multiplexer() {
 }
 
 #[test]
+fn kitty_placeholders_repaint_text_and_retire_only_their_own_image() {
+    for tmux in [false, true] {
+        let env = ProbeEnv::default()
+            .term_program("prismattyc")
+            .pmux(!tmux)
+            .multiplexer(if tmux {
+                Multiplexer::Tmux
+            } else {
+                Multiplexer::None
+            });
+        let mut caps = ProbeReply::from_replies(&env, b"\x1b_Gi=31;OK\x1b\\\x1b[6;20;10t").caps;
+        caps.protocols.raster.kitty_placeholders = tmux;
+        let mut layer = PixelLayer::from_caps(&caps);
+        let area = Rect::new(3, 2, 2, 1);
+        assert_eq!(layer.mode(), PixelMode::Kitty);
+        assert!(
+            !layer
+                .pixel_target(area)
+                .is_some_and(lunatui_image::PixelTarget::text_underlay)
+        );
+        assert!(one(&mut layer, 7, 1, area, -1).is_empty());
+        assert!(one(&mut layer, 7, 1, Rect::new(0, 0, 298, 1), 0).is_empty());
+
+        let placed = text(&one(&mut layer, 7, 1, area, 0));
+        assert!(placed.contains("a=t,i=7,f=32,s=1,v=1,q=2;AQIDBA=="));
+        assert!(placed.contains("a=p,U=1,i=7,c=2,r=1,q=2"));
+        assert_eq!(placed.contains("\x1bPtmux;\x1b\x1b_G"), tmux);
+        assert!(placed.contains(
+            "\x1b[0;38;2;0;0;7m\x1b[3;4H\u{10eeee}\u{305}\u{305}\u{10eeee}\u{305}\u{30d}"
+        ));
+
+        let moved = text(&one(&mut layer, 7, 1, Rect::new(6, 2, 2, 1), 0));
+        assert!(!moved.contains("a=t"));
+        assert!(!moved.contains("a=p"));
+        assert!(moved.contains("\x1b[3;7H\u{10eeee}"));
+        layer.begin_frame();
+        assert!(layer.needs_cell_repaint());
+        let removed = text(layer.finish_frame());
+        assert!(removed.contains("a=d,d=I,i=7,q=2"));
+        assert!(!removed.contains('\u{10eeee}'));
+        assert!(!layer.needs_cell_repaint());
+    }
+}
+
+#[test]
 fn cells_mode_emits_nothing() {
     let mut layer = PixelLayer::new(PixelMode::Cells);
     assert_eq!(
