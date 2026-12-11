@@ -421,7 +421,6 @@ fn a_tiny_change_in_the_trend_text_has_no_sign() {
     assert!(!text.contains("-0.0"));
 }
 
-/// A model with three samples, so every app row has a trend and a change.
 fn sampled() -> Model {
     let mut model = Model::new("mac".to_owned());
     model.reduced = true;

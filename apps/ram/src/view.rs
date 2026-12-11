@@ -23,11 +23,8 @@ const RED: Color = Color::Rgb(226, 98, 96);
 const COOL: [[u8; 3]; 4] = [[56, 150, 140], [70, 110, 150], [80, 96, 112], [54, 64, 68]];
 pub(crate) const SELECTED: Color = Color::Rgb(14, 32, 30);
 const TREND_CELLS: u16 = 12;
-/// Columns between two table columns, and after a chart drawn in a table.
 const GUTTER: u16 = 2;
-/// Columns between panels placed side by side.
 const PANEL_GAP: u16 = 1;
-/// Cells the app names keep before the share bars start to take the spare width.
 const NAME_CELLS: u16 = 24;
 
 fn style(fg: Color, bg: Color) -> Style {
@@ -452,8 +449,6 @@ fn apps(cx: &mut RenderCx<'_>, area: Rect, model: &Model, look: &Look) {
         inside.width,
         rows_height.min(inside.height.saturating_sub(inspect + 1)),
     );
-    // Past room for the names, the share bars take a third of the spare width, so a wide
-    // panel grows the bars instead of leaving a gap after each name.
     let others = 9 + 7 + 2 + TREND_CELLS + GUTTER + 7;
     let base = 9.min(inside.width / 4);
     let spare = inside.width.saturating_sub(base + others + NAME_CELLS);
@@ -745,7 +740,6 @@ pub(crate) fn plan(area: Rect, model: &Model) -> Option<Plan> {
     let wanted = u16::try_from(model.rows.len()).unwrap_or(12) + HEAD + 6 + 2;
     let spare = area.height.saturating_sub(2 + 3 + 4 + 1 + wanted).min(3);
     let gap = |index: u16| Constraint::Length(u16::from(spare > index));
-    // With room, a blank row separates the panels from the key help below them.
     let outer = Layout::vertical([
         Constraint::Length(2),
         gap(0),
