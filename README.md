@@ -100,6 +100,25 @@ mode. Reproduce with `python3 scripts/record-chart-agent.py`, which checks all
 selected cell, the glyphs each chart draws and the panel text) and the decoded
 GIF's pixels. [Still](docs/media/chart-agent.png).
 
+### Chart text modes
+
+Octants, diagonal wedges, sextants, and Braille draw the same line with
+different cell geometry. Blended eighths tint fractional bar tips, plain
+eighths use solid ink, and two-color half blocks let neighboring pie slices
+share a cell. The app can request a mode and read which renderer was used.
+[Render mode selection and fallbacks](docs/named-controls.md#query-and-change-chart-render-modes).
+
+<img src="docs/media/chart-modes.gif" alt="The same moving line in octants, diagonal wedges, sextants, and Braille, beside blended and plain eighths sparklines and a two-color half-block pie" width="990">
+
+Recorded from a Kitty window running the `chart-modes` preview. Reproduce on
+Linux with Kitty, Xvfb, and FFmpeg.
+
+```sh
+EXAMPLE=widget_preview FEATURES=color-profiles WIDTH=90 HEIGHT=30 FONT_SIZE=14 \
+FPS=18 SECONDS_TO_RECORD=4 scripts/record-pixels.sh \
+  --side lunatui --case chart-modes --width 90 --height 30 --frames 144 --fps 18
+```
+
 ### Step charts
 
 `GraphType::Step` holds each value level until the next point and draws the

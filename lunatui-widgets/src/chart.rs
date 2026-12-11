@@ -500,6 +500,8 @@ impl Chart<'_> {
                 raster: &mut layer,
                 window,
                 marker: match mode {
+                    Some(ChartRenderMode::Octants) => Marker::Octant,
+                    Some(ChartRenderMode::DiagonalWedges) => Marker::DiagonalWedge,
                     Some(ChartRenderMode::Sextants) => Marker::Sextant,
                     Some(ChartRenderMode::Braille) => Marker::Braille,
                     _ => set.marker,
@@ -658,20 +660,30 @@ impl Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
-        let renderers = if self.pixels && cfg!(feature = "pixel-chart") {
-            &[
+        let with_vectors: &[_] = match self.datasets {
+            [] => &[ChartRenderMode::LumenVector],
+            datasets
+                if datasets
+                    .iter()
+                    .all(|set| matches!(set.graph_type, GraphType::Bar | GraphType::StepArea)) =>
+            {
+                &[ChartRenderMode::LumenVector, ChartRenderMode::PlainEighths]
+            }
+            _ => &[
                 ChartRenderMode::LumenVector,
+                ChartRenderMode::Octants,
+                ChartRenderMode::DiagonalWedges,
                 ChartRenderMode::Sextants,
                 ChartRenderMode::Braille,
-            ][..]
-        } else {
-            &[ChartRenderMode::Sextants, ChartRenderMode::Braille][..]
+            ],
         };
-        let state = cx.chart_render_state(
-            self.requested_mode,
-            self.pixels && cfg!(feature = "pixel-chart"),
-            renderers,
-        );
+        let image_modes = self.pixels && cfg!(feature = "pixel-chart");
+        let renderers = if image_modes {
+            with_vectors
+        } else {
+            &with_vectors[1..]
+        };
+        let state = cx.chart_render_state(self.requested_mode, image_modes, renderers);
         #[cfg(feature = "pixel-chart")]
         let state = if state.effective() == Some(ChartRenderMode::LumenVector) {
             if self.draw_vectors(rect, legend.as_ref(), &look, cx) {
