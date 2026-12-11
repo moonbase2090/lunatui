@@ -57,6 +57,7 @@ List::new(source)
 | `scroll_control` | none | Registers the list itself as a named control with its scroll position, so an agent can scroll it. Takes an id that no row uses and a name. It draws nothing. |
 | `row_areas` | | Where each visible row sits in an area, as `(index, rect)` pairs from the first visible row down, for hit testing. Each row is the full width of the area and one cell tall; rows past the end of the source are left out. |
 | `row_areas_for` | | `row_areas` with the theme's `[density]` row spacing, matching what `render` draws. |
+| `visible_items_for` | | How many items fit in the area with the theme's `density.pad_y`. Pass it to `ListState::sync` and use it to clamp `offset`; the named scroll control reports it as the visible count. |
 
 ## Appearance and states
 
@@ -115,6 +116,7 @@ What a person does to a list, and what an agent can do about it:
 | No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-widgets/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
 | Theme marker, ASCII marker, and the classic look | A gutter with the marker on the focused row; `>` in ASCII; no gutter in classic. | `lunatui-widgets/tests/theme_look.rs::selection_marker_sits_in_a_gutter_on_the_selected_row` |
 | Spacious density | One blank row after each item; `row_areas_for` matches. | `lunatui-widgets/tests/theme_look.rs::density_changes_padding_and_list_rows` |
+| Padded rows and the scroll control | With `pad_y = 1` a five-row list at the end shows three items, and the named control reports offset 17, three visible, of 20. | `lunatui-widgets/tests/theme_look.rs::the_scroll_control_counts_items_not_padded_rows` |
 | Row layout | Icons, marks and the highlight symbol lay out each row. | `lunatui-widgets/tests/list.rs::icons_marks_and_the_highlight_symbol_lay_out_each_row` |
 | Long item text | Stops before its mark. | `lunatui-widgets/tests/list.rs::long_item_text_stops_before_its_mark` |
 | Plain list | Still draws text from the left edge. | `lunatui-widgets/tests/list.rs::a_plain_list_still_draws_text_from_the_left_edge` |

@@ -119,6 +119,14 @@ impl<S: RowSource> List<S> {
         self.rows_with_stride(area, stride(theme.look()))
     }
 
+    /// How many items fit in `area` with the theme's `[density]` spacing: the
+    /// viewport size to pass to [`ListState::sync`](crate::ListState::sync) and to
+    /// clamp the scroll offset with. Without `density.pad_y` it is the area's height.
+    #[must_use]
+    pub fn visible_items_for(&self, area: Rect, theme: &Theme) -> usize {
+        item_capacity(area.height, stride(theme.look()))
+    }
+
     fn rows_with_stride(&self, area: Rect, stride: u16) -> Vec<(usize, Rect)> {
         let mut areas = Vec::new();
         if area.width == 0 {
@@ -219,7 +227,7 @@ impl<S: RowSource> List<S> {
         self
     }
 
-    fn register_scroll_control(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    fn register_scroll_control(&self, area: Rect, stride: u16, cx: &mut RenderCx<'_>) {
         let (Some(controls), Some((id, name))) = (self.controls, &self.scroll_control) else {
             return;
         };
@@ -231,7 +239,11 @@ impl<S: RowSource> List<S> {
             *id,
             area,
             ControlMetadata::new(name.as_str(), AccessibilityRole::List).scroll(
-                ScrollPosition::new(self.offset, usize::from(area.height), self.source.len()),
+                ScrollPosition::new(
+                    self.offset,
+                    item_capacity(area.height, stride),
+                    self.source.len(),
+                ),
             ),
         );
     }
@@ -256,7 +268,7 @@ impl<S: RowSource> Widget for List<S> {
         let stride = stride(&look);
         let highlight = self.selected_style(&look, cx);
         let mut row = RowBuilder::default();
-        self.register_scroll_control(area, cx);
+        self.register_scroll_control(area, stride, cx);
         for y in 0..area.height {
             let line = area.y + y;
             let index = self.offset + usize::from(y / stride);
@@ -351,6 +363,10 @@ impl<S: RowSource> Widget for List<S> {
 
 fn cell_width(text: &str) -> u16 {
     u16::try_from(width(text)).unwrap_or(u16::MAX)
+}
+
+fn item_capacity(height: u16, stride: u16) -> usize {
+    usize::from(height.div_ceil(stride.max(1)))
 }
 
 fn stride(look: &Look) -> u16 {

@@ -6,9 +6,10 @@
 use std::path::PathBuf;
 
 use lunatui_core::{ClusterTable, Grid, Rect, Style};
+use lunatui_runtime::{AccessibilityRole, Agent, HitId, HitMap, ScrollPosition, Selector};
 use lunatui_test::{assert_golden, look_sections, palette_fingerprint};
 use lunatui_theme::{Theme, Token, Variant, load_bundled, theme_from_toml};
-use lunatui_widgets::{Block, List, Paragraph, RenderCx, VecSource, Widget};
+use lunatui_widgets::{Block, ItemControls, List, Paragraph, RenderCx, VecSource, Widget};
 
 fn golden(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -376,4 +377,51 @@ fn selection_marker_sits_in_a_gutter_on_the_selected_row() {
     assert_eq!(rows_of(&ascii, 10, 3, selection_scene)[1], "> Drafts  ");
     let classic = rows_of(&Theme::builtin(Variant::Dark), 10, 3, selection_scene);
     assert_eq!(classic, ["Inbox     ", "Drafts    ", "Sent      "]);
+}
+
+fn named_list_scroll(theme: &Theme, offset: usize) -> (Option<ScrollPosition>, Vec<usize>, usize) {
+    let rows = (0..20).map(|row| vec![format!("Item {row:02}")]).collect();
+    let list = List::new(VecSource::from_rows(rows))
+        .offset(offset)
+        .controls(ItemControls::new(HitId(200)))
+        .scroll_control(HitId(50), "Items");
+    let area = Rect::new(0, 0, 16, 5);
+    let mut grid = Grid::new(16, 5);
+    let mut clusters = ClusterTable::new();
+    let mut hits = HitMap::new();
+    let mut cx = RenderCx::new(&mut grid, &mut clusters, theme).hit_map(&mut hits);
+    list.render(area, &mut cx);
+    let drawn = list
+        .row_areas_for(area, theme)
+        .into_iter()
+        .map(|(index, _)| index)
+        .collect();
+    let capacity = list.visible_items_for(area, theme);
+    let snapshot = Agent::snapshot(&hits, None);
+    let scroll = snapshot
+        .find(Selector::new(AccessibilityRole::List, "Items"))
+        .ok()
+        .flatten()
+        .and_then(|control| control.scroll);
+    (scroll, drawn, capacity)
+}
+
+#[test]
+fn the_scroll_control_counts_items_not_padded_rows() {
+    let padded = themed("[density]\npad_y = 1");
+    let (scroll, drawn, capacity) = named_list_scroll(&padded, 17);
+    assert_eq!(
+        drawn,
+        [17, 18, 19],
+        "rows 0, 2 and 4 hold the last three items"
+    );
+    assert_eq!(capacity, 3);
+    assert_eq!(scroll, Some(ScrollPosition::new(17, 3, 20)));
+    assert_eq!(scroll.map(|position| position.offset), Some(17));
+
+    let classic = Theme::builtin(Variant::Dark);
+    let (scroll, drawn, capacity) = named_list_scroll(&classic, 15);
+    assert_eq!(drawn, [15, 16, 17, 18, 19]);
+    assert_eq!(capacity, 5);
+    assert_eq!(scroll, Some(ScrollPosition::new(15, 5, 20)));
 }
