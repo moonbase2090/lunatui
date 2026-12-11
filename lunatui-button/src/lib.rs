@@ -105,7 +105,6 @@ fn paint(
     }
 }
 
-/// Paints a focused button in the theme's focus style, in place of the classic ring fill.
 fn paint_focused(
     cx: &mut RenderCx<'_>,
     (area, label): (Rect, &str),
@@ -165,7 +164,6 @@ fn paint_focused(
             paint(area, label, edges, style, edge, cx);
         }
         _ => {
-            // Outline and thick: the edges, or brackets when there are none, in the focus color.
             let edges = edges.or(Some(("[", "]")));
             let mark = if focus == FocusStyle::Thick {
                 mark
@@ -177,12 +175,10 @@ fn paint_focused(
     }
 }
 
-/// `mark`'s color and attributes on the page background.
 fn on_page(page: Style, mark: Style) -> Style {
     page.fg(mark.fg).with_attrs(mark.attrs)
 }
 
-/// Resting style of a primary button under the theme's `controls.button`.
 fn primary(cx: &RenderCx<'_>, look: &Look, on: Role) -> Option<Style> {
     let accent = cx.token(Token::Accent);
     let bold = Attrs::new().set_bold(true);
@@ -192,15 +188,10 @@ fn primary(cx: &RenderCx<'_>, look: &Look, on: Role) -> Option<Style> {
             .bg(cx.token(Role::Card.token()))
             .with_attrs(bold),
         ButtonStyle::Outline | ButtonStyle::Ghost => surface(cx, on).fg(accent).with_attrs(bold),
-        // `solid` is the classic primary fill.
         _ => return None,
     })
 }
 
-/// Edge glyphs for `caps` around a button whose resting style is `style`.
-///
-/// Filled buttons get caps drawn in the fill color on the page; outline buttons
-/// keep brackets, shaped by the caps. `None` leaves the edges to the label fill.
 fn cap_glyphs(
     caps: Option<Caps>,
     outline: bool,
@@ -383,7 +374,6 @@ impl Widget for Button<'_> {
         };
         let filled = style.bg != page.bg;
         let edges = cap_glyphs(look.shape().caps(), outline, filled);
-        // Caps of a filled button are drawn in the fill color on the page.
         let edge = if filled && !outline && edges.is_some() {
             page.fg(style.bg)
         } else {

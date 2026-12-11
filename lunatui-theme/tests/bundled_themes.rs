@@ -10,7 +10,6 @@ use lunatui_theme::{BUNDLED_COUNT, ThemeLoadError, Token, bundled_catalog, load_
 
 #[test]
 fn bundled_catalog_is_the_prismattyc_host_themes_and_classic() {
-    // 29 palettes from the Prismattyc host catalog, plus Lunatui's own classic preset.
     assert_eq!(BUNDLED_COUNT, 30);
     assert!(bundled_catalog().iter().any(|entry| entry.id == "classic"));
     assert_eq!(bundled_catalog().len(), BUNDLED_COUNT);

@@ -1,10 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Button under theme looks, as golden files in three color depths.
-//!
-//! `classic.<palette>.txt` was written from Button as it was before theme files had
-//! a look. Rerun with `LUNATUI_BLESS=1` and review the diff to change a golden file.
+#![doc = include_str!("../README.md")]
 
 use std::path::PathBuf;
 
@@ -120,7 +117,6 @@ fn every_button_style_caps_and_focus_style_matches_its_golden() {
 
 #[test]
 fn caps_frame_filled_buttons_and_shape_outline_brackets() {
-    // Rows: primary, primary focused, secondary, outline, outline focused, ghost.
     let half = rows_of(&themed("[shape]\ncaps = \"half\""));
     assert_eq!(half[0], "▐  Save  ▌");
     assert_eq!(half[3], "▕  Save  ▏");

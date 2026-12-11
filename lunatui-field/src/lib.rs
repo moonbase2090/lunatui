@@ -338,8 +338,6 @@ impl<'a> Field<'a> {
         }
     }
 
-    /// Marks the input rows with the theme's `shape.field` and, when focused, the
-    /// `underline` and `glow` focus styles. A theme without those draws nothing here.
     fn render_look(&self, body: Rect, look: &Look, cx: &mut RenderCx<'_>) {
         let last_row = Rect::new(body.x, body.y + body.height - 1, body.width, 1);
         let underline = Attrs::new().set_underline(UnderlineStyle::Single);

@@ -281,7 +281,6 @@ impl Block {
         inner
     }
 
-    /// Border glyphs and style after the theme's shape and, when focused, focus style.
     fn border_look(&self, look: &Look, cx: &RenderCx<'_>) -> (border::Set<'static>, Style) {
         let base = self.border_type.unwrap_or(BorderType::Plain);
         let mut set = match self.border_type {
@@ -318,12 +317,10 @@ impl Block {
         }
         match focus {
             FocusStyle::Outline | FocusStyle::Thick | FocusStyle::Glow => (set, style),
-            // The other styles add their own mark and keep the resting border.
             _ => (set, self.border_style),
         }
     }
 
-    /// Focus marks drawn over the border: underline, bracket, bar and the glow tint.
     fn render_focus(&self, area: Rect, look: &Look, cx: &mut RenderCx<'_>) {
         let Some(focus) = self.focused.then(|| look.focus_style()).flatten() else {
             return;
@@ -359,9 +356,6 @@ impl Block {
         }
     }
 
-    /// The glow tint: the block's background (or `surface.0`) mixed toward the
-    /// focus color by `focus.glow` percent. Only RGB colors can be mixed, so in 256
-    /// and 16 colors there is no tint and the bold focus border is the mark.
     fn glow_tint(&self, look: &Look, ring: Color, cx: &RenderCx<'_>) -> Option<Color> {
         let base = match self.style.bg {
             Color::Default => cx.token(lunatui_theme::Token::Surface0),

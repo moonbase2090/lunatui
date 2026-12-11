@@ -1,10 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Field and Form under theme looks, as golden files in three color depths.
-//!
-//! `classic.<palette>.txt` was written from Field and Form as they were before theme
-//! files had a look. Rerun with `LUNATUI_BLESS=1` and review the diff to change a golden file.
+#![doc = include_str!("../README.md")]
 
 use std::path::PathBuf;
 

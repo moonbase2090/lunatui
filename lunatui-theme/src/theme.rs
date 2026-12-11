@@ -23,8 +23,6 @@ pub struct Theme {
     variant: Variant,
     colors: [Color; Token::COUNT],
     look: Look,
-    /// File token colors of a `variant = "auto"` theme, kept to rebuild it for the
-    /// other background.
     auto: Option<Box<[(Token, Color)]>>,
 }
 

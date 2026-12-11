@@ -8,7 +8,6 @@ use lunatui_ui_tokens::Role;
 use lunatui_widgets::{RenderCx, Widget};
 use std::borrow::Cow;
 
-/// Rows between fields when neither the form nor the theme sets a gap.
 const DEFAULT_GAP: u16 = 1;
 
 const MARKER: &str = " *";

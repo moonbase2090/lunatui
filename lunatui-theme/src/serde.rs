@@ -54,8 +54,6 @@ struct ThemeFile {
     other: BTreeMap<String, Extra>,
 }
 
-/// A top-level key the format does not define. Plain values are ignored, as they
-/// always were; a table is refused, because it is most likely a misspelled section.
 #[derive(Debug)]
 enum Extra {
     Table,

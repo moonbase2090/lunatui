@@ -1,11 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Block and List under theme looks, as golden files in three color depths.
-//!
-//! `classic.<palette>.txt` was written from the widgets as they were before theme
-//! files had a look, so it proves that a theme without look tables still draws
-//! exactly as before. Rerun with `LUNATUI_BLESS=1` and review the diff to change a golden file.
+#![doc = include_str!("../README.md")]
 
 use std::path::PathBuf;
 

@@ -134,8 +134,6 @@ impl<S: RowSource> List<S> {
         areas
     }
 
-    /// Style of the selected row: the caller's [`List::highlight_style`], else the
-    /// theme's `controls.selection`, else none (the classic look).
     fn selected_style(&self, look: &Look, cx: &RenderCx<'_>) -> Style {
         if let Some(highlight) = self.highlight {
             return highlight;
@@ -149,13 +147,10 @@ impl<S: RowSource> List<S> {
                 self.style.with_attrs(self.style.attrs.set_reverse(true))
             }
             Some(_) => self.style,
-            // Classic: a list without a highlight style draws the selected row unstyled.
             None => Style::new(),
         }
     }
 
-    /// Draws the caller's highlight symbol, or the theme's marker in the focus
-    /// color, in the `gutter` cells at the start of the selected row.
     fn draw_gutter(
         &self,
         cx: &mut RenderCx<'_>,
@@ -176,8 +171,6 @@ impl<S: RowSource> List<S> {
         }
     }
 
-    /// Marker for the selected row when the caller set no highlight symbol: the
-    /// theme's `focus.marker`, or `▌` (`>` in ASCII) for `selection = "marker"`.
     fn theme_marker(&self, look: &Look) -> Option<char> {
         if self.highlight_symbol.is_some() {
             return None;
@@ -360,7 +353,6 @@ fn cell_width(text: &str) -> u16 {
     u16::try_from(width(text)).unwrap_or(u16::MAX)
 }
 
-/// Rows per item: the item's row and `density.pad_y` blank rows after it.
 fn stride(look: &Look) -> u16 {
     look.density().pad_y().unwrap_or(0).saturating_add(1)
 }

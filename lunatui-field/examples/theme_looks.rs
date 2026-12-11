@@ -1,17 +1,7 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! A mail client drawn with Block, List, Form, Field and Button under one theme file.
-//!
-//! ```sh
-//! cargo run -p lunatui-field --example theme_looks -- --theme classic
-//! cargo run -p lunatui-field --example theme_looks -- --theme lunatui-field/examples/themes/soft.toml
-//! ```
-//!
-//! `--theme` takes a bundled theme id or a path to a TOML theme file. `--profile` is
-//! `truecolor`, `256` or `16`. Focus moves from the folder list to the form fields and
-//! the buttons, one step a second. `--frames` and `--fps` set the length; `--snapshot
-//! --tick N` prints one frame as text.
+#![doc = include_str!("README.md")]
 
 use std::env;
 use std::io::{self, Write};
@@ -42,7 +32,6 @@ fn load(spec: &str) -> Result<Theme, String> {
     Ok(theme.for_background(Some(true)))
 }
 
-/// Which control has focus at `step`: 0 the folder list, 1 to 3 the fields, 4 and 5 the buttons.
 fn draw(grid: &mut Grid, clusters: &mut ClusterTable, theme: &Theme, area: Rect, step: u32) {
     *grid = Grid::new(area.width, area.height);
     let mut cx = RenderCx::new(grid, clusters, theme);

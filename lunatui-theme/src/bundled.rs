@@ -201,7 +201,6 @@ pub fn load_bundled(id: &str) -> Result<Theme, ThemeLoadError> {
         }));
     }
     if id == "classic" {
-        // Classic is the built-in palette for the background, so it sets no tokens.
         return crate::serde::theme_from_toml(raw);
     }
     theme_from_toml_strict(raw)

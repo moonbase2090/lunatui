@@ -1,13 +1,6 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-//! Shape, focus, density, elevation, control and motion settings of a theme.
-//!
-//! Every setting is optional. An unset setting means "the widget's own default",
-//! which is the look Lunatui had before theme files could set it (the `classic`
-//! preset). A theme is resolved once when it is loaded; widgets read the result
-//! with a field access, so the look adds no per-frame work.
-
 use lunatui_core::Color;
 
 use crate::token::Token;

@@ -18,8 +18,6 @@ fn toml(table: &str, body: &str) -> Result<Theme, ThemeLoadError> {
     theme_from_toml(&format!("variant = \"dark\"\n[{table}]\n{body}\n"))
 }
 
-/// The error message of a load that must fail; empty when it loaded, so the
-/// caller's `contains` assertion fails.
 fn refused(result: Result<Theme, ThemeLoadError>) -> String {
     result
         .err()
@@ -33,8 +31,6 @@ fn json(table: &str, key: &str, value: &str) -> Result<Theme, ThemeLoadError> {
     ))
 }
 
-/// Loads `table.key = "name"` from TOML and JSON for every value of a keyword and
-/// checks that each reads back as that value.
 fn round_trip<T: Copy + PartialEq + std::fmt::Debug>(
     table: &str,
     key: &str,

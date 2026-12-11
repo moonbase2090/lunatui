@@ -6,6 +6,10 @@
 mod bundled;
 #[cfg(feature = "graphite-extensions")]
 mod graphite;
+/// Shape, focus, density, elevation, control and motion settings of a theme.
+///
+/// Every setting is optional; unset means the widget's own default, the `classic` look.
+/// A theme is resolved once when it is loaded, so widgets read the look with a field access.
 pub mod look;
 #[cfg(feature = "color-profiles")]
 mod profile;
