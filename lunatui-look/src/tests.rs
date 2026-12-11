@@ -27,19 +27,20 @@ fn draw(width: u16, height: u16, paint: impl FnOnce(&mut RenderCx<'_>)) -> (Grid
 #[test]
 fn ramp_hits_its_stops_and_blends_between_them() {
     let ramp = ramp();
-    assert_eq!(ramp.rgb(0.0), [0, 200, 100]);
-    assert_eq!(ramp.rgb(0.5), [0, 100, 200]);
-    assert_eq!(ramp.rgb(1.0), [60, 60, 60]);
-    let middle = ramp.rgb(0.25);
+    assert_eq!(ramp.at(0.0), [0, 200, 100]);
+    assert_eq!(ramp.at(0.5), [0, 100, 200]);
+    assert_eq!(ramp.at(1.0), [60, 60, 60]);
+    let middle = ramp.at(0.25);
     assert!(middle[1] < 200 && middle[1] > 100);
 }
 
 #[test]
 fn cycling_bounces_instead_of_seaming() {
     let ramp = ramp();
-    assert_eq!(ramp.cycle(0.0, 1.0), ramp.at(1.0));
-    assert_eq!(ramp.cycle(0.5, 1.0), ramp.at(0.5));
-    assert_eq!(ramp.cycle(0.0, 2.0), ramp.at(0.0));
+    let color = |[r, g, b]: [u8; 3]| lunatui_core::Color::Rgb(r, g, b);
+    assert_eq!(crate::cycle(&ramp, 0.0, 1.0), color(ramp.at(1.0)));
+    assert_eq!(crate::cycle(&ramp, 0.5, 1.0), color(ramp.at(0.5)));
+    assert_eq!(crate::cycle(&ramp, 0.0, 2.0), color(ramp.at(0.0)));
 }
 
 #[test]

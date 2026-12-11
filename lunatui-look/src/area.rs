@@ -85,9 +85,11 @@ impl<'a> Area<'a> {
                 let from_bottom = area.height - 1 - row;
                 let y = area.y + row;
                 let depth = 1.0 - f64::from(from_bottom) / rows;
-                let tone = self
-                    .ramp
-                    .cycle(unit(0.05 + 0.5 * (1.0 - depth)), self.phase * 0.5);
+                let tone = crate::cycle(
+                    self.ramp,
+                    unit(0.05 + 0.5 * (1.0 - depth)),
+                    self.phase * 0.5,
+                );
                 let cell = match (from_bottom + 1).cmp(&edge) {
                     Ordering::Less => (
                         " ",
