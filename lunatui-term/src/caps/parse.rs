@@ -115,6 +115,28 @@ pub(crate) fn has_device_attributes(bytes: &[u8]) -> bool {
     false
 }
 
+#[cfg(unix)]
+pub(crate) fn cursor_position_reply(bytes: &[u8]) -> Option<std::ops::Range<usize>> {
+    let mut scan = Scan::new(bytes);
+    while let Some(event) = scan.next_event() {
+        if let Event::Csi {
+            params,
+            intermediates: b"",
+            final_byte: b'R',
+        } = event
+        {
+            let mut parts = params.split(|byte| *byte == b';');
+            if matches!(parts.next().and_then(parse_u16), Some(1..))
+                && matches!(parts.next().and_then(parse_u16), Some(1..))
+                && parts.next().is_none()
+            {
+                return Some(scan.event_start..scan.index);
+            }
+        }
+    }
+    None
+}
+
 fn apply_csi(caps: &mut Caps, params: &[u8], intermediates: &[u8], final_byte: u8) {
     if final_byte == b't' && intermediates.is_empty() {
         let mut parts = params.split(|byte| *byte == b';');

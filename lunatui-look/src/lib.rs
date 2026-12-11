@@ -9,12 +9,14 @@ mod cast;
 mod fade;
 mod ramp;
 mod spark;
+mod vector;
 
 pub use area::Area;
 pub use bar::GradientBar;
 pub use fade::{fade_color, fade_rect, wipe};
 pub use ramp::{Ramp, cycle};
 pub use spark::Spark;
+pub use vector::vector_probe;
 
 pub(crate) fn rgb_of(color: lunatui_core::Color) -> Option<[u8; 3]> {
     match color {

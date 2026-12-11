@@ -1044,6 +1044,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "lumen-vector-wire"
+version = "0.1.0-preview.2"
+source = "git+https://github.com/moonbase2090/lumen?rev=5de528185524acda7cbbd9562d66e9bfc084f42e#5de528185524acda7cbbd9562d66e9bfc084f42e"
+
+[[package]]
 name = "lunatui"
 version = "0.1.49"
 dependencies = [
@@ -1260,8 +1265,11 @@ dependencies = [
 name = "lunatui-look"
 version = "0.1.49"
 dependencies = [
+ "lumen-vector-wire",
  "lunatui-core",
+ "lunatui-image",
  "lunatui-motion",
+ "lunatui-runtime",
  "lunatui-theme",
  "lunatui-widgets",
 ]

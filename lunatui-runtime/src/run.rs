@@ -142,7 +142,7 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
         cell_pixel_layer(&ProbeEnv::from_process())
     };
     #[cfg(all(feature = "image-presenter", unix))]
-    let mut pending_input = pending_input;
+    let (mut pending_input, mut images, mut chart_caps) = (pending_input, images, chart_caps);
     #[cfg(not(feature = "image-presenter"))]
     let pointer = None::<CellPixels>;
     let tracking = if pointer.is_some() {
@@ -156,6 +156,23 @@ pub fn run<A: App>(mut app: A, options: RunOptions) -> io::Result<()> {
             .sync_output(SyncOutput::Enabled)
             .mouse_tracking(tracking),
     )?;
+    #[cfg(all(feature = "image-presenter", unix))]
+    if options.pixel_images
+        && matches!(
+            options.chart_render_mode,
+            crate::ChartRenderMode::Auto | crate::ChartRenderMode::LumenVector
+        )
+        && direct_terminal()
+        && let Some(probe) = app.vector_probe()
+        && let Ok((supported, input)) = session.probe_vector(&probe.query, probe.reply)
+    {
+        pending_input.extend(input);
+        if supported && let Some(cell) = terminal_cell_pixels().or_else(|| images.cell_pixels()) {
+            images.set_cell_pixels(cell);
+            images.enable_lumen_vector();
+            chart_caps = chart_caps.with_lumen_vector(true);
+        }
+    }
     #[cfg(all(feature = "image-presenter", unix))]
     let mut native_session = activate_native_images(options, &mut pending_input);
     #[cfg(all(feature = "image-presenter", unix))]
@@ -526,7 +543,12 @@ fn dispatch<A: App>(
                     *cell = now;
                 }
                 #[cfg(feature = "image-presenter")]
-                if frames.images.mode().is_pixels() {
+                if frames.images.mode().is_pixels()
+                    || frames
+                        .charts
+                        .capabilities()
+                        .supports(crate::ChartRenderMode::LumenVector)
+                {
                     frames.images.set_cell_pixels(now);
                 }
             }
@@ -724,6 +746,12 @@ pub(crate) fn capabilities(layer: &PixelLayer) -> Capabilities {
         ))
     })
     .unwrap_or(Capabilities::CELL_ONLY)
+}
+
+#[cfg(all(feature = "image-presenter", unix))]
+fn direct_terminal() -> bool {
+    let identity = Caps::from_env(&ProbeEnv::from_process()).identity;
+    !identity.pmux && identity.multiplexer == lunatui_term::Multiplexer::None
 }
 
 #[cfg(all(feature = "image-presenter", unix))]

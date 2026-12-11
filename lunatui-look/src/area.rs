@@ -3,10 +3,11 @@
 
 use std::cmp::Ordering;
 
+use lumen_vector_wire::El;
 use lunatui_core::{Color, Rect, Style};
 use lunatui_widgets::RenderCx;
 
-use crate::{Ramp, cast, fade_color, interpolate, unit};
+use crate::{Ramp, cast, fade_color, interpolate, unit, vector};
 
 const EIGHTHS: [&str; 8] = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 
@@ -73,13 +74,36 @@ impl<'a> Area<'a> {
         let last = f64::from(u32::try_from(self.values.len() - 1).unwrap_or(u32::MAX));
         let cells = f64::from(area.width.saturating_sub(1).max(1));
         let rows = f64::from(area.height);
-        for x in 0..area.width {
-            let across = f64::from(x) / cells;
+        let level = |across: f64| {
             let at = self.scroll.map_or(across * last, |slide| {
                 (slide.clamp(0.0, 1.0) + across * (last - 1.0).max(0.0)).min(last)
             });
-            let level = ((interpolate(self.values, at) - bottom) / range).clamp(0.0, 1.0);
-            let height = level * rows;
+            ((interpolate(self.values, at) - bottom) / range).clamp(0.0, 1.0)
+        };
+        if vector::draw(cx, area, "Area chart", self.ground, |width, height| {
+            let edge = vector::series(width, height, level);
+            let mut fill = edge.clone();
+            let (right, bottom) = (f64::from(width), f64::from(height));
+            fill.extend([
+                El::Line(vector::point(right, bottom)),
+                El::Line(vector::point(0.0, bottom)),
+                El::Close,
+            ]);
+            let gradient = |fade| {
+                vector::gradient(vector::point(0.0, 0.0), vector::point(0.0, bottom), |at| {
+                    let tone = crate::cycle(self.ramp, 0.05 + 0.5 * at, self.phase * 0.5);
+                    fade_color(tone, self.ground, fade)
+                })
+            };
+            Some(vec![
+                vector::fill(fill, gradient(self.fill)?),
+                vector::stroke(edge, gradient(0.0)?),
+            ])
+        }) {
+            return;
+        }
+        for x in 0..area.width {
+            let height = level(f64::from(x) / cells) * rows;
             let edge = whole_rows(height);
             for row in 0..area.height {
                 let from_bottom = area.height - 1 - row;
