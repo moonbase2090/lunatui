@@ -420,3 +420,60 @@ fn a_tiny_change_in_the_trend_text_has_no_sign() {
     assert!(text.contains("steady · 0.0 GB"), "{text}");
     assert!(!text.contains("-0.0"));
 }
+
+/// A model with three samples, so every app row has a trend and a change.
+fn sampled() -> Model {
+    let mut model = Model::new("mac".to_owned());
+    model.reduced = true;
+    for (step, clock) in [(0_u64, "10:00:00"), (1, "10:00:01"), (2, "10:00:02")] {
+        let apps = (0..6_u64)
+            .map(|n| app(&format!("app{n:02}"), (7 - n) * GIB / 4 + step * 64 * MIB))
+            .collect();
+        model.push(reading(10 * GIB, apps), clock);
+    }
+    model
+}
+
+#[test]
+fn wide_layouts_keep_a_gap_between_panels_and_above_the_key_help() {
+    for (width, height) in [(120, 36), (160, 48)] {
+        let lines = screen(&sampled(), width, height);
+        let titles = lines
+            .iter()
+            .find(|line| line.contains("APPS BY MEMORY"))
+            .cloned()
+            .unwrap_or_default();
+        assert!(titles.contains("╮ ╭"), "{titles:?}");
+        assert!(!titles.contains("╮╭"), "{titles:?}");
+        let help = lines.len() - 1;
+        assert!(lines[help].contains("q quit"), "{:?}", lines[help]);
+        assert!(lines[help - 1].trim().is_empty(), "{:?}", lines[help - 1]);
+    }
+}
+
+#[test]
+fn trends_keep_a_gutter_from_the_change_and_bars_grow_when_wide() {
+    let bar = |line: &str| line.chars().filter(|c| matches!(c, '━' | '─')).count();
+    for (width, height, least) in [(80, 24, 7), (120, 36, 7), (160, 48, 12)] {
+        let lines = screen(&sampled(), width, height);
+        let rows: Vec<Vec<char>> = lines
+            .iter()
+            .filter(|line| line.contains("■ app0"))
+            .map(|line| line.chars().collect())
+            .collect();
+        assert!(rows.len() >= 4, "{width}x{height}");
+        for row in &rows {
+            let last = row
+                .iter()
+                .rposition(|c| ('\u{2800}'..='\u{28ff}').contains(c))
+                .unwrap_or_else(|| unreachable!("a trend at {width}x{height}"));
+            let change = row[last + 1..]
+                .iter()
+                .position(|c| *c != ' ')
+                .unwrap_or_else(|| unreachable!("a change at {width}x{height}"));
+            assert!(change >= 2, "{width}x{height}: {row:?}");
+            let line: String = row.iter().collect();
+            assert!(bar(&line) >= least, "{width}x{height}: {line:?}");
+        }
+    }
+}
