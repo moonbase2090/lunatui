@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 #![doc = include_str!("../README.md")]
-#![cfg(all(feature = "popover", feature = "notification-center"))]
 
 use std::error::Error;
 use std::time::Duration;
