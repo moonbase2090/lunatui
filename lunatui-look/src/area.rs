@@ -3,8 +3,8 @@
 
 use std::cmp::Ordering;
 
-use lumen_vector_wire::El;
 use lunatui_core::{Color, Rect, Style};
+use lunatui_image::vector::El;
 use lunatui_widgets::RenderCx;
 
 use crate::{Ramp, cast, fade_color, interpolate, unit, vector};

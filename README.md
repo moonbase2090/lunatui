@@ -150,7 +150,13 @@ The benchmark fixture compares identical VT bytes and screen allocation with an 
 
 ### Chart
 
-Requests, Saturation CPU/memory, and latency scatter keep matching Braille and antialiased pixel views. Hourly bars use native pixels. Both views share the same scene data and layout; the axes, labels, and legends stay as text, with native pixel legend swatches. Pixels are enabled by default when the image presenter supports them; `.pixels(false)` retains the original cell rendering.
+With image presentation enabled, `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. It falls back to the available raster or cell renderer. Axes, labels, and legends stay as text in vector mode. Use `.pixels(false)` to draw in cells.
+
+Requests, CPU and memory saturation, and latency scatter compare Braille with Auto on the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
+
+<img src="docs/media/chart-vector.gif" alt="Bright shows Braille beside native Lumen vector plots for requests, CPU and memory saturation, and latency scatter, followed by native hourly bars" width="850">
+
+The 12-second GIF shows eight Bright snapshots of the example on macOS at 850×690 pixels. Each scene shows samples 0 and 18. [Bright 0.1.0-preview.6](https://github.com/moonbase2090/lumen/releases/tag/v0.1.0-preview.6).
 
 <img src="docs/media/chart.webp" alt="Matching Braille and native pixel Chart plots, including Saturation CPU and memory, followed by native hourly bars in a real Kitty terminal" width="1028">
 
