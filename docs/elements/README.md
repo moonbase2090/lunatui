@@ -35,9 +35,9 @@ One page per public Lunatui element: what it is for, how to construct and draw i
 | `FilePicker` | [`file-picker.md`](file-picker.md) | `lunatui-widgets` | none | none |
 | `CommandPalette` | [`command-palette.md`](command-palette.md) | `lunatui-widgets` | none | none |
 | `KeyHintBar` | [`key-hint-bar.md`](key-hint-bar.md) | `lunatui-widgets` | `Button` per hint | `focus`, `activate` |
-| `Dialog` (canonical) | [dialog.md](dialog.md) | `lunatui-widgets` | none | none |
-| `Dialog` (compatibility) | [ui-dialog.md](ui-dialog.md) | `lunatui-dialog` | none | none |
-| `AlertDialog` | [alert-dialog.md](alert-dialog.md) | `lunatui-dialog` | none | none |
+| `Dialog` (canonical) | [dialog.md](dialog.md) | `lunatui-widgets` | `Dialog`, `TextInput`, `Button` | `focus`, `dismiss`, `set_value`, `activate` |
+| `Dialog` (compatibility) | [ui-dialog.md](ui-dialog.md) | `lunatui-dialog` | `Dialog`, `TextInput`, `Button` | `focus`, `dismiss`, `set_value`, `activate` |
+| `AlertDialog` | [alert-dialog.md](alert-dialog.md) | `lunatui-dialog` | `Dialog`, `Button` | `focus`, `dismiss`, `activate` |
 | `Popup` | [popup.md](popup.md) | `lunatui-widgets` | none | none |
 | `Popover` | [popover.md](popover.md) | `lunatui-widgets` | none | none |
 | `Tooltip` | [tooltip.md](tooltip.md) | `lunatui-widgets` | none | none |
