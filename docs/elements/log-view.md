@@ -13,7 +13,7 @@ A scrolling list of log entries with a level-colored label, an optional target c
 | Role | `Log` for the viewport, `Checkbox` for a follow control and `TextInput` for a filter |
 | Agent actions | `scroll` on the named log, `toggle` on follow, `set_value` on the filter |
 | State | `LogBuffer` holds entries. `LogViewState` stores the query, follow setting and scroll distance. |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

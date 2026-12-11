@@ -13,7 +13,7 @@ An embedded terminal view: a borrowed VT screen drawn as ordinary cells, with a 
 | Role | none |
 | Agent actions | none |
 | State | `TerminalScreen`, fed by the application from the child's output |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

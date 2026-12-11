@@ -13,7 +13,7 @@ A one-row horizontal bar filled to a ratio from 0 to 1, in whole cells, in eight
 | Role | none |
 | Agent actions | none |
 | State | none; the application passes the ratio each frame |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
