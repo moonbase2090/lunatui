@@ -13,7 +13,7 @@ A one-row number field with minus and plus buttons, a range, a step and decimals
 | Role | none of its own; wrap it in a `NamedControl` with `AccessibilityRole::TextInput` |
 | Agent actions | `focus`, `set_value` |
 | State | none; the application keeps an `f64` and, while typing, a text and a caret |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

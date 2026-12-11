@@ -13,7 +13,7 @@ A free-form drawing surface: shapes and text placed by coordinates, drawn with s
 | Role | `Chart` when registered by the application |
 | Agent actions | `SetChartRenderMode` when registered by the application |
 | State | none; the paint closure runs on every render |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
