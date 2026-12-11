@@ -20,7 +20,17 @@ const HEIGHT: u16 = 32;
 const CASES: [&str; 4] = ["Requests", "Saturation", "Latency scatter", "Hourly bars"];
 
 fn main() -> io::Result<()> {
-    run(Screen { page: 0, tick: 0 }, RunOptions::new(WIDTH, HEIGHT))
+    let mut args = std::env::args().skip(1);
+    let page = args
+        .next()
+        .and_then(|value| value.parse::<usize>().ok())
+        .filter(|&page| page < CASES.len())
+        .unwrap_or(0);
+    let tick = args
+        .next()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    run(Screen { page, tick }, RunOptions::new(WIDTH, HEIGHT))
 }
 
 struct Screen {
@@ -49,7 +59,7 @@ impl Screen {
         } else {
             for index in 0..2_u16 {
                 let left = 2 + index * 49;
-                Paragraph::new(if index == 0 { "Braille" } else { "Pixels" })
+                Paragraph::new(if index == 0 { "Braille" } else { "Auto" })
                     .style(accent)
                     .render(Rect::new(left + 1, 3, 44, 1), cx);
                 let board = ChartBoard::new(cx, self.tick)

@@ -22,6 +22,7 @@ Changes to this file need MB2090 sign-off (`.github/CODEOWNERS`).
 | `benches/src/calibration.rs`, `grow_buffer` | `clippy::same_item_push` | Growing one push at a time is the workload being measured | PR 02 (#4) |
 | `benches/benches/gungraun_calibration.rs`, crate root | `missing_docs` | gungraun's benchmark macros generate undocumented public items | PR 02 (#4); `#[allow]` replaced in #6 |
 | `lunatui-term/src/bin/session_pty_probe.rs`, `run_panic` | `clippy::panic` | PTY integration test exercises panic restore | PR 10 (#22) |
+| `lunatui-image/src/vector.rs`, `fixed` | `clippy::cast_possible_truncation` | Round pixel coordinates for the vector wire format | Native vector charts |
 | `apps/tokens/src/presentation.rs`, `retarget` | `clippy::cast_precision_loss` | Convert model totals to proportional bar widths | Tokens dashboard |
 | `apps/tokens/src/presentation.rs`, `frame` | `clippy::cast_possible_truncation` | Narrow the bounded gradient phase to f32 | Tokens dashboard |
 | `apps/tokens/src/screen.rs`, `rounded_count` | `clippy::cast_possible_truncation` | Round the animated value to a whole displayed token count | Tokens dashboard |

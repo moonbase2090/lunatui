@@ -320,3 +320,7 @@ pub use terminal::{PseudoTerminal, TerminalCell, TerminalScreen};
 
 #[cfg(feature = "node-graph")]
 pub use node_graph::{GraphNode, NodeConnection, NodeGraph, NodeGraphError, NodeGraphView};
+
+/// Submit Lumen vector drawings through a widget render context.
+#[cfg(feature = "image")]
+pub mod vector;
