@@ -53,7 +53,7 @@ fn classic_scenes(theme: &Theme) -> String {
 fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::ThemeLoadError> {
     let builtin = Theme::builtin(Variant::Dark);
     let expected = classic_scenes(&builtin);
-    assert_golden(&golden("classic"), &expected);
+    assert_eq!(assert_golden(&golden("classic"), &expected), Ok(()));
     let classic = load_bundled("classic")?.for_background(Some(true));
     assert_eq!(classic_scenes(&classic), expected, "classic preset");
     let v1 = theme_from_toml("variant = \"dark\"\n[tokens]\n")?;
@@ -62,7 +62,9 @@ fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::Them
 }
 
 fn themed(tables: &str) -> Theme {
-    theme_from_toml(&format!("variant = \"dark\"\n{tables}\n")).expect("test theme parses")
+    let parsed = theme_from_toml(&format!("variant = \"dark\"\n{tables}\n"));
+    assert!(parsed.is_ok(), "test theme parses: {parsed:?}");
+    parsed.unwrap_or_else(|_| Theme::builtin(Variant::Dark))
 }
 
 fn rows_of(theme: &Theme) -> Vec<String> {
@@ -113,7 +115,7 @@ fn every_button_style_caps_and_focus_style_matches_its_golden() {
         6,
         button_scene,
     ));
-    assert_golden(&golden("button"), &out);
+    assert_eq!(assert_golden(&golden("button"), &out), Ok(()));
 }
 
 #[test]

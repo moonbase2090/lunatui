@@ -55,7 +55,7 @@ fn classic_scenes(theme: &Theme) -> String {
 fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::ThemeLoadError> {
     let builtin = Theme::builtin(Variant::Dark);
     let expected = classic_scenes(&builtin);
-    assert_golden(&golden("classic"), &expected);
+    assert_eq!(assert_golden(&golden("classic"), &expected), Ok(()));
     let classic = load_bundled("classic")?.for_background(Some(true));
     assert_eq!(classic_scenes(&classic), expected, "classic preset");
     let v1 = theme_from_toml("variant = \"dark\"\n[tokens]\n")?;
@@ -64,7 +64,9 @@ fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::Them
 }
 
 fn themed(tables: &str) -> Theme {
-    theme_from_toml(&format!("variant = \"dark\"\n{tables}\n")).expect("test theme parses")
+    let parsed = theme_from_toml(&format!("variant = \"dark\"\n{tables}\n"));
+    assert!(parsed.is_ok(), "test theme parses: {parsed:?}");
+    parsed.unwrap_or_else(|_| Theme::builtin(Variant::Dark))
 }
 
 fn styled_block(focused: bool) -> impl Fn(Rect, &mut Grid, &mut ClusterTable, &Theme) {
@@ -123,7 +125,7 @@ fn every_border_and_radius_matches_its_golden() {
         4,
         styled_block(false),
     ));
-    assert_golden(&golden("shape"), &out);
+    assert_eq!(assert_golden(&golden("shape"), &out), Ok(()));
 }
 
 #[test]
@@ -193,7 +195,7 @@ fn every_focus_style_matches_its_golden() {
         4,
         styled_block(true),
     ));
-    assert_golden(&golden("focus"), &out);
+    assert_eq!(assert_golden(&golden("focus"), &out), Ok(()));
 }
 
 #[test]
@@ -249,7 +251,9 @@ fn glow_tints_the_border_in_truecolor_only() {
     let truecolor = snap.split("## b 256").next().unwrap_or_default();
     let surface = theme.resolve(Token::Surface0);
     let accent = theme.resolve(Token::Accent);
-    let tint = lunatui_theme::look::mix_rgb(surface, accent, 50).expect("rgb");
+    let tint = lunatui_theme::look::mix_rgb(surface, accent, 50);
+    assert!(tint.is_some(), "the classic palette is RGB");
+    let tint = tint.unwrap_or_default();
     assert!(
         truecolor.contains(&format!("0:0-0 {accent:?} {tint:?}")),
         "{truecolor}"
@@ -281,7 +285,7 @@ fn every_density_matches_its_golden() {
             density_scene,
         ));
     }
-    assert_golden(&golden("density"), &out);
+    assert_eq!(assert_golden(&golden("density"), &out), Ok(()));
 }
 
 #[test]
@@ -364,7 +368,7 @@ fn every_selection_style_and_marker_matches_its_golden() {
         3,
         selection_scene,
     ));
-    assert_golden(&golden("selection"), &out);
+    assert_eq!(assert_golden(&golden("selection"), &out), Ok(()));
 }
 
 #[test]

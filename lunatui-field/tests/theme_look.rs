@@ -67,7 +67,7 @@ fn classic_scenes(theme: &Theme) -> String {
 fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::ThemeLoadError> {
     let builtin = Theme::builtin(Variant::Dark);
     let expected = classic_scenes(&builtin);
-    assert_golden(&golden("classic"), &expected);
+    assert_eq!(assert_golden(&golden("classic"), &expected), Ok(()));
     let classic = load_bundled("classic")?.for_background(Some(true));
     assert_eq!(classic_scenes(&classic), expected, "classic preset");
     let v1 = theme_from_toml("variant = \"dark\"\n[tokens]\n")?;
@@ -76,7 +76,9 @@ fn themes_without_look_tables_draw_as_before() -> Result<(), lunatui_theme::Them
 }
 
 fn themed(tables: &str) -> Theme {
-    theme_from_toml(&format!("variant = \"dark\"\n{tables}\n")).expect("test theme parses")
+    let parsed = theme_from_toml(&format!("variant = \"dark\"\n{tables}\n"));
+    assert!(parsed.is_ok(), "test theme parses: {parsed:?}");
+    parsed.unwrap_or_else(|_| Theme::builtin(Variant::Dark))
 }
 
 fn rows_of(
@@ -121,7 +123,7 @@ fn every_field_style_and_field_focus_style_matches_its_golden() {
             field_scene,
         ));
     }
-    assert_golden(&golden("field"), &out);
+    assert_eq!(assert_golden(&golden("field"), &out), Ok(()));
 }
 
 #[test]
@@ -167,7 +169,7 @@ fn every_density_changes_the_form_gap() {
             form_scene,
         ));
     }
-    assert_golden(&golden("density"), &out);
+    assert_eq!(assert_golden(&golden("density"), &out), Ok(()));
     let label_rows = |tables: &str| {
         rows_of(&themed(tables), 26, 10, form_scene)
             .iter()

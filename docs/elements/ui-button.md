@@ -81,6 +81,17 @@ if state.pointer_up(column, row, hit) {
 
 States override the rest look: a focused button fills with the ring color in bold; a pressed one sinks to the page background in bold; hover, invalid and open have their own colors; disabled is muted and dimmed with no variant fill, on the surface it sits on. When a state would look the same as the rest look, the label is underlined so the state is still visible. A `Toggle` is filled with the primary tone when on and drawn on the card surface when off.
 
+The theme's look (see [Theme file format](../theme-format.md)) changes `Button`. With no look tables, which is the `classic` preset and every older theme file, it draws as described above. `Toggle` does not read the look yet.
+
+| Theme setting | Effect on `Button` |
+|---|---|
+| `controls.button` | The `Default` variant only. `solid`: as above. `soft`: accent text, bold, on the card surface. `outline`: accent text, bold, on the surface, with brackets. `ghost`: accent text, bold, on the surface. |
+| `shape.caps` on a filled button | `round`: powerline caps U+E0B6 and U+E0B4 in the fill color on the page (they need a font that has them). `half`: `▐` and `▌`. `ascii`: `(` and `)`. `square`: no caps. Ghost buttons get none. |
+| `shape.caps` on an outline button | The brackets: `[` `]` for `square`, `(` `)` for `round` and `ascii`, `▕` `▏` for `half`. |
+| `shape.glyphs = "ascii"` | `round` and `half` caps become `(` and `)`. |
+| `focus.style` on a focused button | Replaces the ring fill above. `outline`: the caps, or `[` `]`, in the focus color. `thick`: the same, bold. `glow`: the fill tinted toward the focus color in truecolor, bold otherwise. `underline`: the label underlined and bold. `bracket`: `[` `]` in the focus color. `bar`: a `▌` (`\|` in ASCII) on the left edge. |
+| `contrast = "high"` | A focused button without a `focus.style` is drawn `thick`. |
+
 ## Layout
 
 The button fills the area it is given with the label centred and cut to fit. It measures as the label's display width plus the size's padding on each side, one row high, never more than the space available. A button in an area with no width draws nothing. `Outline` draws its brackets in the first and last column when the area is at least two wide.
@@ -101,6 +112,9 @@ Register either by wrapping it in a `NamedControl` or by using it as a `Field` b
 
 | Case | What happens | Test |
 |---|---|---|
+| No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-button/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
+| Caps on filled, outline and ghost buttons | Filled get caps, outline brackets take their shape, ghost has none; ASCII replaces round caps. | `lunatui-button/tests/theme_look.rs::caps_frame_filled_buttons_and_shape_outline_brackets` |
+| Focus styles | Replace the classic ring fill on the focused button only. | `lunatui-button/tests/theme_look.rs::focus_styles_replace_the_classic_focus_fill` |
 | Label wider than the area | Cut to the area's width. | `lunatui-button/tests/button.rs::label_is_centred_and_clipped` |
 | Area with no width | Nothing is drawn. | `lunatui-button/tests/button.rs::label_is_centred_and_clipped` |
 | Disabled | Dimmed, muted, no variant fill; `hit_area` is empty. | `lunatui-button/tests/button.rs::disabled_button_is_muted_without_its_variant_fill` |
@@ -114,12 +128,14 @@ Register either by wrapping it in a `NamedControl` or by using it as a `Field` b
 
 ## Related
 
+- [Theme file format](../theme-format.md)
 - [`button.md`](button.md): the theme-token `Button` and the `ButtonState` this page uses.
 - [Named controls and agent actions](../named-controls.md).
 - [`STANDARD.md`](STANDARD.md): what this page follows.
 
 ## Verified by
 
+- `lunatui-button/tests/theme_look.rs::every_button_style_caps_and_focus_style_matches_its_golden`
 - `lunatui-button/tests/button.rs::sizes_set_the_padding`
 - `lunatui-button/tests/button.rs::variants_use_token_fills`
 - `lunatui-button/tests/button.rs::focus_and_press_change_the_fill`

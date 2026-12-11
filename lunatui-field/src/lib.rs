@@ -348,7 +348,7 @@ impl<'a> Field<'a> {
                 cx.patch_style(body, Style::new().bg(cx.token(Token::Surface1)));
             }
             Some(FieldStyle::Underline) => {
-                cx.patch_style(last_row, Style::new().with_attrs(underline))
+                cx.patch_style(last_row, Style::new().with_attrs(underline));
             }
             _ => {}
         }
@@ -368,7 +368,7 @@ impl<'a> Field<'a> {
                 match mix_rgb(base, ring, look.focus().glow()) {
                     Some(tint) => cx.patch_style(body, Style::new().bg(tint)),
                     None => {
-                        cx.patch_style(body, Style::new().with_attrs(Attrs::new().set_bold(true)))
+                        cx.patch_style(body, Style::new().with_attrs(Attrs::new().set_bold(true)));
                     }
                 }
             }

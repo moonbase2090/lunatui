@@ -1,0 +1,8 @@
+# For terminals without box drawing (TERM=linux): every glyph is ASCII.
+variant = "dark"
+contrast = "high"
+
+[shape]
+glyphs = "ascii"
+radius = "rounded"
+caps = "round"

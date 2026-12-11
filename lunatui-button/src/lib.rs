@@ -105,6 +105,78 @@ fn paint(
     }
 }
 
+/// Paints a focused button in the theme's focus style, in place of the classic ring fill.
+fn paint_focused(
+    cx: &mut RenderCx<'_>,
+    (area, label): (Rect, &str),
+    (style, edge, page): (Style, Style, Style),
+    edges: Option<(&'static str, &'static str)>,
+    (focus, capped_fill): (FocusStyle, bool),
+    look: &Look,
+) {
+    let ring = cx.token(look.focus().token());
+    let mark = Style::new()
+        .fg(ring)
+        .with_attrs(Attrs::new().set_bold(true));
+    let ascii = look.glyphs() == Glyphs::Ascii;
+    match focus {
+        FocusStyle::Bracket => paint(
+            area,
+            label,
+            Some(("[", "]")),
+            style,
+            on_page(page, mark),
+            cx,
+        ),
+        FocusStyle::Bar => {
+            paint(area, label, edges, style, edge, cx);
+            let bar = if ascii { "|" } else { "▌" };
+            if area.width > 0 && area.height > 0 {
+                cx.put_str(
+                    area.x,
+                    area.y + (area.height - 1) / 2,
+                    bar,
+                    on_page(page, mark),
+                );
+            }
+        }
+        FocusStyle::Underline => {
+            let underline = style
+                .attrs
+                .set_underline(UnderlineStyle::Single)
+                .set_bold(true);
+            paint(area, label, edges, style.with_attrs(underline), edge, cx);
+        }
+        FocusStyle::Glow => {
+            let base_bg = if style.bg == Color::Default {
+                page.bg
+            } else {
+                style.bg
+            };
+            let style = match mix_rgb(base_bg, ring, look.focus().glow()) {
+                Some(tint) => style.bg(tint),
+                None => style.with_attrs(style.attrs.set_bold(true)),
+            };
+            let edge = if capped_fill && edges.is_some() {
+                page.fg(style.bg)
+            } else {
+                edge
+            };
+            paint(area, label, edges, style, edge, cx);
+        }
+        _ => {
+            // Outline and thick: the edges, or brackets when there are none, in the focus color.
+            let edges = edges.or(Some(("[", "]")));
+            let mark = if focus == FocusStyle::Thick {
+                mark
+            } else {
+                Style::new().fg(ring)
+            };
+            paint(area, label, edges, style, on_page(page, mark), cx);
+        }
+    }
+}
+
 /// `mark`'s color and attributes on the page background.
 fn on_page(page: Style, mark: Style) -> Style {
     page.fg(mark.fg).with_attrs(mark.attrs)
@@ -115,12 +187,12 @@ fn primary(cx: &RenderCx<'_>, look: &Look, on: Role) -> Option<Style> {
     let accent = cx.token(Token::Accent);
     let bold = Attrs::new().set_bold(true);
     Some(match look.controls().button()? {
-        ButtonStyle::Solid => return None,
         ButtonStyle::Soft => Style::new()
             .fg(accent)
             .bg(cx.token(Role::Card.token()))
             .with_attrs(bold),
         ButtonStyle::Outline | ButtonStyle::Ghost => surface(cx, on).fg(accent).with_attrs(bold),
+        // `solid` is the classic primary fill.
         _ => return None,
     })
 }
@@ -135,7 +207,7 @@ fn cap_glyphs(
     filled: bool,
 ) -> Option<(&'static str, &'static str)> {
     match (caps, outline, filled) {
-        (None, true, _) | (Some(Caps::Square), true, _) => Some(("[", "]")),
+        (None | Some(Caps::Square), true, _) => Some(("[", "]")),
         (Some(Caps::Round | Caps::Ascii), true, _) | (Some(Caps::Ascii), false, true) => {
             Some(("(", ")"))
         }
@@ -321,74 +393,14 @@ impl Widget for Button<'_> {
             paint(area, self.label, edges, style, edge, cx);
             return;
         };
-        let ring = cx.token(look.focus().token());
-        let mark = Style::new()
-            .fg(ring)
-            .with_attrs(Attrs::new().set_bold(true));
-        let ascii = look.glyphs() == Glyphs::Ascii;
-        match focus {
-            FocusStyle::Bracket => paint(
-                area,
-                self.label,
-                Some(("[", "]")),
-                style,
-                on_page(page, mark),
-                cx,
-            ),
-            FocusStyle::Bar => {
-                paint(area, self.label, edges, style, edge, cx);
-                let bar = if ascii { "|" } else { "▌" };
-                if area.width > 0 && area.height > 0 {
-                    cx.put_str(
-                        area.x,
-                        area.y + (area.height - 1) / 2,
-                        bar,
-                        on_page(page, mark),
-                    );
-                }
-            }
-            FocusStyle::Underline => {
-                let underline = style
-                    .attrs
-                    .set_underline(UnderlineStyle::Single)
-                    .set_bold(true);
-                paint(
-                    area,
-                    self.label,
-                    edges,
-                    style.with_attrs(underline),
-                    edge,
-                    cx,
-                );
-            }
-            FocusStyle::Glow => {
-                let base_bg = if style.bg == Color::Default {
-                    page.bg
-                } else {
-                    style.bg
-                };
-                let style = match mix_rgb(base_bg, ring, look.focus().glow()) {
-                    Some(tint) => style.bg(tint),
-                    None => style.with_attrs(style.attrs.set_bold(true)),
-                };
-                let edge = if filled && !outline && edges.is_some() {
-                    page.fg(style.bg)
-                } else {
-                    edge
-                };
-                paint(area, self.label, edges, style, edge, cx);
-            }
-            _ => {
-                // Outline and thick: the edges, or brackets when there are none, in the focus color.
-                let edges = edges.or(Some(("[", "]")));
-                let mark = if focus == FocusStyle::Thick {
-                    mark
-                } else {
-                    Style::new().fg(ring)
-                };
-                paint(area, self.label, edges, style, on_page(page, mark), cx);
-            }
-        }
+        paint_focused(
+            cx,
+            (area, self.label),
+            (style, edge, page),
+            edges,
+            (focus, filled && !outline),
+            &look,
+        );
     }
 
     fn measure(&self, avail: Size) -> Size {

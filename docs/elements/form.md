@@ -50,7 +50,7 @@ form.render(Rect::new(0, 0, 40, 8), &mut cx);
 | `new` | no first id, no focus, gap of one row | A form with these fields. Panics if a field's selected accessible name is empty or whitespace. |
 | `first_id` | none | The base identity for fields that do not supply their own id. Each field's index is added to it, independent of clipping and disabled state. |
 | `focus` | none | The field that has input focus. |
-| `gap` | `1` row | Blank rows between fields. |
+| `gap` | the theme's `density.gap`, else `1` row | Blank rows between fields. Setting it makes the form ignore the theme. |
 | `label_width` | the longest label and its marker | The width of the label column. |
 | `len` | | The number of fields. |
 | `is_empty` | | Whether the form has no fields. |
@@ -63,7 +63,7 @@ A label is drawn in the foreground color. The focused field's label is the accen
 
 ## Layout
 
-Each field takes its input rows plus one message row, with the gap between fields. The label column fits the longest label and its marker, or `label_width`, but leaves at least one cell for the input. The input starts two cells after the label column. Fields that do not fit the height are left out. `measure` returns the width and the rows the fields use, and a form with no room draws nothing. `layout` returns where each field's parts sit.
+Each field takes its input rows plus one message row, with the gap between fields. The label column fits the longest label and its marker, or `label_width`, but leaves at least one cell for the input. The input starts two cells after the label column. Fields that do not fit the height are left out. `measure` returns the width and the rows the fields use, and a form with no room draws nothing. `layout` returns where each field's parts sit with the form's own gap or one row; `layout_for` returns what `render` draws, with the theme's `[density]` gap (`compact` 0, `comfortable` 1, `spacious` 2, or `gap`) when the form sets none. `measure` has no theme, so it counts the form's own gap or one row.
 
 ## Input and state
 
@@ -93,6 +93,8 @@ Each field registers its body as a control as [`field.md`](field.md) describes, 
 
 | Case | What happens | Test |
 |---|---|---|
+| No look tables | The same cells as before theme files had a look, in truecolor, 256 and 16 colors. | `lunatui-field/tests/theme_look.rs::themes_without_look_tables_draw_as_before` |
+| Theme density, and an explicit `gap` | Labels sit 2, 3 or 4 rows apart for compact, comfortable and spacious; an explicit gap wins. | `lunatui-field/tests/theme_look.rs::every_density_changes_the_form_gap` |
 | Layout | Each field gets a label an input and a message row. | `lunatui-field/tests/form.rs::each_field_gets_a_label_an_input_and_a_message_row` |
 | Layout | The area offset shifts every part. | `lunatui-field/tests/form.rs::the_area_offset_shifts_every_part` |
 | Layout | The gap and taller inputs change the rows. | `lunatui-field/tests/form.rs::the_gap_and_taller_inputs_change_the_rows` |
@@ -132,12 +134,14 @@ Each field registers its body as a control as [`field.md`](field.md) describes, 
 
 ## Related
 
+- [Theme file format](../theme-format.md)
 - [`field.md`](field.md): one labelled control.
 - [Named controls and agent actions](../named-controls.md): `Agent::plan` drives several fields in order.
 - [`STANDARD.md`](STANDARD.md): what this page follows.
 
 ## Verified by
 
+- `lunatui-field/tests/theme_look.rs::every_density_changes_the_form_gap`
 - `lunatui-field/tests/form.rs::each_field_gets_a_label_an_input_and_a_message_row`
 - `lunatui-field/tests/form.rs::tab_walks_the_fields_in_order_and_wraps`
 - `examples/graphite_form_controls.rs::keyboard_and_named_actions_edit_the_same_task`

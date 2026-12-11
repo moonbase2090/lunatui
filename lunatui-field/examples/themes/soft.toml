@@ -1,0 +1,19 @@
+# A soft, rounded look: filled fields, half-block caps, a glow for focus.
+variant = "dark"
+
+[shape]
+radius = "rounded"
+field = "filled"
+caps = "half"
+
+[focus]
+style = "glow"
+color = "accent"
+glow = 30
+
+[density]
+scale = "comfortable"
+
+[controls]
+button = "soft"
+selection = "fill"

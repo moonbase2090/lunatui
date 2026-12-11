@@ -175,7 +175,7 @@ struct MotionFile {
 pub fn theme_from_json(source: &str) -> Result<Theme, ThemeLoadError> {
     let file: ThemeFile = serde_json::from_str(source)
         .map_err(|error| ThemeLoadError::new(format!("json: {error}")))?;
-    build_theme(file, false)
+    build_theme(&file, false)
 }
 
 /// Loads a theme from TOML.
@@ -186,7 +186,7 @@ pub fn theme_from_json(source: &str) -> Result<Theme, ThemeLoadError> {
 pub fn theme_from_toml(source: &str) -> Result<Theme, ThemeLoadError> {
     let file: ThemeFile =
         toml::from_str(source).map_err(|error| ThemeLoadError::new(format!("toml: {error}")))?;
-    build_theme(file, false)
+    build_theme(&file, false)
 }
 
 /// Loads a theme from TOML and requires the eight base file tokens to be present.
@@ -197,7 +197,7 @@ pub fn theme_from_toml(source: &str) -> Result<Theme, ThemeLoadError> {
 pub fn theme_from_toml_strict(source: &str) -> Result<Theme, ThemeLoadError> {
     let file: ThemeFile =
         toml::from_str(source).map_err(|error| ThemeLoadError::new(format!("toml: {error}")))?;
-    build_theme(file, true)
+    build_theme(&file, true)
 }
 
 /// Loads a theme from JSON and requires the eight base file tokens to be present.
@@ -208,10 +208,10 @@ pub fn theme_from_toml_strict(source: &str) -> Result<Theme, ThemeLoadError> {
 pub fn theme_from_json_strict(source: &str) -> Result<Theme, ThemeLoadError> {
     let file: ThemeFile = serde_json::from_str(source)
         .map_err(|error| ThemeLoadError::new(format!("json: {error}")))?;
-    build_theme(file, true)
+    build_theme(&file, true)
 }
 
-fn build_theme(file: ThemeFile, require_all_tokens: bool) -> Result<Theme, ThemeLoadError> {
+fn build_theme(file: &ThemeFile, require_all_tokens: bool) -> Result<Theme, ThemeLoadError> {
     let variant = parse_variant(&file.variant)?;
     if let Some((name, _)) = file
         .other

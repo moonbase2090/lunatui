@@ -154,6 +154,28 @@ impl<S: RowSource> List<S> {
         }
     }
 
+    /// Draws the caller's highlight symbol, or the theme's marker in the focus
+    /// color, in the `gutter` cells at the start of the selected row.
+    fn draw_gutter(
+        &self,
+        cx: &mut RenderCx<'_>,
+        (x, line, gutter): (u16, u16, u16),
+        style: Style,
+        marker: Option<&str>,
+        look: &Look,
+    ) {
+        if let Some((symbol, symbol_style)) = self.highlight_symbol {
+            let draw = clip_display_prefix(symbol, gutter);
+            cx.put_str(x, line, draw, decoration(style, symbol_style));
+        } else if let Some(marker) = marker {
+            let ring = Style::new()
+                .fg(cx.token(look.focus().token()))
+                .with_attrs(Attrs::new().set_bold(true));
+            let draw = clip_display_prefix(marker, gutter);
+            cx.put_str(x, line, draw, decoration(style, ring));
+        }
+    }
+
     /// Marker for the selected row when the caller set no highlight symbol: the
     /// theme's `focus.marker`, or `▌` (`>` in ASCII) for `selection = "marker"`.
     fn theme_marker(&self, look: &Look) -> Option<char> {
@@ -269,16 +291,8 @@ impl<S: RowSource> Widget for List<S> {
                     Rect::new(area.x, line, area.width, 1),
                 );
             }
-            if let (true, Some((symbol, symbol_style))) = (selected, self.highlight_symbol) {
-                let draw = clip_display_prefix(symbol, gutter);
-                cx.put_str(area.x, line, draw, decoration(style, symbol_style));
-            }
-            if let (true, Some(marker)) = (selected, marker_text) {
-                let ring = Style::new()
-                    .fg(cx.token(look.focus().token()))
-                    .with_attrs(Attrs::new().set_bold(true));
-                let draw = clip_display_prefix(marker, gutter);
-                cx.put_str(area.x, line, draw, decoration(style, ring));
+            if selected {
+                self.draw_gutter(cx, (area.x, line, gutter), style, marker_text, &look);
             }
             let mut x = (area.x + gutter).saturating_add(inset).min(end);
             let icon = self.icons.get(index).map(|(icon, icon_style)| {

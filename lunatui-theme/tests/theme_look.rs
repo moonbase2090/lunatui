@@ -18,6 +18,15 @@ fn toml(table: &str, body: &str) -> Result<Theme, ThemeLoadError> {
     theme_from_toml(&format!("variant = \"dark\"\n[{table}]\n{body}\n"))
 }
 
+/// The error message of a load that must fail; empty when it loaded, so the
+/// caller's `contains` assertion fails.
+fn refused(result: Result<Theme, ThemeLoadError>) -> String {
+    result
+        .err()
+        .map(|error| error.to_string())
+        .unwrap_or_default()
+}
+
 fn json(table: &str, key: &str, value: &str) -> Result<Theme, ThemeLoadError> {
     theme_from_json(&format!(
         r#"{{"variant": "dark", "tokens": {{}}, "{table}": {{"{key}": {value}}}}}"#
@@ -50,9 +59,8 @@ fn round_trip<T: Copy + PartialEq + std::fmt::Debug>(
         );
         assert!(!from_toml.look().is_classic());
     }
-    let error =
-        toml(table, &format!("{key} = \"nope\"")).expect_err("an unknown keyword must be refused");
-    let message = error.to_string();
+    let error = refused(toml(table, &format!("{key} = \"nope\"")));
+    let message = error;
     assert!(
         message.contains(&format!("{table}.{key}")) && message.contains(name(all[0])),
         "error names the key and the choices: {message}"
@@ -283,21 +291,23 @@ fn unknown_keys_in_each_table_are_refused() {
         "controls",
         "motion",
     ] {
-        let error = toml(table, "bogus = \"x\"").expect_err("unknown key");
-        assert!(error.to_string().contains("bogus"), "{table}: {error}");
-        let error = json(table, "bogus", "1").expect_err("unknown key");
-        assert!(error.to_string().contains("bogus"), "{table}: {error}");
+        let error = refused(toml(table, "bogus = \"x\""));
+        assert!(error.contains("bogus"), "{table}: {error}");
+        let error = refused(json(table, "bogus", "1"));
+        assert!(error.contains("bogus"), "{table}: {error}");
     }
 }
 
 #[test]
 fn unknown_tables_are_refused_but_plain_top_level_keys_still_load() -> Result<(), ThemeLoadError> {
-    let error = theme_from_toml("variant = \"dark\"\n[shap]\nradius = \"square\"\n")
-        .expect_err("misspelled table");
-    assert!(error.to_string().contains("unknown table: shap"), "{error}");
-    let error = theme_from_json(r#"{"variant": "dark", "tokens": {}, "focs": {}}"#)
-        .expect_err("misspelled table");
-    assert!(error.to_string().contains("unknown table: focs"), "{error}");
+    let error = refused(theme_from_toml(
+        "variant = \"dark\"\n[shap]\nradius = \"square\"\n",
+    ));
+    assert!(error.contains("unknown table: shap"), "{error}");
+    let error = refused(theme_from_json(
+        r#"{"variant": "dark", "tokens": {}, "focs": {}}"#,
+    ));
+    assert!(error.contains("unknown table: focs"), "{error}");
     let theme = theme_from_toml("variant = \"dark\"\nname = \"Mine\"\n[tokens]\n")?;
     assert!(theme.look().is_classic());
     Ok(())
@@ -325,8 +335,8 @@ fn values_out_of_range_are_refused() {
         ("elevation", "tone = \"#000000\"", "elevation.tone"),
         ("density", "pad_x = -1", "pad_x"),
     ] {
-        let error = toml(table, body).expect_err(body);
-        assert!(error.to_string().contains(needle), "{body}: {error}");
+        let error = refused(toml(table, body));
+        assert!(error.contains(needle), "{body}: {error}");
     }
 }
 

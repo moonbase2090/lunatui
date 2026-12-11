@@ -133,37 +133,38 @@ pub const BLESS_VAR: &str = "LUNATUI_BLESS";
 /// With `LUNATUI_BLESS=1` the file is written instead, so a reviewer sees the new
 /// output in the diff. A missing file fails rather than being created silently.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics when the file is missing or differs from `actual`, naming the first
-/// differing line.
-pub fn assert_golden(path: &std::path::Path, actual: &str) {
+/// Returns a message naming the first differing line when the file differs from
+/// `actual`, or saying the file is missing or could not be written.
+pub fn assert_golden(path: &std::path::Path, actual: &str) -> Result<(), String> {
     if std::env::var_os(BLESS_VAR).is_some_and(|value| value == "1") {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("create golden directory");
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("create {}: {error}", parent.display()))?;
         }
-        std::fs::write(path, actual).expect("write golden file");
-        return;
+        return std::fs::write(path, actual)
+            .map_err(|error| format!("write {}: {error}", path.display()));
     }
     let Ok(expected) = std::fs::read_to_string(path) else {
-        panic!(
+        return Err(format!(
             "golden file {} is missing; run with {BLESS_VAR}=1 and review the new file",
             path.display()
-        );
+        ));
     };
     if expected == actual {
-        return;
+        return Ok(());
     }
     let line = expected
         .lines()
         .zip(actual.lines())
         .position(|(left, right)| left != right)
         .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
-    panic!(
+    Err(format!(
         "{} differs at line {}:\n  golden: {:?}\n  actual: {:?}\nrerun with {BLESS_VAR}=1 if the change is intended",
         path.display(),
         line + 1,
         expected.lines().nth(line).unwrap_or("<end of file>"),
         actual.lines().nth(line).unwrap_or("<end of file>"),
-    );
+    ))
 }

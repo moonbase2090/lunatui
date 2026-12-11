@@ -34,3 +34,7 @@ lunatui-card = { version = "0.1.50", path = "../lunatui-card" }
 name = "ui_field"
 path = "examples/ui_field.rs"
 test = true
+
+[[example]]
+name = "theme_looks"
+path = "examples/theme_looks.rs"
