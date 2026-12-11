@@ -658,15 +658,26 @@ impl Chart<'_> {
         let look = self.look(cx);
         self.draw_axes(area, rect, &look, cx);
         let legend = self.legend_layout(rect);
-        let state = cx.chart_render_state(
-            self.requested_mode,
-            self.pixels && cfg!(feature = "pixel-chart"),
-            &[
+        let text_modes: &[_] = match self.datasets {
+            [] => &[],
+            datasets
+                if datasets
+                    .iter()
+                    .all(|set| matches!(set.graph_type, GraphType::Bar | GraphType::StepArea)) =>
+            {
+                &[ChartRenderMode::PlainEighths]
+            }
+            _ => &[
                 ChartRenderMode::Octants,
                 ChartRenderMode::DiagonalWedges,
                 ChartRenderMode::Sextants,
                 ChartRenderMode::Braille,
             ],
+        };
+        let state = cx.chart_render_state(
+            self.requested_mode,
+            self.pixels && cfg!(feature = "pixel-chart"),
+            text_modes,
         );
         #[cfg(feature = "pixel-chart")]
         if self.pixels

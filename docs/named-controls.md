@@ -286,7 +286,8 @@ mode falls through to the next usable renderer when the terminal or widget
 cannot draw it.
 
 `Chart` points and outlines, `Canvas` drawings, and `PieChart` discs can use
-octants, diagonal wedges, sextants, or Braille. `BarChart` and standard
+octants, diagonal wedges, sextants, or Braille. A `Chart` with only bars or
+filled steps uses plain eighths in cell mode. `BarChart` and standard
 `Sparkline` bars use blended eighths on truecolor terminals and plain eighths
 on block-capable terminals with fewer colors. Blended eighths tint the bar tip
 to represent positions between two block levels. `PieChart` also supports
