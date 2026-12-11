@@ -162,6 +162,10 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
 | A scrollable `Tree` | `Tree` (`Focus`, `Scroll`, `Toggle`) | the same `ScrollPosition`; the checked state says whether every branch is open |
+| `Popup` | `Popup` (`MoveBy`, `Reset`) | `PopupState`, using the same bounds as pointer movement |
+| `Popover` | `Popover` (`Dismiss`) | `PopoverState::act`, which gives focus back to the opener on dismissal |
+| `ToastStack` | `Toast` (`Dismiss`) for each visible toast | `ToastStack::act` with the toast id and current time |
+| `NotificationCenter` | `List` (`Focus`, `Scroll`) for the history and `Notification` (`Select`, `Activate`, `Dismiss`) for each visible entry | `NotificationLog::act`; activating an entry selects it and marks it read |
 
 `Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
 negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs

@@ -10,6 +10,7 @@ Every PR adds its entry under **Unreleased**.
 
 ### Added
 
+- Named controls let agents move or reset a `Popup`, dismiss a `Popover` or toast, and scroll, mark read or dismiss entries in `NotificationCenter`.
 - Theme files take six more tables, each optional: `[shape]` (border weight, radius, field and button caps), `[focus]` (how a focused control is marked, its token and glow), `[density]` (row and gutter spacing), `[elevation]`, `[controls]` (button, selection and other control styles) and `[motion]`, plus a top-level `contrast`. `Block`, `List`, `Field`, `Form` and `Button` read them from the prepared theme with no per-frame work; an explicit setting on a widget still wins. `shape.glyphs = "ascii"` swaps every new glyph for an ASCII one, and an app can pick that for the terminal with `Glyphs::for_term` (ASCII for `linux`, `dumb` and the `vt` terminals). A misspelled table or key is refused with the choices. `[elevation]`, `shape.card`, `focus.visible` and the switch, tabs and status styles are parsed and kept for later widgets but draw nothing yet. See `docs/theme-format.md`.
 - A bundled `classic` theme is today's look. Theme files without the new tables, and all 29 other bundled themes, draw exactly as before; golden snapshots in truecolor, 256 and 16 colors pin it.
 - The `theme_looks` example in `lunatui-field` draws one screen under any bundled theme or theme file, with four sample files.

@@ -43,6 +43,7 @@ log.mark_read(id);
 | `NotificationCenter::new` | nothing selected, `Normal` state | A center listing a log. |
 | `selected` | none | The highlighted row, counted from the newest. |
 | `state` | `WidgetState::Normal` | Disabled dims everything. |
+| `controls` | none | Register the history and its visible entries for agent requests. |
 | `list_area` | | The cells of the entry rows in an area, below the header. |
 | `row_at` | | The position of the row at a point, counted from the newest, if any. |
 | `dismiss_at` | | The position of the row whose `×` is at a point, if any. |
@@ -52,6 +53,7 @@ log.mark_read(id);
 | `clear` | | Removes every entry. |
 | `mark_read` | | Marks one entry read. Returns whether it was there. |
 | `mark_all_read` | | Marks every entry read. |
+| `act` | | Scrolls the history or selects, marks read or dismisses an entry. |
 | `unread` | | How many entries are unread. |
 | `len` | | The number of entries held. |
 | `is_empty` | | Whether the log holds no entries. |
@@ -77,7 +79,7 @@ The application owns the log and the selected position and handles keys: moving 
 
 ## Named control and agent
 
-`NotificationCenter` has no accessibility role and no agent action, so an agent cannot read or dismiss entries through `Agent::act`. See [named controls](../named-controls.md).
+Use `NotificationCenter::controls(list_id, rows)` to register the list and its visible entries. The snapshot gives each entry's message, stable id and read status. Pass `Scroll` on the list to `NotificationLog::act` with `None` for the row. For `Select`, `Activate` or `Dismiss`, recover the `NotificationId` from the request's hit id and pass it with the current selection. Activating an entry highlights it and marks it read. See [named controls](../named-controls.md).
 
 ## Limits and edge cases
 
@@ -108,7 +110,7 @@ The application owns the log and the selected position and handles keys: moving 
 | Pointer | Dismiss clear and read marks report what they found. | `lunatui-widgets/tests/notification_center.rs::dismiss_clear_and_read_marks_report_what_they_found` |
 | Layout | A header only area leaves the rows below alone. | `lunatui-widgets/tests/notification_center.rs::a_header_only_area_leaves_the_rows_below_alone` |
 | Disabled with a selected row | The selected row's accent fill and its mark are not dimmed; its text is. | `no test yet` |
-| Agent reads or dismisses an entry | No role or action exists for it. | `no test yet` |
+| Agent scrolls, reads or dismisses an entry | Only visible rows are registered. Requests keep the same identity after the row moves. | `lunatui-widgets/tests/agent_floating_feedback.rs::notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids` |
 
 ## Related
 

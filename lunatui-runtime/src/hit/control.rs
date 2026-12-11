@@ -76,6 +76,14 @@ pub enum AccessibilityRole {
     /// A matrix of readings with one selected cell. Its value names the selected cell as
     /// `row,column`, and `SetValue` with the same text selects a cell.
     Heatmap,
+    /// A floating panel that can move and return to its initial placement.
+    Popup,
+    /// A panel anchored to a control. `Dismiss` closes it.
+    Popover,
+    /// A displayed message that can be dismissed.
+    Toast,
+    /// An entry in notification history. Its checked state reports whether it has been read.
+    Notification,
 }
 
 impl AccessibilityRole {
@@ -106,6 +114,10 @@ impl AccessibilityRole {
             Self::Splitter => "splitter",
             Self::Chart => "chart",
             Self::Heatmap => "heatmap",
+            Self::Popup => "popup",
+            Self::Popover => "popover",
+            Self::Toast => "toast",
+            Self::Notification => "notification",
         }
     }
 }

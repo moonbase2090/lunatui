@@ -4,9 +4,10 @@
 use std::collections::VecDeque;
 
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
+use lunatui_runtime::{AccessibilityRole, Action, ControlMetadata, HitId, Outcome, ScrollPosition};
 use lunatui_theme::Token;
 
-use crate::{RenderCx, ToastKind, Widget, WidgetState};
+use crate::{ItemControls, RenderCx, ToastKind, Widget, WidgetState};
 
 const TITLE: &str = "Notifications";
 const ALL_READ: &str = "All read";
@@ -142,6 +143,61 @@ impl NotificationLog {
         }
     }
 
+    /// Applies an agent action to the center. Pass `None` for the list's scroll control or the
+    /// stable notification id for a row. `Select` highlights a row, `Activate` also marks it read,
+    /// and `Dismiss` removes it while retaining a valid selection.
+    pub fn act(
+        &mut self,
+        selected: &mut Option<usize>,
+        id: Option<NotificationId>,
+        action: &Action,
+    ) -> Outcome {
+        let before = *selected;
+        if let (None, Action::Scroll(rows)) = (id, action) {
+            let Some(last) = self.len().checked_sub(1) else {
+                return Outcome::Ignored;
+            };
+            *selected = Some(
+                before
+                    .unwrap_or(0)
+                    .min(last)
+                    .saturating_add_signed(*rows)
+                    .min(last),
+            );
+        } else {
+            let Some(id) = id else {
+                return Outcome::Ignored;
+            };
+            let Some(index) = self.iter().position(|item| item.id == id) else {
+                return Outcome::Ignored;
+            };
+            match action {
+                Action::Select => *selected = Some(index),
+                Action::Activate => {
+                    *selected = Some(index);
+                    if self.get(id).is_some_and(|item| !item.read) {
+                        self.mark_read(id);
+                        return Outcome::Changed;
+                    }
+                }
+                Action::Dismiss => {
+                    self.dismiss(id);
+                    *selected = before.and_then(|row| {
+                        let last = self.len().checked_sub(1)?;
+                        Some((row - usize::from(row > index)).min(last))
+                    });
+                    return Outcome::Changed;
+                }
+                _ => return Outcome::Ignored,
+            }
+        }
+        if *selected == before {
+            Outcome::Handled
+        } else {
+            Outcome::Changed
+        }
+    }
+
     /// How many entries are unread.
     #[must_use]
     pub fn unread(&self) -> usize {
@@ -185,6 +241,7 @@ pub struct NotificationCenter<'a> {
     log: &'a NotificationLog,
     selected: Option<usize>,
     state: WidgetState,
+    controls: Option<(HitId, ItemControls)>,
 }
 
 impl<'a> NotificationCenter<'a> {
@@ -195,7 +252,17 @@ impl<'a> NotificationCenter<'a> {
             log,
             selected: None,
             state: WidgetState::Normal,
+            controls: None,
         }
+    }
+
+    /// Registers the list and visible rows on the layer and depth in `rows`. Reserve `list` for
+    /// the scroll control. A row's hit id is `rows.id(notification_id.0)` and follows the entry
+    /// when newer entries arrive or other rows are removed.
+    #[must_use]
+    pub const fn controls(mut self, list: HitId, rows: ItemControls) -> Self {
+        self.controls = Some((list, rows));
+        self
     }
 
     /// The highlighted row, counted from the newest.
@@ -297,18 +364,46 @@ impl<'a> NotificationCenter<'a> {
         for row in 0..list.height {
             cx.fill(Rect::new(list.x, list.y + row, list.width, 1), base, ' ');
         }
+        let first = self.first_row(list.height);
+        let rows = usize::from(list.height);
+        if let Some((id, controls)) = self.controls {
+            controls.register_container(
+                cx,
+                id,
+                list,
+                ControlMetadata::new(TITLE, AccessibilityRole::List)
+                    .scroll(ScrollPosition::new(first, rows, self.log.len()))
+                    .disabled(disabled),
+            );
+        }
         if self.log.is_empty() {
             let dim = base.with_attrs(Attrs::new().set_dim(true));
             let message = clip_display_prefix(EMPTY, list.width.saturating_sub(2));
             cx.put_str(list.x + 1, list.y, message, dim);
             return;
         }
-        let first = self.first_row(list.height);
-        let rows = usize::from(list.height);
         for (offset, item) in self.log.iter().skip(first).take(rows).enumerate() {
             let y = list.y + u16::try_from(offset).unwrap_or(0);
             let current = self.selected == Some(first + offset);
-            self.render_row(item, Rect::new(list.x, y, list.width, 1), current, base, cx);
+            let row = Rect::new(list.x, y, list.width, 1);
+            if let (Some((_, controls)), Ok(index)) = (self.controls, usize::try_from(item.id.0)) {
+                controls.register_metadata(cx, index, row, || {
+                    let text = item.text.trim();
+                    let label = if text.is_empty() {
+                        "Notification"
+                    } else {
+                        text
+                    };
+                    ControlMetadata::new(
+                        format!("{label} ({})", item.id.0),
+                        AccessibilityRole::Notification,
+                    )
+                    .checked(Some(item.read))
+                    .selected(current)
+                    .disabled(disabled)
+                });
+            }
+            self.render_row(item, row, current, base, cx);
         }
     }
 

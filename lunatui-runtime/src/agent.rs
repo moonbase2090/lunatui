@@ -39,6 +39,10 @@ pub enum ActionKind {
     Scroll,
     /// Move the item to another place in its list, such as a tab to another position.
     Move,
+    /// Move a floating panel by columns and rows.
+    MoveBy,
+    /// Return a floating panel to its initial placement.
+    Reset,
     /// Close a menu or other layer the way Escape does, leaving what it holds as it was.
     Dismiss,
     /// Move a divider by cells, growing the pane before it when positive.
@@ -60,6 +64,8 @@ impl ActionKind {
             Self::SetChartRenderMode => "set_chart_render_mode",
             Self::Scroll => "scroll",
             Self::Move => "move",
+            Self::MoveBy => "move_by",
+            Self::Reset => "reset",
             Self::Dismiss => "dismiss",
             Self::Resize => "resize",
             Self::Close => "close",
@@ -99,6 +105,9 @@ impl ActionKind {
                 &[Self::Focus, Self::Scroll, Self::Toggle]
             }
             AccessibilityRole::Menu => &[Self::Focus, Self::Dismiss],
+            AccessibilityRole::Popup => &[Self::MoveBy, Self::Reset],
+            AccessibilityRole::Popover | AccessibilityRole::Toast => &[Self::Dismiss],
+            AccessibilityRole::Notification => &[Self::Select, Self::Activate, Self::Dismiss],
             AccessibilityRole::Pane => &[Self::Focus, Self::Toggle, Self::Close],
             AccessibilityRole::Splitter => &[Self::Focus, Self::Resize],
             AccessibilityRole::Log | AccessibilityRole::Table | AccessibilityRole::List => {
@@ -131,7 +140,16 @@ pub enum Action {
     /// Move the item this many places in its list: later when positive, earlier when negative.
     /// An application that does not reorder the list ignores it.
     Move(isize),
-    /// Close the control's menu or layer as Escape does. Nothing changes when it is not open.
+    /// Move a floating panel by cells, right and down when positive.
+    MoveBy {
+        /// Horizontal distance in cells.
+        columns: i32,
+        /// Vertical distance in cells.
+        rows: i32,
+    },
+    /// Return a floating panel to its initial placement.
+    Reset,
+    /// Close the control's menu or layer, or dismiss a toast or history entry.
     Dismiss,
     /// Move a divider this many cells: the pane before it grows when positive and shrinks when
     /// negative. An application that cannot resize the pane ignores it.
@@ -145,7 +163,9 @@ impl Action {
     #[must_use]
     pub const fn reason(&self) -> ChangeReason {
         match self {
-            Self::Focus | Self::Scroll(_) => ChangeReason::Navigate,
+            Self::Focus | Self::Scroll(_) | Self::MoveBy { .. } | Self::Reset => {
+                ChangeReason::Navigate
+            }
             Self::Move(_) => ChangeReason::Reorder,
             Self::Dismiss => ChangeReason::Cancel,
             Self::Resize(_) => ChangeReason::Resize,
@@ -170,6 +190,8 @@ impl Action {
             Self::SetChartRenderMode(_) => ActionKind::SetChartRenderMode,
             Self::Scroll(_) => ActionKind::Scroll,
             Self::Move(_) => ActionKind::Move,
+            Self::MoveBy { .. } => ActionKind::MoveBy,
+            Self::Reset => ActionKind::Reset,
             Self::Dismiss => ActionKind::Dismiss,
             Self::Resize(_) => ActionKind::Resize,
             Self::Close => ActionKind::Close,

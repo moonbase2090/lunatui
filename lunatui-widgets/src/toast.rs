@@ -4,10 +4,10 @@
 use std::time::Duration;
 
 use lunatui_core::{Rect, Style, clip_display_prefix, width};
-use lunatui_runtime::Layer;
+use lunatui_runtime::{AccessibilityRole, Action, ControlMetadata, Layer, Outcome};
 use lunatui_theme::Token;
 
-use crate::{Block, BorderType, RenderCx, Widget};
+use crate::{Block, BorderType, ItemControls, RenderCx, Widget};
 
 const PANE_Z: u16 = 100;
 const STATUS_Z: u16 = 1000;
@@ -205,6 +205,17 @@ impl ToastStack {
         self.toasts.len() != before
     }
 
+    /// Dismisses a live toast in response to an agent request. An expired or already dismissed
+    /// toast is ignored even if it was visible when the request was queued.
+    pub fn act(&mut self, now: Duration, id: ToastId, action: &Action) -> Outcome {
+        if matches!(action, Action::Dismiss) && self.get(id).is_some_and(|toast| toast.live(now)) {
+            self.dismiss(id);
+            Outcome::Dismissed
+        } else {
+            Outcome::Ignored
+        }
+    }
+
     /// Removes every toast.
     pub fn clear(&mut self) {
         self.toasts.clear();
@@ -311,10 +322,44 @@ impl ToastStack {
         pane: impl Fn(u32) -> Option<Rect>,
         cx: &mut RenderCx<'_>,
     ) {
+        self.render_toasts(now, area, pane, None, cx);
+    }
+
+    /// Draws and registers each visible toast at the depth and layer in `controls`. The hit id
+    /// is `controls.id(toast_id.0)`, so a request still names the same toast after the stack moves.
+    pub fn render_named(
+        &self,
+        now: Duration,
+        area: Rect,
+        pane: impl Fn(u32) -> Option<Rect>,
+        controls: ItemControls,
+        cx: &mut RenderCx<'_>,
+    ) {
+        self.render_toasts(now, area, pane, Some(controls), cx);
+    }
+
+    fn render_toasts(
+        &self,
+        now: Duration,
+        area: Rect,
+        pane: impl Fn(u32) -> Option<Rect>,
+        controls: Option<ItemControls>,
+        cx: &mut RenderCx<'_>,
+    ) {
         let mut placements = self.placements(now, area, pane);
         placements.sort_by_key(|placement| placement.z);
         for placement in placements {
             if let Some(toast) = self.get(placement.id) {
+                if let (Some(controls), Ok(index)) = (controls, usize::try_from(toast.id.0)) {
+                    controls.register_metadata(cx, index, placement.rect, || {
+                        let text = toast.text.trim();
+                        let label = if text.is_empty() { "Toast" } else { text };
+                        ControlMetadata::new(
+                            format!("{label} ({})", toast.id.0),
+                            AccessibilityRole::Toast,
+                        )
+                    });
+                }
                 draw(toast, placement.rect, cx);
             }
         }
