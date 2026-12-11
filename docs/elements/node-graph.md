@@ -13,7 +13,7 @@ A directed acyclic graph of boxes with input and output ports, laid out in colum
 | Role | none |
 | Agent actions | none |
 | State | the application owns the selected node and the scroll offset |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

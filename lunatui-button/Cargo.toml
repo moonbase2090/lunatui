@@ -13,9 +13,9 @@ categories.workspace = true
 workspace = true
 
 [dependencies]
-lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
-lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
-lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["button"] }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
+lunatui-ui-tokens = { version = "0.1.51", path = "../lunatui-ui-tokens" }
+lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false, features = ["button"] }
 
 [dev-dependencies]
 lunatui-badge = { path = "../lunatui-badge" }

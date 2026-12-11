@@ -13,7 +13,7 @@ A `[x]` box followed by a label, with a mixed state for a parent whose children 
 | Role | `AccessibilityRole::Checkbox` |
 | Agent actions | `focus`, `toggle` |
 | State | none for the box; the application keeps a `CheckState`, and a `ButtonState` for presses |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

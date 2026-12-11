@@ -13,7 +13,7 @@ A Mermaid flowchart or sequence diagram parsed and laid out once, then drawn int
 | Role | none |
 | Agent actions | none |
 | State | the application owns the scroll offset; the parsed `MermaidDiagram` is kept between frames |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

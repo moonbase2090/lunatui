@@ -23,7 +23,7 @@ keymap = ["app", "lunatui-runtime/keymap"]
 text-area = ["lunatui-widgets/text-area", "lunatui-bench/text-area"]
 
 [dependencies]
-lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime", optional = true }
+lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", optional = true }
 
 [dev-dependencies]
 lunatui-data-table = { path = "../lunatui-data-table" }

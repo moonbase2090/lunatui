@@ -17,10 +17,10 @@ default = ["graphite-text"]
 graphite-text = ["lunatui-widgets/graphite-text"]
 
 [dependencies]
-lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime", default-features = false, features = ["app"] }
-lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
-lunatui-ui-tokens = { version = "0.1.50", path = "../lunatui-ui-tokens" }
-lunatui-widgets = { version = "0.1.50", path = "../lunatui-widgets", default-features = false, features = ["button", "radio"] }
+lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", default-features = false, features = ["app"] }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
+lunatui-ui-tokens = { version = "0.1.51", path = "../lunatui-ui-tokens" }
+lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false, features = ["button", "radio"] }
 
 [dev-dependencies]
 lunatui-badge = { path = "../lunatui-badge" }
