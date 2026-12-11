@@ -141,6 +141,7 @@ struct Placed {
     rect: Rect,
     z: i32,
     fresh: bool,
+    covers_cells: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -154,6 +155,7 @@ struct ImmediateImage {
     image: Uploaded,
     size: (u16, u16),
     encoded: Vec<u8>,
+    opaque: bool,
 }
 
 /// Presents true pixels using the selected terminal protocol. Kitty transmits content changes,
@@ -228,18 +230,18 @@ impl PixelLayer {
     /// Whether the runtime must repaint cells to remove images or placeholder cells.
     #[must_use]
     pub fn needs_cell_repaint(&self) -> bool {
-        if self.mode == PixelMode::Iterm2 {
-            return !self.placed.is_empty() || !self.frame.is_empty();
-        }
-        if self.placeholders.is_none() && self.mode != PixelMode::Sixel {
+        if self.supports_text_underlay() {
             return false;
         }
         if self.placed.is_empty() {
             return !self.frame.is_empty();
         }
-        self.placed
-            .iter()
-            .any(|old| !self.frame.iter().any(|next| next.rect == old.rect))
+        self.placed.iter().any(|old| {
+            !self
+                .frame
+                .iter()
+                .any(|next| next.covers_cells && next.rect == old.rect)
+        })
     }
 
     /// The mode this layer was built for.
@@ -454,6 +456,7 @@ impl PixelLayer {
             rect: area,
             z,
             fresh,
+            covers_cells: self.placeholders.is_some(),
         });
         true
     }
@@ -591,6 +594,7 @@ impl PixelLayer {
             rect: destination,
             z: stacked(request.depth(), self.frame.len()),
             fresh,
+            covers_cells: self.placeholders.is_some(),
         });
         true
     }

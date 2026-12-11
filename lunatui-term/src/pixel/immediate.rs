@@ -73,6 +73,8 @@ impl PixelLayer {
                 image: current,
                 size,
                 encoded,
+                opaque: self.mode == PixelMode::Sixel
+                    || rgba.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255),
             });
             self.immediate.len() - 1
         };
@@ -91,6 +93,7 @@ impl PixelLayer {
             rect: at,
             z,
             fresh: true,
+            covers_cells: self.immediate[index].opaque,
         });
         true
     }

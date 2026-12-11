@@ -671,12 +671,14 @@ fn inline_payload_is_a_real_png_with_measured_dimensions_and_original_colors()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut layer = immediate_layer(GraphicsProtocol::Iterm2);
     let source = ImageSource::rgba8(2, 2, [255, 0, 0, 255].repeat(4).into_boxed_slice())?;
+    let id = ImageId::new(8).ok_or("ID")?;
+    let area = Rect::new(3, 4, 2, 1);
     layer.begin_frame();
     assert!(layer.submit(ImageRequest::new(
-        lunatui_image::ImageId::new(8).ok_or("ID")?,
+        id,
         0,
         &source,
-        Rect::new(3, 4, 2, 1),
+        area,
         Fit::Stretch,
         0,
         255
@@ -700,6 +702,20 @@ fn inline_payload_is_a_real_png_with_measured_dimensions_and_original_colors()
     assert_eq!((info.width, info.height), (2, 2));
     assert_eq!(pixels, [255, 0, 0, 255].repeat(4));
     assert!(output.ends_with("\x1b\\\x1b8"));
+    for opacity in [255, 128] {
+        layer.begin_frame();
+        assert!(layer.submit(ImageRequest::new(
+            id,
+            0,
+            &source,
+            area,
+            Fit::Stretch,
+            0,
+            opacity,
+        )));
+        assert_eq!(layer.needs_cell_repaint(), opacity != 255);
+        assert!(!layer.finish_frame().is_empty());
+    }
     layer.begin_frame();
     assert!(
         layer.needs_cell_repaint(),
