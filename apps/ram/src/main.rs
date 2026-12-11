@@ -80,6 +80,10 @@ impl Dashboard {
 }
 
 impl App for Dashboard {
+    fn vector_probe(&self) -> Option<lunatui_runtime::VectorProbe> {
+        lunatui_look::vector_probe()
+    }
+
     fn update(&mut self, event: &Event) -> ControlFlow {
         if is_quit(event) {
             return ControlFlow::Break;
