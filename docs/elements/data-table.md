@@ -13,7 +13,7 @@ The canonical table for applications: a bordered data table over a row source in
 | Role | `Table` for the viewport, `ListItem` for visible rows and `ColumnHeader` for headers |
 | Agent actions | `scroll` and `toggle` on the viewport, `select`, `activate` and `toggle` on rows, `activate` and `set_value` on headers |
 | State | `TableState` (re-exported from `lunatui-widgets`) |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

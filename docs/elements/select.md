@@ -13,7 +13,7 @@ A one-row field showing the chosen option, with a drop-down list of every option
 | Role | `AccessibilityRole::ComboBox`, with the chosen label as its value |
 | Agent actions | `focus`, `activate`, `set_value` |
 | State | `SelectState` |
-| Checked at | 0.1.50 |
+| Checked at | 0.1.51 |
 
 ## When to use
 

@@ -87,24 +87,24 @@ all-widgets = ["widget-list", "layout-debug", "native-alpha", "native-subcell", 
 
 [dependencies]
 vt100 = { version = "=0.16.2", optional = true }
-lunatui-term = { version = "0.1.50", path = "../lunatui-term", optional = true }
-lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
-lunatui-layout = { version = "0.1.50", path = "../lunatui-layout" }
-lunatui-image = { version = "0.1.50", path = "../lunatui-image", optional = true }
-lunatui-text = { version = "0.1.50", path = "../lunatui-text" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme" }
-lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime", default-features = false, features = ["app"] }
+lunatui-term = { version = "0.1.51", path = "../lunatui-term", optional = true }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
+lunatui-layout = { version = "0.1.51", path = "../lunatui-layout" }
+lunatui-image = { version = "0.1.51", path = "../lunatui-image", optional = true }
+lunatui-text = { version = "0.1.51", path = "../lunatui-text" }
+lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }
+lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", default-features = false, features = ["app"] }
 unicode-segmentation = "=1.13.3"
-lunatui-fonts = { version = "0.1.50", path = "../lunatui-fonts", optional = true }
+lunatui-fonts = { version = "0.1.51", path = "../lunatui-fonts", optional = true }
 skrifa = { version = "=0.50.0", default-features = false, features = ["std"], optional = true }
 ab_glyph_rasterizer = { version = "=0.1.10", optional = true }
 
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 
 [dev-dependencies]
-lunatui-test = { version = "0.1.50", path = "../lunatui-test", features = ["look"] }
-lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
-lunatui-runtime = { version = "0.1.50", path = "../lunatui-runtime" }
+lunatui-test = { version = "0.1.51", path = "../lunatui-test", features = ["look"] }
+lunatui-term = { version = "0.1.51", path = "../lunatui-term" }
+lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime" }
 ratatui = "=0.30.2"
 tui-menu = "=0.3.1"
 proptest = "=1.9.0"

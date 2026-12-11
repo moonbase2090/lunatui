@@ -16,9 +16,9 @@ default = []
 look = ["dep:lunatui-theme", "lunatui-theme/color-profiles"]
 
 [dependencies]
-lunatui-core = { version = "0.1.50", path = "../lunatui-core" }
-lunatui-theme = { version = "0.1.50", path = "../lunatui-theme", optional = true }
-lunatui-term = { version = "0.1.50", path = "../lunatui-term" }
+lunatui-core = { version = "0.1.51", path = "../lunatui-core" }
+lunatui-theme = { version = "0.1.51", path = "../lunatui-theme", optional = true }
+lunatui-term = { version = "0.1.51", path = "../lunatui-term" }
 vt100 = "=0.16.2"
 
 [dev-dependencies]
