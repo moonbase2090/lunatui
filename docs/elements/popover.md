@@ -49,6 +49,7 @@ if state.is_open() {
 | `title` | None | Write a title on the top border. |
 | `size` | Child measurement | Set the content width and height inside the border. |
 | `state` | `Normal` | Set the border and title interaction colors. |
+| `control` | none | Register the panel by id, its open layer and depth for dismissal requests. |
 | `border_type` | Rounded | Choose border glyphs. |
 | `style` | Theme panel style | Set the panel foreground and background. |
 | `border_style` | State color | Override the border style. |
@@ -68,7 +69,7 @@ The panel clears its cells with `text.primary` on `surface.1`. Content inherits 
 
 ## Named control and agent
 
-The popover itself has no named action. Give the anchor a named button and route its activation request to `toggle_with`. Register interactive children with their own roles and the open popover’s layer. The application handles each request by its target id.
+Give the anchor a named button and route its activation to `PopoverState::toggle_with`. Call `Popover::control(id, layer, z)` with the open layer to expose the panel by title. Pass `Dismiss` and the request's context to `PopoverState::act`. A successful dismissal gives focus back to the anchor, and a guard can refuse it. Register interactive children with their own roles on the open layer.
 
 ## Limits and edge cases
 
@@ -77,6 +78,7 @@ The popover itself has no named action. Give the anchor a named button and route
 | No cell inside the border | The panel has no area and draws nothing. | `lunatui-widgets/tests/popover.rs::needs_a_cell_inside_its_border` |
 | No side fits | The popover stays hidden for this frame. | `lunatui-widgets/tests/popover.rs::is_not_drawn_when_no_side_has_room` |
 | Press outside | The panel closes and the press can still reach its target. | `lunatui-widgets/tests/popover.rs::a_press_inside_keeps_it_open_and_one_outside_closes_it_and_still_lands` |
+| Agent dismisses the panel | The layer closes with agent provenance and focus returns to the opener. A veto leaves both unchanged. | `lunatui-widgets/tests/agent_floating_feedback.rs::a_named_popover_dismisses_its_own_layer_and_restores_anchor_focus` |
 
 ## Related
 

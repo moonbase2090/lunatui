@@ -5,12 +5,12 @@ use std::borrow::Cow;
 
 use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_runtime::{
-    Change, ChangeContext, ChangeReason, ChangeSource, FocusManager, HitId, Layer, LayerEvent,
-    LayerId, LayerSlot, LayerStack,
+    AccessibilityRole, Action, Change, ChangeContext, ChangeReason, ChangeSource, ControlMetadata,
+    FocusManager, HitId, Layer, LayerEvent, LayerId, LayerSlot, LayerStack,
 };
 use lunatui_theme::Token;
 
-use crate::{BorderType, Popup, RenderCx, Widget};
+use crate::{BorderType, ItemControls, Popup, RenderCx, Widget};
 
 const DEFAULT_WIDTH: u16 = 50;
 const SIDE: u16 = 2;
@@ -86,6 +86,71 @@ impl DialogClosed {
     pub const fn outcome(&self) -> DialogOutcome {
         self.outcome
     }
+}
+
+/// One named control of an open [`Dialog`], for an agent. [`Dialog::controls`] registers them
+/// with [`ItemControls`] ids `first + index`, so the app turns a request's id into a control with
+/// [`from_index`](Self::from_index) and passes it to [`DialogState::act`].
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DialogControl {
+    /// The panel itself: role `Dialog`, named by the title, with the kind as its value.
+    Panel,
+    /// The prompt's text field: role `TextInput`, with the text as its value.
+    Field,
+    /// The cancel button: role `Button`, named by its label.
+    Cancel,
+    /// The confirm button, or the alert's only button: role `Button`, named by its label.
+    Confirm,
+}
+
+impl DialogControl {
+    /// The offset of this control's id from the first id given to [`ItemControls::new`].
+    #[must_use]
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Panel => 0,
+            Self::Field => 1,
+            Self::Cancel => 2,
+            Self::Confirm => 3,
+        }
+    }
+
+    /// The control at `index`, as [`index`](Self::index) numbers them.
+    #[must_use]
+    pub const fn from_index(index: usize) -> Option<Self> {
+        match index {
+            0 => Some(Self::Panel),
+            1 => Some(Self::Field),
+            2 => Some(Self::Cancel),
+            3 => Some(Self::Confirm),
+            _ => None,
+        }
+    }
+
+    /// The control that holds this focus.
+    #[must_use]
+    pub const fn from_focus(focus: DialogFocus) -> Self {
+        match focus {
+            DialogFocus::Input => Self::Field,
+            DialogFocus::Cancel => Self::Cancel,
+            DialogFocus::Confirm => Self::Confirm,
+        }
+    }
+}
+
+/// What an agent's request did to a [`DialogState`], from [`DialogState::act`].
+#[non_exhaustive]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DialogAct {
+    /// Focus moved to a control of the dialog.
+    Moved,
+    /// The dialog was answered or dismissed and is closed. Apply the action only for
+    /// [`DialogOutcome::Confirmed`].
+    Answered(DialogClosed),
+    /// The agent replaced the prompt's text and focus is on the field. The app owns the text:
+    /// store it and move the caret, as for typed text.
+    Text(String),
 }
 
 /// Whether a [`Dialog`] is open and which of its controls has focus, kept by the app between
@@ -256,6 +321,89 @@ impl DialogState {
         })
     }
 
+    /// The control with focus, as [`Dialog::controls`] registers it, for the focused id in an
+    /// agent snapshot: `first + control.index()`.
+    #[must_use]
+    pub const fn focused_control(&self) -> Option<DialogControl> {
+        if self.kind.is_some() {
+            Some(DialogControl::from_focus(self.focus))
+        } else {
+            None
+        }
+    }
+
+    /// Applies an agent's request to one named control, with the same results as the gestures a
+    /// person uses.
+    ///
+    /// - `Focus` on the field or a button moves focus there, as Tab does.
+    /// - `Activate` on a button answers it as a click does: Cancel cancels, Confirm confirms.
+    /// - `Dismiss` on the panel cancels as Esc does. Both close the layer and give focus back to
+    ///   the opener.
+    /// - `SetValue` on the field of a prompt focuses it and reports the text; the app stores it.
+    ///
+    /// Anything else, a control this dialog does not have, or a closed dialog is
+    /// [`Change::ignored`]. `context` carries the agent's provenance and the app's policy, which
+    /// can veto the action before any state changes. A confirm button marked destructive is held
+    /// for confirmation by the agent itself, so only a confirmed request reaches here.
+    pub fn act(
+        &mut self,
+        control: DialogControl,
+        action: &Action,
+        layers: &mut LayerStack,
+        focus: &mut FocusManager,
+        mut context: ChangeContext<'_>,
+    ) -> Change<DialogAct> {
+        let Some(kind) = self.kind else {
+            return Change::ignored();
+        };
+        let target = match control {
+            DialogControl::Panel => None,
+            DialogControl::Field => Some(DialogFocus::Input),
+            DialogControl::Cancel => Some(DialogFocus::Cancel),
+            DialogControl::Confirm => Some(DialogFocus::Confirm),
+        };
+        if target.is_some_and(|target| !kind.order().contains(&target)) {
+            return Change::ignored();
+        }
+        let reason = action.reason();
+        match (target, action) {
+            (None, Action::Dismiss) => {
+                let closed = DialogClosed {
+                    outcome: DialogOutcome::Cancelled,
+                };
+                context.apply(reason, DialogAct::Answered(closed), || {
+                    self.close(DialogOutcome::Cancelled);
+                    self.slot.close(layers, focus);
+                })
+            }
+            (Some(target), Action::Focus) => context.apply(reason, DialogAct::Moved, || {
+                self.focus = target;
+            }),
+            (Some(DialogFocus::Input), Action::SetValue(text)) => {
+                context.apply(reason, DialogAct::Text(text.clone()), || {
+                    self.focus = DialogFocus::Input;
+                })
+            }
+            (Some(target @ (DialogFocus::Cancel | DialogFocus::Confirm)), Action::Activate) => {
+                let outcome = if target == DialogFocus::Cancel {
+                    DialogOutcome::Cancelled
+                } else {
+                    DialogOutcome::Confirmed
+                };
+                context.apply(
+                    answer_reason(outcome),
+                    DialogAct::Answered(DialogClosed { outcome }),
+                    || {
+                        self.focus = target;
+                        self.close(outcome);
+                        self.slot.close(layers, focus);
+                    },
+                )
+            }
+            _ => Change::ignored(),
+        }
+    }
+
     /// Reports the dialog as cancelled when the stack closed its layer since the last call, as
     /// Esc does.
     pub fn sync(&mut self, layers: &LayerStack, receipt: &LayerEvent) -> Change<DialogClosed> {
@@ -318,6 +466,7 @@ fn answer_reason(outcome: DialogOutcome) -> ChangeReason {
 #[derive(Clone, Debug)]
 pub struct Dialog<'a> {
     popup: Popup<Body<'a>>,
+    controls: Option<ItemControls>,
 }
 
 #[derive(Clone, Debug)]
@@ -350,6 +499,7 @@ impl<'a> Dialog<'a> {
         };
         Self {
             popup: Popup::new(body).title(title).backdrop(0.55),
+            controls: None,
         }
     }
 
@@ -440,6 +590,19 @@ impl<'a> Dialog<'a> {
         self
     }
 
+    /// Registers the open dialog as named controls an agent can find: the panel (role `Dialog`,
+    /// named by the title, its value the kind), the prompt's field (`TextInput`, named by the
+    /// title, its value the text) and each button (`Button`, named by its label). The id of each
+    /// is `first + DialogControl::index()`. Give the controls the dialog's
+    /// [`layer`](ItemControls::layer). The confirm button is marked destructive with
+    /// [`destructive`](Self::destructive), so an agent's request waits for the app's
+    /// confirmation. Drawing does not change.
+    #[must_use]
+    pub const fn controls(mut self, controls: ItemControls) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
     /// The kind of dialog.
     #[must_use]
     pub fn kind(&self) -> DialogKind {
@@ -470,9 +633,63 @@ impl<'a> Dialog<'a> {
     }
 }
 
+impl Dialog<'_> {
+    fn register(&self, controls: ItemControls, area: Rect, cx: &mut RenderCx<'_>) {
+        let panel = self.popup.area(area);
+        let body = self.popup.content();
+        let title = self
+            .popup
+            .title_text()
+            .filter(|title| !title.trim().is_empty());
+        let name = title.unwrap_or("Dialog");
+        let kind = match body.kind {
+            DialogKind::Alert => "alert",
+            DialogKind::Confirm => "confirm",
+            DialogKind::Prompt => "prompt",
+        };
+        let layer = controls.layer;
+        if let Some(id) = controls.id(DialogControl::Panel.index()) {
+            cx.register_control(Some(id), panel, controls.z, || {
+                ControlMetadata::new(name, AccessibilityRole::Dialog)
+                    .layer(layer)
+                    .value(kind)
+            });
+        }
+        let layout = body.layout(inside(panel));
+        let z = controls.z.saturating_add(1);
+        if let (Some(field), Some(id)) = (layout.input, controls.id(DialogControl::Field.index())) {
+            cx.register_control(Some(id), field, z, || {
+                ControlMetadata::new(title.unwrap_or("Answer"), AccessibilityRole::TextInput)
+                    .layer(layer)
+                    .value(body.text.as_ref())
+            });
+        }
+        for (focus, cells) in body.buttons(layout.buttons) {
+            let label = match focus {
+                DialogFocus::Cancel => body.cancel.as_ref(),
+                DialogFocus::Input | DialogFocus::Confirm => body.confirm.as_ref(),
+            };
+            let control = DialogControl::from_focus(focus);
+            if label.trim().is_empty() || cells.width == 0 || cells.height == 0 {
+                continue;
+            }
+            if let Some(id) = controls.id(control.index()) {
+                cx.register_control(Some(id), cells, z, || {
+                    ControlMetadata::new(label, AccessibilityRole::Button)
+                        .layer(layer)
+                        .destructive(body.destructive && focus == DialogFocus::Confirm)
+                });
+            }
+        }
+    }
+}
+
 impl Widget for Dialog<'_> {
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
         self.popup.render(area, cx);
+        if let Some(controls) = self.controls {
+            self.register(controls, area, cx);
+        }
     }
 
     fn measure(&self, avail: Size) -> Size {

@@ -10,10 +10,10 @@ A destructive confirmation with Cancel and Continue buttons.
 | Crate | `lunatui-dialog` |
 | Feature | always on |
 | Source | `lunatui-dialog/src/lib.rs` (`AlertDialog`) |
-| Role | none |
-| Agent actions | none |
+| Role | `Dialog` for the panel; `Button` for Cancel and the action |
+| Agent actions | `dismiss` on the panel; `focus`, `activate` on a button |
 | State | `DialogState` |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
@@ -52,6 +52,7 @@ let discard = state.click(hit, &mut layers, &mut focus)
 | `destructive` | true | Use the `fail` color for the affirmative action. |
 | `state` | Confirm focused | Paint the focus held by the supplied `DialogState`. |
 | `width` | 52 columns | Set panel width including the border. |
+| `controls` | None | Register the panel and both buttons as named controls. |
 | `backdrop` | 0.55 | Set the fraction by which to fade the screen toward `surface.0`. |
 
 ## Appearance and states
@@ -68,7 +69,7 @@ Use the shared `DialogState` with `DialogKind::Confirm` so both buttons can rece
 
 ## Named control and agent
 
-The panel and its buttons have no built-in named targets. To expose these choices, register application-owned named buttons and map their activation requests to the matching `DialogFocus` through `click_with`. Only a confirmed outcome should perform the destructive action.
+`AlertDialog::controls(ItemControls::new(first_id))` registers the open panel (role `Dialog`, named by the title, value `confirm`) and its two buttons (role `Button`, named by their labels), with ids from `DialogControl::index`. The action button is marked destructive while `destructive` is on, which is the default, so an agent's `activate` on it is held until the application confirms it. Only a confirmed outcome should perform the destructive action. `focus` on a button moves focus, `activate` on Cancel cancels, and `dismiss` on the panel cancels as Escape does. Apply each request with `DialogState::act`, as the [canonical Dialog](dialog.md#named-control-and-agent) describes.
 
 ## Limits and edge cases
 
@@ -88,3 +89,4 @@ The panel and its buttons have no built-in named targets. To expose these choice
 - `lunatui-dialog/tests/dialog.rs::an_alert_dialog_defaults_to_cancel_and_a_danger_action`
 - `lunatui-dialog/tests/dialog.rs::clicks_find_the_button_and_close_the_dialog`
 - `lunatui-dialog/tests/dialog.rs::a_non_destructive_alert_dialog_uses_the_ring`
+- `lunatui-dialog/tests/dialog.rs::an_alert_dialog_holds_its_destructive_action_for_the_app`

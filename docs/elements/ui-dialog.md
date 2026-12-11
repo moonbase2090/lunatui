@@ -10,10 +10,10 @@ The design-system Dialog wraps the core modal and uses the design system’s rou
 | Crate | `lunatui-dialog` |
 | Feature | always on |
 | Source | `lunatui-dialog/src/lib.rs` (`Dialog`) |
-| Role | none |
-| Agent actions | none |
+| Role | `Dialog` for the panel; `TextInput` for the prompt field and `Button` for each button |
+| Agent actions | `dismiss` on the panel; `focus`, `set_value` on the field; `focus`, `activate` on a button |
 | State | `DialogState` |
-| Checked at | 0.1.46 |
+| Checked at | 0.1.51 |
 
 ## When to use
 
@@ -52,6 +52,7 @@ let answer = state.click(target, &mut layers, &mut focus).into_value();
 | `width` | 52 columns | Set the panel width including its border. |
 | `state` | First focus for the kind | Show the current `DialogState` focus when the dialog has that control. |
 | `border_type` | Rounded | Set the border glyphs. |
+| `controls` | None | Register the panel, field and buttons as named controls. |
 | `backdrop` | 0.55 | Fade the screen toward `surface.0` by a fraction from zero to one. |
 
 ## Appearance and states
@@ -68,7 +69,7 @@ Keep the re-exported `DialogState` in the application and open it with the widge
 
 ## Named control and agent
 
-The dialog and its painted controls register no named controls. The title and button labels alone give an agent no target. To expose a decision, register an application-owned named button while the dialog is open. Drain its activation request, map its id to `DialogFocus::Cancel` or `DialogFocus::Confirm`, and call `click_with` with agent provenance. Apply the decision only after an accepted close.
+`Dialog::controls` forwards to the [canonical Dialog](dialog.md#named-control-and-agent), and the design-system crate re-exports `DialogControl` and `DialogAct` with `ItemControls`. The controls, their roles and names, `DialogState::act` and the destructive-confirm rule are the same. Only a `DialogOutcome::Confirmed` answer should perform the action.
 
 ## Limits and edge cases
 
@@ -90,3 +91,4 @@ The dialog and its painted controls register no named controls. The title and bu
 - `lunatui-dialog/tests/dialog.rs::state_moves_focus_between_the_buttons`
 - `lunatui-dialog/tests/dialog.rs::the_panel_stays_inside_a_small_area`
 - `lunatui-dialog/tests/dialog.rs::a_prompt_shows_its_text_or_placeholder`
+- `lunatui-dialog/tests/dialog.rs::the_design_system_dialog_registers_the_same_named_controls`

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use lunatui_core::{Attrs, Color, Rect, Size, Style};
+use lunatui_runtime::{AccessibilityRole, Act, Action, ControlMetadata, HitId, LayerId, Outcome};
 use lunatui_theme::Token;
 
 use crate::render_cx::clip_to_coordinates;
@@ -97,8 +98,9 @@ impl PopupState {
     /// Moves the popup by `columns` and `rows`, which may be negative.
     pub fn move_by(&mut self, columns: i32, rows: i32) {
         if let Some(area) = self.area {
-            let shift =
-                |at: u16, by: i32| u16::try_from((i32::from(at) + by).max(0)).unwrap_or(u16::MAX);
+            let shift = |at: u16, by: i32| {
+                u16::try_from(i32::from(at).saturating_add(by).max(0)).unwrap_or(u16::MAX)
+            };
             self.place(shift(area.x, columns), shift(area.y, rows));
         }
     }
@@ -119,6 +121,24 @@ impl PopupState {
         if let Some(area) = &mut self.area {
             area.x = x;
             area.y = y;
+        }
+    }
+}
+
+impl Act for PopupState {
+    fn act(&mut self, action: &Action) -> Outcome {
+        let before = *self;
+        match *action {
+            Action::MoveBy { columns, rows } if self.area.is_some() => {
+                self.move_by(columns, rows);
+            }
+            Action::Reset => self.reset(),
+            _ => return Outcome::Ignored,
+        }
+        if *self == before {
+            Outcome::Handled
+        } else {
+            Outcome::Changed
         }
     }
 }
@@ -146,6 +166,7 @@ pub struct Popup<W> {
     style: Option<Style>,
     border_style: Option<Style>,
     title_style: Option<Style>,
+    control: Option<(HitId, Option<LayerId>, u16)>,
 }
 
 impl<W> Popup<W> {
@@ -164,6 +185,35 @@ impl<W> Popup<W> {
             style: None,
             border_style: None,
             title_style: None,
+            control: None,
+        }
+    }
+
+    /// Registers the panel with the attached hit map. Use the title as its accessible name,
+    /// or `Popup` when no title is set. Use [`PopupState`] to apply agent actions for this id.
+    #[must_use]
+    pub const fn control(mut self, id: HitId, layer: Option<LayerId>, z: u16) -> Self {
+        self.control = Some((id, layer, z));
+        self
+    }
+
+    pub(crate) fn register(&self, area: Rect, cx: &mut RenderCx<'_>, role: AccessibilityRole) {
+        if let Some((id, layer, z)) = self.control {
+            cx.register_control(Some(id), area, z, || {
+                let fallback = if role == AccessibilityRole::Popover {
+                    "Popover"
+                } else {
+                    "Popup"
+                };
+                let name = self
+                    .title
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty());
+                ControlMetadata::new(name.unwrap_or(fallback), role)
+                    .disabled(self.state == WidgetState::Disabled)
+                    .layer(layer)
+            });
         }
     }
 
@@ -172,6 +222,10 @@ impl<W> Popup<W> {
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
         self
+    }
+
+    pub(crate) fn title_text(&self) -> Option<&str> {
+        self.title.as_deref()
     }
 
     /// Content size inside the border.
@@ -398,7 +452,9 @@ impl<W: Widget> Widget for Popup<W> {
         if area.width == 0 || area.height == 0 {
             return;
         }
-        self.draw(area, self.area(area), cx);
+        let panel = self.area(area);
+        self.register(panel, cx, AccessibilityRole::Popup);
+        self.draw(area, panel, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

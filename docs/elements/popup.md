@@ -53,6 +53,7 @@ panel.render(screen, &mut cx);
 | `title` | None | Write a title on the top border. |
 | `size` | Child measurement | Set the content width and height inside the border. |
 | `state` | `Normal` | Set the border and title interaction colors. |
+| `control` | none | Register the drawn panel by id, layer and depth for movement and reset requests. |
 | `border_type` | Rounded | Choose border glyphs. |
 | `style` | Theme panel style | Set the panel foreground and background. |
 | `border_style` | State color | Override the border style. |
@@ -75,7 +76,7 @@ The panel clears its cells with `text.primary` on `surface.1`. Content inherits 
 
 ## Named control and agent
 
-Popup exposes no named action for opening, dragging or dismissing it. Register the opener or a control inside the panel with its own name and role. Handle that control’s request in the application, updating visibility or position as appropriate.
+Call `Popup::control(id, layer, z)` to register the panel at its drawn rectangle. Its title supplies the name. Apply `MoveBy { columns, rows }` and `Reset` requests to `PopupState` with `request.apply`. The next render uses the same placement and bounds as a pointer drag. Use named buttons for application-owned opening and closing.
 
 ## Limits and edge cases
 
@@ -84,6 +85,7 @@ Popup exposes no named action for opening, dragging or dismissing it. Register t
 | No previous frame | A press has no recorded area to grab. | `no test yet` |
 | Panel larger than the screen | The frame fills the drawing area. | `lunatui-widgets/tests/popup.rs::a_popup_larger_than_the_area_fills_it` |
 | Border uses all available cells | The child skips drawing. | `lunatui-widgets/tests/popup.rs::content_is_not_drawn_when_the_border_leaves_no_room` |
+| Agent moves and resets the panel | Hit testing follows the drawn bounds. Reset returns to the original placement. | `lunatui-widgets/tests/agent_floating_feedback.rs::a_named_popup_moves_and_resets_with_the_same_bounds_as_a_pointer_drag` |
 
 ## Related
 

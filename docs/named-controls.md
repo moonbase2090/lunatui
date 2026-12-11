@@ -150,6 +150,7 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `SplitTree` | `Pane` (`Focus`, `Toggle`, `Close`) per pane shown and, with `split-keys`, `Splitter` (`Focus`, `Resize`) per divider, with `SplitTree::controls` | `tree.act_pane(pane, &action)`: `Toggle` zooms a pane or leaves zoom, `Close` removes it; `tree.act_divider(divider, &action, area)`: `Resize(cells)` moves the divider as the resize keys do |
 | `Table` | `ListItem` (`Select`, `Activate`, `Toggle`) per drawn row and `ColumnHeader` (`Focus`, `Activate`, `SetValue`) per header, with `Table::controls(TableControls)`; `Table` (`Focus`, `Scroll`, `Toggle`) for the viewport | `state.act(row, &action)`: `Select` puts the cursor on a row and drops any range, `Toggle` extends the range to it; `state.act_header(&source, column, columns, &action)`: `Activate` sorts by the column or reverses it, `SetValue` sets its width in cells; `state.act_viewport(&action)`: `Scroll` moves the view, `Toggle` selects every row or drops the range |
 | `DatePicker` | `Calendar` (`SetValue`) | `picker.act(&mut cursor, &mut selected, &action)`: text as `YYYY-MM-DD`; a date outside the bounds, or a disabled picker, is refused |
+| `Dialog`, `AlertDialog` | `Dialog` (`Dismiss`) for the panel, `TextInput` (`Focus`, `SetValue`) for a prompt's field and `Button` (`Focus`, `Activate`) per button, with `Dialog::controls` | `state.act(control, &action, layers, focus, context)`: `Activate` on a button answers as a click does, `Dismiss` cancels as Escape does, `SetValue` returns the text for the app to store; a destructive confirm is held for the app's confirmation |
 | `RadioGroup` | `RadioButton` (`Select`), one per option | `group.act(&mut selected, index, &action)`: the option's index from `option_areas`; a disabled option is refused |
 | `Select` | `ComboBox` (`SetValue`) | `select.act(&mut chosen, &action)`: the exact option label; `Activate` is the app's layer, so it is ignored |
 | `TagInput` | `TagInput` (`SetValue`, `Activate`) | `TagState`: `SetValue` replaces the typed text, `Activate` commits it as a tag |
@@ -162,6 +163,12 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | A scrollable `Table` | `Table` (`Scroll`; also `Toggle` when it reports a checked state) | the same `ScrollPosition` |
 | A scrollable `List` | `List` (`Focus`, `Scroll`) | the same `ScrollPosition`, built from the list's first visible row |
 | A scrollable `Tree` | `Tree` (`Focus`, `Scroll`, `Toggle`) | the same `ScrollPosition`; the checked state says whether every branch is open |
+| `Popup` | `Popup` (`MoveBy`, `Reset`) | `PopupState`, using the same bounds as pointer movement |
+| `Popover` | `Popover` (`Dismiss`) | `PopoverState::act`, which gives focus back to the opener on dismissal |
+| `ToastStack` | `Toast` (`Dismiss`) for each visible toast | `ToastStack::act` with the toast id and current time |
+| `NotificationCenter` | `List` (`Focus`, `Scroll`) for the history and `Notification` (`Select`, `Activate`, `Dismiss`) for each visible entry | `NotificationLog::act`; activating an entry selects it and marks it read |
+
+Treat toast messages and notification names as untrusted application data. Their text can come from external sources.
 
 `Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
 negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs

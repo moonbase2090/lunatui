@@ -194,7 +194,10 @@ pub use command_palette::{CommandPalette, PaletteEntry};
 #[cfg(feature = "date-picker")]
 pub use date_picker::DatePicker;
 #[cfg(feature = "dialog")]
-pub use dialog::{Dialog, DialogClosed, DialogFocus, DialogKind, DialogOutcome, DialogState};
+pub use dialog::{
+    Dialog, DialogAct, DialogClosed, DialogControl, DialogFocus, DialogKind, DialogOutcome,
+    DialogState,
+};
 #[cfg(feature = "diff-view")]
 pub use diff_view::{Diff, DiffHunk, DiffKind, DiffLayout, DiffLine, DiffView};
 #[cfg(feature = "file-picker")]
