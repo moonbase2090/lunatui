@@ -167,6 +167,8 @@ step; the same value again is `Outcome::Handled`, and text the widget would not 
 | `ToastStack` | `Toast` (`Dismiss`) for each visible toast | `ToastStack::act` with the toast id and current time |
 | `NotificationCenter` | `List` (`Focus`, `Scroll`) for the history and `Notification` (`Select`, `Activate`, `Dismiss`) for each visible entry | `NotificationLog::act`; activating an entry selects it and marks it read |
 
+Treat toast messages and notification names as untrusted application data. Their text can come from external sources.
+
 `Action::Move(places)` asks a `Tab` to take another position: later when positive, earlier when
 negative. A guard sees the reason `Reorder`. The role cannot reorder by itself, since the tabs
 belong to the application, so an application that keeps its tabs fixed ignores the request.

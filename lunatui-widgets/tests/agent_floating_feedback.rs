@@ -8,9 +8,11 @@ use std::time::Duration;
 
 use lunatui_core::{ClusterTable, Grid, Rect, Size};
 use lunatui_runtime::{
-    AccessibilityRole as Role, ActError, ActWith, Action, ActionKind, Agent, ChangeReason,
-    ChangeSource, FocusManager, HitId, HitMap, LayerStack, Outcome, Request, Selector,
+    AccessibilityRole as Role, ActError, ActWith, Action, ActionKind, Agent, ChangeDetails,
+    ChangeReason, ChangeSource, ControlState, FocusManager, HitId, HitMap, LayerStack, Outcome,
+    Request, Selector,
 };
+use lunatui_term::{Event, KeyCode, KeyEvent};
 use lunatui_theme::{Theme, Variant};
 use lunatui_widgets::{
     ItemControls, NotificationCenter, NotificationId, NotificationLog, Paragraph, Popover,
@@ -113,7 +115,7 @@ fn a_named_popover_dismisses_its_own_layer_and_restores_anchor_focus() -> Result
     let hits = draw(|cx| panel.render(SCREEN, cx));
     let selector = Selector::new(Role::Popover, "Filters").layer(Some(layer));
     let action = request(&hits, selector, Action::Dismiss)?;
-    let mut veto = |details: &mut lunatui_runtime::ChangeDetails| details.cancel = true;
+    let mut veto = |details: &mut ChangeDetails| details.cancel = true;
     let canceled = state.act(
         &mut layers,
         &mut focus,
@@ -133,6 +135,47 @@ fn a_named_popover_dismisses_its_own_layer_and_restores_anchor_focus() -> Result
 
     let no_room = draw(|cx| panel.render(Rect::new(0, 0, 2, 2), cx));
     assert_eq!(Agent::snapshot(&no_room, None).controls(), []);
+    Ok(())
+}
+
+#[test]
+fn a_queued_popover_dismiss_leaves_an_escape_receipt_for_sync() -> Result<(), Box<dyn Error>> {
+    let mut state = PopoverState::new();
+    let mut layers = LayerStack::new();
+    let mut focus = FocusManager::new();
+    let opener = HitId(1);
+    let panel_id = HitId(2);
+    let anchor = Rect::new(1, 1, 8, 1);
+    state.open(&mut layers, anchor, Some(opener));
+    let layer = state.layer().ok_or("open popover")?;
+    let panel = Popover::new(Paragraph::new("Show archived items"), anchor)
+        .title("Filters")
+        .size(Size::new(20, 1))
+        .control(panel_id, layer, layers.z(layer).ok_or("layer depth")?);
+    let panel_area = panel.area(SCREEN).ok_or("panel fits")?;
+    state.place(&mut layers, Some(panel_area));
+    focus.register(opener, anchor);
+    focus.register(panel_id, panel_area);
+    focus.focus(panel_id);
+    let hits = draw(|cx| panel.render(SCREEN, cx));
+    let dismiss = request(
+        &hits,
+        Selector::new(Role::Popover, "Filters").layer(Some(layer)),
+        Action::Dismiss,
+    )?;
+
+    let escape = layers.handle(&Event::Key(KeyEvent::press(KeyCode::Esc)), &mut focus);
+    assert!(layers.get(layer).is_none());
+    assert_eq!(focus.focused(), Some(opener));
+    let ignored = state.act(&mut layers, &mut focus, &dismiss.action, dismiss.context());
+    assert!(!ignored.is_taken());
+    assert_eq!(focus.focused(), Some(opener));
+    let synced = state.sync(&layers, &escape);
+    assert_eq!(
+        synced.details().map(ChangeDetails::reason),
+        Some(ChangeReason::Escape(layer))
+    );
+    assert!(!state.is_open());
     Ok(())
 }
 
@@ -199,25 +242,26 @@ fn toast_actions_target_visible_stable_ids_and_ignore_an_expired_request()
     Ok(())
 }
 
+fn notification_hits(log: &NotificationLog, selected: Option<usize>, state: WidgetState) -> HitMap {
+    draw(|cx| {
+        NotificationCenter::new(log)
+            .controls(HitId(20), ItemControls::new(HitId(30)))
+            .selected(selected)
+            .state(state)
+            .render(Rect::new(0, 0, 40, 4), cx);
+    })
+}
+
 #[test]
 fn notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids()
 -> Result<(), Box<dyn Error>> {
     let mut log = NotificationLog::new(10);
     let old = log.push(ToastKind::Info, "Deploy succeeded", "09:15");
-    let middle = log.push(ToastKind::Success, "Index ready", "09:20");
+    log.push(ToastKind::Success, "Index ready", "09:20");
     let new = log.push(ToastKind::Info, "Deploy succeeded", "09:25");
+    let newest = log.push(ToastKind::Info, "Cache ready", "09:30");
     let mut selected = None;
-    let area = Rect::new(0, 0, 40, 3);
-    let render = |log: &NotificationLog, selected, state| {
-        draw(|cx| {
-            NotificationCenter::new(log)
-                .controls(HitId(20), ItemControls::new(HitId(30)))
-                .selected(selected)
-                .state(state)
-                .render(area, cx);
-        })
-    };
-    let hits = render(&log, selected, WidgetState::Normal);
+    let hits = notification_hits(&log, selected, WidgetState::Normal);
     let hidden = Selector::new(Role::Notification, "Deploy succeeded (0)");
     let current = Selector::new(Role::Notification, "Deploy succeeded (2)");
     let mut agent = Agent::new();
@@ -235,13 +279,13 @@ fn notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids()
     let scroll = request(
         &hits,
         Selector::new(Role::List, "Notifications"),
-        Action::Scroll(2),
+        Action::Scroll(3),
     )?;
     let _ = scroll.apply(
         &mut ActWith(|action: &Action| log.act(&mut selected, None, action)),
         scroll.context(),
     );
-    let hits = render(&log, selected, WidgetState::Normal);
+    let hits = notification_hits(&log, selected, WidgetState::Normal);
     let read = request(&hits, hidden, Action::Activate)?;
     let _ = read.apply(
         &mut ActWith(|action: &Action| {
@@ -251,13 +295,13 @@ fn notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids()
     );
     assert!(log.get(old).ok_or("old entry")?.read());
     assert!(!log.get(new).ok_or("new entry")?.read());
-    let disabled = render(&log, selected, WidgetState::Disabled);
+    let disabled = notification_hits(&log, selected, WidgetState::Disabled);
     assert!(matches!(
         agent.act(&disabled, hidden, Action::Dismiss),
         Err(ActError::Disabled)
     ));
 
-    let hits = render(&log, selected, WidgetState::Normal);
+    let hits = notification_hits(&log, selected, WidgetState::Normal);
     let snapshot = Agent::snapshot(&hits, None);
     assert_eq!(
         snapshot
@@ -266,9 +310,23 @@ fn notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids()
             .checked,
         Some(true)
     );
+    let middle = Selector::new(Role::Notification, "Index ready (1)");
+    let select = request(&hits, middle, Action::Select)?;
+    let _ = select.apply(
+        &mut ActWith(|action: &Action| {
+            log.act(
+                &mut selected,
+                Some(NotificationId(select.id.0 - 30)),
+                action,
+            )
+        }),
+        select.context(),
+    );
+    assert_eq!(selected, Some(2));
+    let hits = notification_hits(&log, selected, WidgetState::Normal);
     let remove = request(
         &hits,
-        Selector::new(Role::Notification, "Index ready (1)"),
+        Selector::new(Role::Notification, "Cache ready (3)"),
         Action::Dismiss,
     )?;
     let _ = remove.apply(
@@ -281,19 +339,23 @@ fn notification_actions_scroll_mark_read_and_dismiss_without_reusing_row_ids()
         }),
         remove.context(),
     );
-    assert!(log.get(middle).is_none());
+    assert!(log.get(newest).is_none());
     assert_eq!(selected, Some(1));
-    assert_eq!(
-        render(&log, selected, WidgetState::Normal).pick(38, 2),
-        Some(HitId(30))
-    );
-    log.clear();
-    let empty = render(&log, None, WidgetState::Normal);
+    let hits = notification_hits(&log, selected, WidgetState::Normal);
+    let snapshot = Agent::snapshot(&hits, None);
+    let row = snapshot.find(middle)?.ok_or("selected row is visible")?;
+    assert_eq!(hits.pick(38, 2), Some(row.id));
+    assert!(row.states.contains(&ControlState::Selected));
+    Ok(())
+}
+
+#[test]
+fn an_empty_notification_center_exposes_the_list_without_entries() {
+    let empty = notification_hits(&NotificationLog::new(1), None, WidgetState::Normal);
     let snapshot = Agent::snapshot(&empty, None);
     assert_eq!(snapshot.controls().len(), 1);
     assert_eq!(
         snapshot.controls()[0].scroll.map(|view| view.total),
         Some(0)
     );
-    Ok(())
 }
