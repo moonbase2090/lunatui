@@ -348,7 +348,6 @@ impl PixelLayer {
             }
         }
         if passthrough {
-            // tmux can forward graphics commands before it sends the updated pane cells.
             core::mem::swap(&mut self.retired, &mut self.tmux_retired);
         } else {
             for wire_id in self.retired.drain(..) {
