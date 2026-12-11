@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use lunatui_core::{Rect, Size, Style, clip_display_prefix, width};
+use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
 use lunatui_text::source::{RowBuilder, RowSource};
+use lunatui_theme::look::{Glyphs, Look, SelectionStyle};
+use lunatui_theme::{Theme, Token};
 
 #[cfg(feature = "graphite-text")]
 mod graphite;
@@ -20,7 +22,7 @@ use lunatui_runtime::{AccessibilityRole, ControlMetadata, HitId, ScrollPosition}
 pub struct List<S> {
     source: S,
     style: Style,
-    highlight: Style,
+    highlight: Option<Style>,
     offset: usize,
     selected: Option<usize>,
     highlight_symbol: Option<(&'static str, Style)>,
@@ -39,7 +41,7 @@ impl<S: RowSource> List<S> {
         Self {
             source,
             style: Style::new(),
-            highlight: Style::new(),
+            highlight: None,
             offset: 0,
             selected: None,
             highlight_symbol: None,
@@ -91,7 +93,7 @@ impl<S: RowSource> List<S> {
     /// Style for the focused row.
     #[must_use]
     pub fn highlight_style(mut self, style: Style) -> Self {
-        self.highlight = style;
+        self.highlight = Some(style);
         self
     }
 
@@ -107,18 +109,66 @@ impl<S: RowSource> List<S> {
     /// area and one cell tall; rows past the end of the source are left out.
     #[must_use]
     pub fn row_areas(&self, area: Rect) -> Vec<(usize, Rect)> {
+        self.rows_with_stride(area, 1)
+    }
+
+    /// Like [`List::row_areas`], with the theme's `[density]` spacing: each item
+    /// is followed by `density.pad_y` blank rows. Matches what [`Widget::render`] draws.
+    #[must_use]
+    pub fn row_areas_for(&self, area: Rect, theme: &Theme) -> Vec<(usize, Rect)> {
+        self.rows_with_stride(area, stride(theme.look()))
+    }
+
+    fn rows_with_stride(&self, area: Rect, stride: u16) -> Vec<(usize, Rect)> {
         let mut areas = Vec::new();
         if area.width == 0 {
             return areas;
         }
-        for y in 0..area.height {
-            let index = self.offset + usize::from(y);
+        for y in (0..area.height).step_by(usize::from(stride)) {
+            let index = self.offset + usize::from(y / stride);
             if index >= self.source.len() {
                 break;
             }
             areas.push((index, Rect::new(area.x, area.y + y, area.width, 1)));
         }
         areas
+    }
+
+    /// Style of the selected row: the caller's [`List::highlight_style`], else the
+    /// theme's `controls.selection`, else none (the classic look).
+    fn selected_style(&self, look: &Look, cx: &RenderCx<'_>) -> Style {
+        if let Some(highlight) = self.highlight {
+            return highlight;
+        }
+        match look.selection() {
+            Some(SelectionStyle::Fill) => self
+                .style
+                .fg(cx.token(Token::TextPrimary))
+                .bg(cx.token(Token::Surface1)),
+            Some(SelectionStyle::Reverse) => {
+                self.style.with_attrs(self.style.attrs.set_reverse(true))
+            }
+            Some(_) => self.style,
+            // Classic: a list without a highlight style draws the selected row unstyled.
+            None => Style::new(),
+        }
+    }
+
+    /// Marker for the selected row when the caller set no highlight symbol: the
+    /// theme's `focus.marker`, or `▌` (`>` in ASCII) for `selection = "marker"`.
+    fn theme_marker(&self, look: &Look) -> Option<char> {
+        if self.highlight_symbol.is_some() {
+            return None;
+        }
+        look.marker().or_else(|| {
+            (look.selection() == Some(SelectionStyle::Marker)).then(|| {
+                if look.glyphs() == Glyphs::Ascii {
+                    '>'
+                } else {
+                    '▌'
+                }
+            })
+        })
     }
 
     /// Focused row (selection until runtime focus wiring lands).
@@ -178,20 +228,29 @@ impl<S: RowSource> Widget for List<S> {
             return;
         }
         let end = area.x + area.width;
-        let gutter = self
-            .highlight_symbol
-            .map_or(0, |(symbol, _)| cell_width(symbol).min(area.width));
+        let look = *cx.theme().look();
+        let marker = self.theme_marker(&look);
+        let mut marker_buf = [0_u8; 4];
+        let marker_text: Option<&str> = marker.map(|marker| &*marker.encode_utf8(&mut marker_buf));
+        let gutter = match (self.highlight_symbol, marker_text) {
+            (Some((symbol, _)), _) => cell_width(symbol).min(area.width),
+            (None, Some(marker)) => cell_width(marker).saturating_add(1).min(area.width),
+            (None, None) => 0,
+        };
+        let inset = look.density().pad_x().unwrap_or(0);
+        let stride = stride(&look);
+        let highlight = self.selected_style(&look, cx);
         let mut row = RowBuilder::default();
         self.register_scroll_control(area, cx);
         for y in 0..area.height {
             let line = area.y + y;
-            let index = self.offset + usize::from(y);
-            if index >= self.source.len() {
+            let index = self.offset + usize::from(y / stride);
+            if index >= self.source.len() || y % stride != 0 {
                 cx.fill(Rect::new(area.x, line, area.width, 1), self.style, ' ');
                 continue;
             }
             let selected = self.selected == Some(index);
-            let style = if selected { self.highlight } else { self.style };
+            let style = if selected { highlight } else { self.style };
             cx.fill(Rect::new(area.x, line, area.width, 1), style, ' ');
             self.source.row(index, &mut row);
             if let Some(controls) = self.controls {
@@ -214,7 +273,14 @@ impl<S: RowSource> Widget for List<S> {
                 let draw = clip_display_prefix(symbol, gutter);
                 cx.put_str(area.x, line, draw, decoration(style, symbol_style));
             }
-            let mut x = area.x + gutter;
+            if let (true, Some(marker)) = (selected, marker_text) {
+                let ring = Style::new()
+                    .fg(cx.token(look.focus().token()))
+                    .with_attrs(Attrs::new().set_bold(true));
+                let draw = clip_display_prefix(marker, gutter);
+                cx.put_str(area.x, line, draw, decoration(style, ring));
+            }
+            let mut x = (area.x + gutter).saturating_add(inset).min(end);
             let icon = self.icons.get(index).map(|(icon, icon_style)| {
                 let draw = clip_display_prefix(icon, end.saturating_sub(x));
                 (x, draw, decoration(style, *icon_style))
@@ -278,6 +344,11 @@ impl<S: RowSource> Widget for List<S> {
 
 fn cell_width(text: &str) -> u16 {
     u16::try_from(width(text)).unwrap_or(u16::MAX)
+}
+
+/// Rows per item: the item's row and `density.pad_y` blank rows after it.
+fn stride(look: &Look) -> u16 {
+    look.density().pad_y().unwrap_or(0).saturating_add(1)
 }
 
 fn decoration(row: Style, own: Style) -> Style {

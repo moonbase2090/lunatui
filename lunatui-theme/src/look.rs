@@ -8,7 +8,26 @@
 //! preset). A theme is resolved once when it is loaded; widgets read the result
 //! with a field access, so the look adds no per-frame work.
 
+use lunatui_core::Color;
+
 use crate::token::Token;
+
+/// `base` mixed toward `toward` by `percent` (0 to 100), rounding to nearest.
+///
+/// Only RGB colors can be mixed: with an indexed or default color this returns
+/// `None`, and widgets fall back to a mark that needs no blending.
+#[must_use]
+pub fn mix_rgb(base: Color, toward: Color, percent: u8) -> Option<Color> {
+    let (Color::Rgb(r, g, b), Color::Rgb(tr, tg, tb)) = (base, toward) else {
+        return None;
+    };
+    let weight = u16::from(percent.min(100));
+    let mix = |from: u8, to: u8| {
+        let mixed = (u16::from(from) * (100 - weight) + u16::from(to) * weight + 50) / 100;
+        u8::try_from(mixed).unwrap_or(u8::MAX)
+    };
+    Some(Color::Rgb(mix(r, tr), mix(g, tg), mix(b, tb)))
+}
 
 macro_rules! keyword {
     (

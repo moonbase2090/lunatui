@@ -5,8 +5,10 @@
 
 use std::borrow::Cow;
 
-use lunatui_core::{Attrs, Rect, Size, Style, clip_display_prefix, width};
+use lunatui_core::{Attrs, Rect, Size, Style, UnderlineStyle, clip_display_prefix, width};
 use lunatui_runtime::{AccessibilityRole, ChangeDetails, ControlMetadata, HitId, LayerId};
+use lunatui_theme::Token;
+use lunatui_theme::look::{FieldStyle, FocusStyle, Look, mix_rgb};
 use lunatui_ui_tokens::{Role, surface, text};
 use lunatui_widgets::{RenderCx, Widget};
 
@@ -336,6 +338,44 @@ impl<'a> Field<'a> {
         }
     }
 
+    /// Marks the input rows with the theme's `shape.field` and, when focused, the
+    /// `underline` and `glow` focus styles. A theme without those draws nothing here.
+    fn render_look(&self, body: Rect, look: &Look, cx: &mut RenderCx<'_>) {
+        let last_row = Rect::new(body.x, body.y + body.height - 1, body.width, 1);
+        let underline = Attrs::new().set_underline(UnderlineStyle::Single);
+        match look.shape().field() {
+            Some(FieldStyle::Filled) => {
+                cx.patch_style(body, Style::new().bg(cx.token(Token::Surface1)));
+            }
+            Some(FieldStyle::Underline) => {
+                cx.patch_style(last_row, Style::new().with_attrs(underline))
+            }
+            _ => {}
+        }
+        if !self.focused || self.is_disabled() {
+            return;
+        }
+        let ring = cx.token(look.focus().token());
+        match look.focus_style() {
+            Some(FocusStyle::Underline) => {
+                cx.patch_style(last_row, Style::new().with_attrs(underline.set_bold(true)));
+            }
+            Some(FocusStyle::Glow) => {
+                let base = match look.shape().field() {
+                    Some(FieldStyle::Filled) => cx.token(Token::Surface1),
+                    _ => cx.token(self.on.token()),
+                };
+                match mix_rgb(base, ring, look.focus().glow()) {
+                    Some(tint) => cx.patch_style(body, Style::new().bg(tint)),
+                    None => {
+                        cx.patch_style(body, Style::new().with_attrs(Attrs::new().set_bold(true)))
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn body_rows(&self, avail: Size) -> u16 {
         self.body.map_or(0, |b| b.measure(avail).height.max(1))
     }
@@ -349,8 +389,9 @@ impl Widget for Field<'_> {
         }
         let page = surface(cx, self.on);
         cx.fill(area, page, ' ');
+        let look = *cx.theme().look();
         let label_color = if self.focused {
-            cx.token(Role::Ring.token())
+            cx.token(look.focus().token())
         } else {
             text(cx, Role::Foreground).fg
         };
@@ -377,6 +418,11 @@ impl Widget for Field<'_> {
                 Rect::new(area.x, area.y.saturating_add(1), area.width, body_rows),
                 cx,
                 self.focused,
+            );
+            self.render_look(
+                Rect::new(area.x, area.y.saturating_add(1), area.width, body_rows),
+                &look,
+                cx,
             );
         }
         self.register(

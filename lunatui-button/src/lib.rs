@@ -3,7 +3,9 @@
 
 #![doc = include_str!("../README.md")]
 
-use lunatui_core::{Attrs, Rect, Size, Style, UnderlineStyle, clip_display_prefix, width};
+use lunatui_core::{Attrs, Color, Rect, Size, Style, UnderlineStyle, clip_display_prefix, width};
+use lunatui_theme::Token;
+use lunatui_theme::look::{ButtonStyle, Caps, FocusStyle, Glyphs, Look, mix_rgb};
 use lunatui_ui_tokens::{Role, Tone, surface};
 use lunatui_widgets::{RenderCx, Widget};
 
@@ -82,7 +84,7 @@ const fn inset(on: Role) -> Role {
 fn paint(
     area: Rect,
     label: &str,
-    brackets: bool,
+    edges: Option<(&str, &str)>,
     style: Style,
     edge: Style,
     cx: &mut RenderCx<'_>,
@@ -97,9 +99,50 @@ fn paint(
     let x = area.x + (area.width - shown) / 2;
     let y = area.y + (area.height - 1) / 2;
     cx.put_str(x, y, text, style);
-    if brackets && area.width >= 2 {
-        cx.put_str(area.x, y, "[", edge);
-        cx.put_str(area.x + area.width - 1, y, "]", edge);
+    if let (Some((left, right)), true) = (edges, area.width >= 2) {
+        cx.put_str(area.x, y, left, edge);
+        cx.put_str(area.x + area.width - 1, y, right, edge);
+    }
+}
+
+/// `mark`'s color and attributes on the page background.
+fn on_page(page: Style, mark: Style) -> Style {
+    page.fg(mark.fg).with_attrs(mark.attrs)
+}
+
+/// Resting style of a primary button under the theme's `controls.button`.
+fn primary(cx: &RenderCx<'_>, look: &Look, on: Role) -> Option<Style> {
+    let accent = cx.token(Token::Accent);
+    let bold = Attrs::new().set_bold(true);
+    Some(match look.controls().button()? {
+        ButtonStyle::Solid => return None,
+        ButtonStyle::Soft => Style::new()
+            .fg(accent)
+            .bg(cx.token(Role::Card.token()))
+            .with_attrs(bold),
+        ButtonStyle::Outline | ButtonStyle::Ghost => surface(cx, on).fg(accent).with_attrs(bold),
+        _ => return None,
+    })
+}
+
+/// Edge glyphs for `caps` around a button whose resting style is `style`.
+///
+/// Filled buttons get caps drawn in the fill color on the page; outline buttons
+/// keep brackets, shaped by the caps. `None` leaves the edges to the label fill.
+fn cap_glyphs(
+    caps: Option<Caps>,
+    outline: bool,
+    filled: bool,
+) -> Option<(&'static str, &'static str)> {
+    match (caps, outline, filled) {
+        (None, true, _) | (Some(Caps::Square), true, _) => Some(("[", "]")),
+        (Some(Caps::Round | Caps::Ascii), true, _) | (Some(Caps::Ascii), false, true) => {
+            Some(("(", ")"))
+        }
+        (Some(Caps::Half), true, _) => Some(("▕", "▏")),
+        (Some(Caps::Round), false, true) => Some(("\u{e0b6}", "\u{e0b4}")),
+        (Some(Caps::Half), false, true) => Some(("▐", "▌")),
+        _ => None,
     }
 }
 
@@ -242,16 +285,110 @@ impl Widget for Button<'_> {
     }
 
     fn render(&self, area: Rect, cx: &mut RenderCx<'_>) {
-        let base = resting(cx, self.variant, self.on);
-        let ghost = matches!(self.variant, Variant::Ghost | Variant::Outline);
-        let style = state_style(cx, base, self.state, self.pressed, !ghost, self.on);
-        let edge = if matches!(self.variant, Variant::Outline) && style == base {
-            surface(cx, self.on).fg(cx.token(Role::Border.token()))
+        let look = *cx.theme().look();
+        let themed = match self.variant {
+            Variant::Default => primary(cx, &look, self.on),
+            _ => None,
+        };
+        let base = themed.unwrap_or_else(|| resting(cx, self.variant, self.on));
+        let outline = matches!(self.variant, Variant::Outline)
+            || (themed.is_some() && look.controls().button() == Some(ButtonStyle::Outline));
+        let ghost = matches!(self.variant, Variant::Ghost | Variant::Outline)
+            || (themed.is_some() && look.controls().button() != Some(ButtonStyle::Soft));
+        let focus = match (self.state, self.pressed) {
+            (WidgetState::Focused, false) => look.focus_style(),
+            _ => None,
+        };
+        let style = match focus {
+            Some(_) => base,
+            None => state_style(cx, base, self.state, self.pressed, !ghost, self.on),
+        };
+        let page = surface(cx, self.on);
+        let edge = if outline && style == base {
+            page.fg(cx.token(Role::Border.token()))
         } else {
             style
         };
-        let brackets = matches!(self.variant, Variant::Outline);
-        paint(area, self.label, brackets, style, edge, cx);
+        let filled = style.bg != page.bg;
+        let edges = cap_glyphs(look.shape().caps(), outline, filled);
+        // Caps of a filled button are drawn in the fill color on the page.
+        let edge = if filled && !outline && edges.is_some() {
+            page.fg(style.bg)
+        } else {
+            edge
+        };
+        let Some(focus) = focus else {
+            paint(area, self.label, edges, style, edge, cx);
+            return;
+        };
+        let ring = cx.token(look.focus().token());
+        let mark = Style::new()
+            .fg(ring)
+            .with_attrs(Attrs::new().set_bold(true));
+        let ascii = look.glyphs() == Glyphs::Ascii;
+        match focus {
+            FocusStyle::Bracket => paint(
+                area,
+                self.label,
+                Some(("[", "]")),
+                style,
+                on_page(page, mark),
+                cx,
+            ),
+            FocusStyle::Bar => {
+                paint(area, self.label, edges, style, edge, cx);
+                let bar = if ascii { "|" } else { "▌" };
+                if area.width > 0 && area.height > 0 {
+                    cx.put_str(
+                        area.x,
+                        area.y + (area.height - 1) / 2,
+                        bar,
+                        on_page(page, mark),
+                    );
+                }
+            }
+            FocusStyle::Underline => {
+                let underline = style
+                    .attrs
+                    .set_underline(UnderlineStyle::Single)
+                    .set_bold(true);
+                paint(
+                    area,
+                    self.label,
+                    edges,
+                    style.with_attrs(underline),
+                    edge,
+                    cx,
+                );
+            }
+            FocusStyle::Glow => {
+                let base_bg = if style.bg == Color::Default {
+                    page.bg
+                } else {
+                    style.bg
+                };
+                let style = match mix_rgb(base_bg, ring, look.focus().glow()) {
+                    Some(tint) => style.bg(tint),
+                    None => style.with_attrs(style.attrs.set_bold(true)),
+                };
+                let edge = if filled && !outline && edges.is_some() {
+                    page.fg(style.bg)
+                } else {
+                    edge
+                };
+                paint(area, self.label, edges, style, edge, cx);
+            }
+            _ => {
+                // Outline and thick: the edges, or brackets when there are none, in the focus color.
+                let edges = edges.or(Some(("[", "]")));
+                let mark = if focus == FocusStyle::Thick {
+                    mark
+                } else {
+                    Style::new().fg(ring)
+                };
+                paint(area, self.label, edges, style, on_page(page, mark), cx);
+            }
+        }
     }
 
     fn measure(&self, avail: Size) -> Size {
@@ -346,7 +483,7 @@ impl Widget for Toggle<'_> {
         };
         let base = resting(cx, variant, self.on_surface);
         let style = state_style(cx, base, self.state, false, true, self.on_surface);
-        paint(area, self.label, false, style, style, cx);
+        paint(area, self.label, None, style, style, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

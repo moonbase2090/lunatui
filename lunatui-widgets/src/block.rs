@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Moonbase 2090 LLC
 // SPDX-License-Identifier: MIT
 
-use lunatui_core::{Rect, Size, Style, clip_display_prefix, symbols::border, width};
+use lunatui_core::{Attrs, Color, Rect, Size, Style, clip_display_prefix, symbols::border, width};
+use lunatui_theme::Theme;
+use lunatui_theme::look::{FocusStyle, Glyphs, Look};
 
 #[cfg(feature = "graphite-text")]
 mod graphite;
@@ -51,11 +53,12 @@ pub struct Block {
     titles_position: TitlePosition,
     borders: Borders,
     border_style: Style,
-    border_set: border::Set<'static>,
+    border_type: Option<BorderType>,
     style: Style,
-    padding: Padding,
+    padding: Option<Padding>,
     title_inset: u16,
     control: Option<HitId>,
+    focused: bool,
 }
 
 impl Default for Block {
@@ -75,11 +78,12 @@ impl Block {
             titles_position: TitlePosition::Top,
             borders: Borders::NONE,
             border_style: Style::new(),
-            border_set: BorderType::Plain.border_set(),
+            border_type: None,
             style: Style::new(),
-            padding: Padding::ZERO,
+            padding: None,
             title_inset: 0,
             control: None,
+            focused: false,
         }
     }
 
@@ -104,9 +108,24 @@ impl Block {
     }
 
     /// Border symbol set from `border_type`.
+    ///
+    /// Without this call the block takes its border from the theme's `[shape]`
+    /// table, starting from [`BorderType::Plain`]; with it, the theme's
+    /// `border` and `radius` are ignored. `glyphs = "ascii"` applies either way.
     #[must_use]
     pub fn border_type(mut self, border_type: BorderType) -> Self {
-        self.border_set = border_type.border_set();
+        self.border_type = Some(border_type);
+        self
+    }
+
+    /// Marks the block as the focused control, drawn in the theme's `[focus]` style.
+    ///
+    /// The classic look has no block focus style, so this changes nothing until a
+    /// theme sets `focus.style` or `contrast = "high"`. Apps that honor
+    /// `focus.visible = "keyboard"` pass `true` only after keyboard navigation.
+    #[must_use]
+    pub const fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
         self
     }
 
@@ -117,10 +136,10 @@ impl Block {
         self
     }
 
-    /// Inner padding.
+    /// Inner padding. Without it, [`Block::inner_for`] uses the theme's `[density]` padding.
     #[must_use]
     pub fn padding(mut self, padding: Padding) -> Self {
-        self.padding = padding;
+        self.padding = Some(padding);
         self
     }
 
@@ -210,8 +229,34 @@ impl Block {
     }
 
     /// Content rectangle inside borders, titles, and padding.
+    ///
+    /// Ignores the theme; use [`Block::inner_for`] so `[density]` padding applies.
     #[must_use]
     pub fn inner(&self, area: Rect) -> Rect {
+        self.inner_padded(area, self.padding.unwrap_or(Padding::ZERO))
+    }
+
+    /// Content rectangle for `theme`: like [`Block::inner`], but a block without its
+    /// own [`Block::padding`] is padded by the theme's `density.pad_x` columns on
+    /// each side and `density.pad_y` rows above and below. A theme without a
+    /// `[density]` table gives the same rectangle as [`Block::inner`].
+    #[must_use]
+    pub fn inner_for(&self, area: Rect, theme: &Theme) -> Rect {
+        let padding = self.padding.unwrap_or_else(|| {
+            let density = theme.look().density();
+            let x = density.pad_x().unwrap_or(0);
+            let y = density.pad_y().unwrap_or(0);
+            Padding {
+                left: x,
+                right: x,
+                top: y,
+                bottom: y,
+            }
+        });
+        self.inner_padded(area, padding)
+    }
+
+    fn inner_padded(&self, area: Rect, padding: Padding) -> Rect {
         let mut inner = area;
         if self.borders.contains(Borders::LEFT) {
             inner.x = inner.x.saturating_add(1).min(inner.x + inner.width);
@@ -227,13 +272,102 @@ impl Block {
         if self.borders.contains(Borders::BOTTOM) || self.has_title_at(TitlePosition::Bottom) {
             inner.height = inner.height.saturating_sub(1);
         }
-        inner.x = inner.x.saturating_add(self.padding.left);
-        inner.y = inner.y.saturating_add(self.padding.top);
-        let horizontal = self.padding.left.saturating_add(self.padding.right);
-        let vertical = self.padding.top.saturating_add(self.padding.bottom);
+        inner.x = inner.x.saturating_add(padding.left);
+        inner.y = inner.y.saturating_add(padding.top);
+        let horizontal = padding.left.saturating_add(padding.right);
+        let vertical = padding.top.saturating_add(padding.bottom);
         inner.width = inner.width.saturating_sub(horizontal);
         inner.height = inner.height.saturating_sub(vertical);
         inner
+    }
+
+    /// Border glyphs and style after the theme's shape and, when focused, focus style.
+    fn border_look(&self, look: &Look, cx: &RenderCx<'_>) -> (border::Set<'static>, Style) {
+        let base = self.border_type.unwrap_or(BorderType::Plain);
+        let mut set = match self.border_type {
+            Some(explicit) if look.shape().glyphs() != Some(Glyphs::Ascii) => explicit.border_set(),
+            _ => base.themed(look.shape()),
+        };
+        let Some(focus) = self.focused.then(|| look.focus_style()).flatten() else {
+            return (set, self.border_style);
+        };
+        let ascii = look.glyphs() == Glyphs::Ascii;
+        if set == crate::BLANK_BORDER && matches!(focus, FocusStyle::Outline | FocusStyle::Glow) {
+            set = if ascii {
+                crate::ASCII_BORDER
+            } else {
+                border::PLAIN
+            };
+        }
+        if focus == FocusStyle::Thick {
+            set = if ascii {
+                crate::ASCII_BORDER
+            } else {
+                border::THICK
+            };
+        }
+        let ring = cx.token(look.focus().token());
+        let mut style = self.border_style.fg(ring);
+        if matches!(focus, FocusStyle::Thick | FocusStyle::Glow) || ascii {
+            style = style.with_attrs(style.attrs.set_bold(true));
+        }
+        if focus == FocusStyle::Glow
+            && let Some(tint) = self.glow_tint(look, ring, cx)
+        {
+            style = style.bg(tint);
+        }
+        match focus {
+            FocusStyle::Outline | FocusStyle::Thick | FocusStyle::Glow => (set, style),
+            // The other styles add their own mark and keep the resting border.
+            _ => (set, self.border_style),
+        }
+    }
+
+    /// Focus marks drawn over the border: underline, bracket, bar and the glow tint.
+    fn render_focus(&self, area: Rect, look: &Look, cx: &mut RenderCx<'_>) {
+        let Some(focus) = self.focused.then(|| look.focus_style()).flatten() else {
+            return;
+        };
+        let ascii = look.glyphs() == Glyphs::Ascii;
+        let ring = cx.token(look.focus().token());
+        let mark = Style::new()
+            .fg(ring)
+            .bg(self.style.bg)
+            .with_attrs(Attrs::new().set_bold(true));
+        let left = area.x;
+        let right = area.x.saturating_add(area.width.saturating_sub(1));
+        let bottom = area.y.saturating_add(area.height.saturating_sub(1));
+        match focus {
+            FocusStyle::Underline => {
+                let glyph = if ascii { "=" } else { "━" };
+                for x in left..=right {
+                    cx.put_str(x, bottom, glyph, mark);
+                }
+            }
+            FocusStyle::Bracket if area.width >= 2 => {
+                let middle = area.y.saturating_add(area.height.saturating_sub(1) / 2);
+                cx.put_str(left, middle, "[", mark);
+                cx.put_str(right, middle, "]", mark);
+            }
+            FocusStyle::Bar => {
+                let glyph = if ascii { "|" } else { "▌" };
+                for y in area.y..=bottom {
+                    cx.put_str(left, y, glyph, mark);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The glow tint: the block's background (or `surface.0`) mixed toward the
+    /// focus color by `focus.glow` percent. Only RGB colors can be mixed, so in 256
+    /// and 16 colors there is no tint and the bold focus border is the mark.
+    fn glow_tint(&self, look: &Look, ring: Color, cx: &RenderCx<'_>) -> Option<Color> {
+        let base = match self.style.bg {
+            Color::Default => cx.token(lunatui_theme::Token::Surface0),
+            bg => bg,
+        };
+        lunatui_theme::look::mix_rgb(base, ring, look.focus().glow())
     }
 
     fn has_title_at(&self, position: TitlePosition) -> bool {
@@ -242,7 +376,13 @@ impl Block {
             .any(|entry| entry.position.unwrap_or(self.titles_position) == position)
     }
 
-    fn render_borders(&self, area: Rect, cx: &mut RenderCx<'_>) {
+    fn render_borders(
+        &self,
+        area: Rect,
+        set: border::Set<'static>,
+        border_style: Style,
+        cx: &mut RenderCx<'_>,
+    ) {
         let left = area.x;
         let top = area.y;
         let right = area.x.saturating_add(area.width.saturating_sub(1));
@@ -250,78 +390,44 @@ impl Block {
 
         if self.borders.contains(Borders::LEFT) {
             for y in top..=bottom {
-                put_symbol(
-                    cx,
-                    left,
-                    y,
-                    self.border_set.vertical_left,
-                    self.border_style,
-                );
+                put_symbol(cx, left, y, set.vertical_left, border_style);
             }
         }
         if self.borders.contains(Borders::TOP) {
             for x in left..=right {
-                put_symbol(
-                    cx,
-                    x,
-                    top,
-                    self.border_set.horizontal_top,
-                    self.border_style,
-                );
+                put_symbol(cx, x, top, set.horizontal_top, border_style);
             }
         }
         if self.borders.contains(Borders::RIGHT) {
             for y in top..=bottom {
-                put_symbol(
-                    cx,
-                    right,
-                    y,
-                    self.border_set.vertical_right,
-                    self.border_style,
-                );
+                put_symbol(cx, right, y, set.vertical_right, border_style);
             }
         }
         if self.borders.contains(Borders::BOTTOM) {
             for x in left..=right {
-                put_symbol(
-                    cx,
-                    x,
-                    bottom,
-                    self.border_set.horizontal_bottom,
-                    self.border_style,
-                );
+                put_symbol(cx, x, bottom, set.horizontal_bottom, border_style);
             }
         }
 
         let corners = [
-            (
-                Borders::LEFT | Borders::TOP,
-                left,
-                top,
-                self.border_set.top_left,
-            ),
-            (
-                Borders::RIGHT | Borders::TOP,
-                right,
-                top,
-                self.border_set.top_right,
-            ),
+            (Borders::LEFT | Borders::TOP, left, top, set.top_left),
+            (Borders::RIGHT | Borders::TOP, right, top, set.top_right),
             (
                 Borders::LEFT | Borders::BOTTOM,
                 left,
                 bottom,
-                self.border_set.bottom_left,
+                set.bottom_left,
             ),
             (
                 Borders::RIGHT | Borders::BOTTOM,
                 right,
                 bottom,
-                self.border_set.bottom_right,
+                set.bottom_right,
             ),
         ];
         for (mask, x, y, sym) in corners {
             if self.borders.contains_all(mask) {
-                put_symbol(cx, x, y, sym, self.border_style);
+                put_symbol(cx, x, y, sym, border_style);
             }
         }
     }
@@ -473,7 +579,10 @@ impl Widget for Block {
         if graphite::paint(self, area, cx) {
             return;
         }
-        self.render_borders(area, cx);
+        let look = *cx.theme().look();
+        let (set, border_style) = self.border_look(&look, cx);
+        self.render_borders(area, set, border_style, cx);
+        self.render_focus(area, &look, cx);
         self.render_titles(area, cx);
     }
 
