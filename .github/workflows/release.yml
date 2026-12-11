@@ -79,9 +79,13 @@ jobs:
             echo "Workspace version does not match the selected tag" >&2
             exit 1
           fi
-          TAG_CONTENTS="$(git cat-file tag "$TAG_REF")"
-          if ! grep -q 'BEGIN SSH SIGNATURE\|BEGIN PGP SIGNATURE' <<< "$TAG_CONTENTS"; then
-            echo "Annotated release tag has no signature block" >&2
+          SIGNERS=.github/release-signers
+          if [[ ! -f "$SIGNERS" ]] || ! grep -Eq '^[^#[:space:]]' "$SIGNERS"; then
+            echo "No trusted release signers are configured" >&2
+            exit 1
+          fi
+          if ! git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$SIGNERS" verify-tag "$TAG_REF" > /dev/null 2>&1; then
+            echo "Release tag signature is missing, invalid or not from a trusted signer" >&2
             exit 1
           fi
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
@@ -232,6 +236,26 @@ jobs:
           ref: refs/tags/${{ needs.verify.outputs.tag }}
 
       - uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify the tag signature before any credential is used
+        env:
+          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          TAG_REF="refs/tags/$TAG"
+          if [[ "$(git cat-file -t "$TAG_REF")" != tag || "$(git rev-parse HEAD)" != "$RELEASE_COMMIT" ]]; then
+            echo "Publish checkout is not the verified annotated tag" >&2
+            exit 1
+          fi
+          SIGNERS=.github/release-signers
+          if [[ ! -f "$SIGNERS" ]] || ! grep -Eq '^[^#[:space:]]' "$SIGNERS"; then
+            echo "No trusted release signers are configured" >&2
+            exit 1
+          fi
+          if ! git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$SIGNERS" verify-tag "$TAG_REF" > /dev/null 2>&1; then
+            echo "Release tag signature is missing, invalid or not from a trusted signer" >&2
+            exit 1
+          fi
 
       - name: Dry run in dependency order
         run: cargo publish --workspace --dry-run --locked
