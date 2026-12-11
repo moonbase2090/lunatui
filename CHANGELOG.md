@@ -8,6 +8,15 @@ Every PR adds its entry under **Unreleased**.
 
 ## [Unreleased]
 
+### Added
+
+- Charts can use Kitty graphics through Unicode placeholders in supported tmux and pmux panes, or use Sixel and iTerm2 inline images where supported. `Auto` uses cells when pixel graphics are unavailable. The `pixel_chart` example accepts `auto`, `kitty`, `sixel` and `iterm2`, and the README shows recordings of each protocol.
+- `Caps::protocols.raster` reports Sixel, iTerm2 inline images and confirmed Kitty placeholder support through the new `lunatui_term::RasterCapabilities` type. `ChartCapabilities::raster_mode` returns the terminal's chart raster mode.
+
+### Changed
+
+- `RenderCx::chart_render_state` uses `terminal_raster` as the name of its raster argument.
+
 ## [0.1.51] - 2026-12-11
 
 ### Added
