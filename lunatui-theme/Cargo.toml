@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 autotests = false
 
 [lints]
@@ -40,7 +42,7 @@ path = "tests/bundled_profiles.rs"
 required-features = ["color-profiles"]
 
 [dev-dependencies]
-lunatui-test = { version = "0.1.51", path = "../lunatui-test" }
+lunatui-test = { path = "../lunatui-test" }
 
 [dependencies]
 lunatui-core = { version = "0.1.51", path = "../lunatui-core" }

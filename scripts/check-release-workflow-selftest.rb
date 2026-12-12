@@ -8,6 +8,7 @@ require 'yaml'
 workflow = YAML.load_file(ARGV.fetch(0, File.expand_path('../.github/workflows/release.yml', __dir__)))
 verify = workflow.fetch('jobs').fetch('verify').fetch('steps')
 publish = workflow.fetch('jobs').fetch('publish').fetch('steps')
+crates = workflow.fetch('jobs').fetch('crates-io').fetch('steps')
 
 def step(steps, name)
   steps.find { |entry| entry['name'] == name }.fetch('run')
@@ -38,12 +39,25 @@ Dir.mktmpdir('release-workflow-selftest-') do |dir|
   git(dir, 'config', 'user.email', '322824348+mb2090@users.noreply.github.com')
   git(dir, 'config', 'commit.gpgsign', 'false')
   git(dir, 'config', 'tag.gpgsign', 'false')
+  keygen = lambda do |name|
+    path = File.join(dir, name)
+    stdout, stderr, status = Open3.capture3('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', path)
+    check(status.success?, "fixture SSH key generation failed: #{stdout}#{stderr}")
+    path
+  end
+  trusted_key = keygen.call('trusted-key')
+  untrusted_key = keygen.call('untrusted-key')
+  git(dir, 'config', 'gpg.format', 'ssh')
+  git(dir, 'config', 'user.signingkey', trusted_key)
+  FileUtils.mkdir_p(File.join(dir, '.github'))
+  signers_path = File.join(dir, '.github', 'release-signers')
+  File.write(signers_path, "# Trusted signers\nrelease-signer namespaces=\"git\" #{File.read(trusted_key + '.pub')}")
   File.write(File.join(dir, 'Cargo.toml'), "[workspace.package]\nversion = \"0.1.3\"\n")
-  git(dir, 'add', 'Cargo.toml')
+  git(dir, 'add', 'Cargo.toml', '.github/release-signers')
   git(dir, 'commit', '-qm', 'Release fixture')
   commit = git(dir, 'rev-parse', 'HEAD')
   git(dir, 'update-ref', 'refs/remotes/origin/main', commit)
-  git(dir, 'tag', '-a', 'v0.1.3', '-m', "Fixture\n\n-----BEGIN SSH SIGNATURE-----\nfixture\n-----END SSH SIGNATURE-----")
+  git(dir, 'tag', '-s', 'v0.1.3', '-m', 'Fixture')
   object = git(dir, 'rev-parse', 'refs/tags/v0.1.3')
   env = { 'TAG' => 'v0.1.3', 'GITHUB_EVENT_NAME' => 'workflow_dispatch', 'GITHUB_REF' => 'refs/heads/main',
           'EXPECTED_COMMIT' => '' }
@@ -69,6 +83,66 @@ Dir.mktmpdir('release-workflow-selftest-') do |dir|
   git(dir, 'tag', '-a', '-f', 'v0.1.3', '-m', 'Unsigned fixture')
   run_step(tag_check, dir, env, false)
   git(dir, 'update-ref', 'refs/tags/v0.1.3', object)
+
+  # The signature is checked against the committed trusted signers, not just
+  # looked for. Each tag below has its own matching version so only the
+  # signature can make the step fail.
+  signed_tag = lambda do |version, key, message = 'Fixture'|
+    git(dir, 'config', 'user.signingkey', key)
+    git(dir, 'tag', '-s', "v#{version}", '-m', message)
+    git(dir, 'config', 'user.signingkey', trusted_key)
+  end
+  at_version = lambda do |version, &block|
+    File.write(File.join(dir, 'Cargo.toml'), "[workspace.package]\nversion = \"#{version}\"\n")
+    block.call
+    git(dir, 'checkout', '--', 'Cargo.toml')
+  end
+  signed_tag.call('0.2.0', trusted_key)
+  at_version.call('0.2.0') do
+    run_step(tag_check, dir, env.merge('TAG' => 'v0.2.0'), true,
+             'commit' => commit, 'tag_object' => git(dir, 'rev-parse', 'refs/tags/v0.2.0'))
+  end
+  git(dir, 'tag', '-a', 'v0.2.1', '-m', "Marker only\n\n-----BEGIN SSH SIGNATURE-----\nfixture\n-----END SSH SIGNATURE-----")
+  git(dir, 'tag', '-a', 'v0.2.2', '-m', "Marker only\n\n-----BEGIN PGP SIGNATURE-----\nfixture\n-----END PGP SIGNATURE-----")
+  signed_tag.call('0.2.3', untrusted_key)
+  signed_tag.call('0.2.4', trusted_key)
+  signed_tag.call('0.2.5', trusted_key)
+  raw = git(dir, 'cat-file', 'tag', 'refs/tags/v0.2.4')
+  tampered = raw.sub('tag v0.2.4', 'tag v0.2.4').sub("\nFixture\n", "\nTampered\n")
+  check(tampered != raw, 'fixture did not change the signed message')
+  malformed = raw.sub(/(-----BEGIN SSH SIGNATURE-----\n.)./m) { "#{$1}A" }
+  check(malformed != raw, 'fixture did not change the signature block')
+  write_tag = lambda do |name, body|
+    stdout, stderr, status = Open3.capture3('git', '-C', dir, 'hash-object', '-t', 'tag', '-w', '--stdin', stdin_data: body + "\n")
+    check(status.success?, "fixture tag write failed: #{stderr}")
+    git(dir, 'update-ref', "refs/tags/#{name}", stdout.strip)
+  end
+  write_tag.call('v0.2.4', tampered)
+  write_tag.call('v0.2.5', malformed)
+  %w[0.2.1 0.2.2 0.2.3 0.2.4 0.2.5].each do |version|
+    at_version.call(version) { run_step(tag_check, dir, env.merge('TAG' => "v#{version}"), false) }
+  end
+  # Without a trusted signer set nothing verifies, even a tag the key signed.
+  at_version.call('0.2.0') do
+    File.write(signers_path, "# Nobody is trusted yet\n")
+    run_step(tag_check, dir, env.merge('TAG' => 'v0.2.0'), false)
+    File.delete(signers_path)
+    run_step(tag_check, dir, env.merge('TAG' => 'v0.2.0'), false)
+    git(dir, 'checkout', '--', '.github/release-signers')
+  end
+
+  # The job that holds the registry token repeats the check on its own checkout.
+  token_gate = step(crates, 'Verify the tag signature before any credential is used')
+  gate_env = { 'TAG' => 'v0.1.3', 'RELEASE_COMMIT' => commit }
+  run_step(token_gate, dir, gate_env, true)
+  run_step(token_gate, dir, gate_env.merge('RELEASE_COMMIT' => '0' * 40), false)
+  %w[0.2.1 0.2.2 0.2.3 0.2.4 0.2.5].each do |version|
+    run_step(token_gate, dir, gate_env.merge('TAG' => "v#{version}"), false)
+  end
+  File.write(signers_path, "# Nobody is trusted yet\n")
+  run_step(token_gate, dir, gate_env, false)
+  git(dir, 'checkout', '--', '.github/release-signers')
+
   File.write(File.join(dir, 'Cargo.toml'), "[workspace.package]\nversion = \"0.1.4\"\n")
   run_step(tag_check, dir, env, false)
   File.write(File.join(dir, 'Cargo.toml'), "[workspace.package]\nversion = \"0x1x3\"\n")
@@ -244,6 +318,12 @@ Dir.mktmpdir('release-metadata-selftest-') do |dir|
           'scanned or published release notes differ from prepared prose')
   end
 end
+
+gate_at = crates.index { |entry| entry['name'] == 'Verify the tag signature before any credential is used' }
+token_at = crates.index { |entry| entry.fetch('env', {}).key?('CARGO_REGISTRY_TOKEN') }
+check(gate_at && token_at && gate_at < token_at, 'the registry token is exposed before the signature gate')
+check(crates.count { |entry| entry.to_s.include?('CARGO_REGISTRY_TOKEN') } == 1, 'the registry token is used in more than one step')
+check(workflow.fetch('jobs').fetch('crates-io').fetch('needs') == 'verify', 'publishing does not wait for tag verification')
 
 publish.drop(1).each do |entry|
   check(entry['if'] == "steps.existing.outputs.exists != 'true'", 'publication step does not skip existing release')

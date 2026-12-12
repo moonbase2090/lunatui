@@ -130,6 +130,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo xtask check
 
+  release-workflow-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release gates, including the negative tag-signature cases
+        run: ruby scripts/check-release-workflow-selftest.rb
+
+  publish-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Package and verify every public crate, in dependency order
+        run: cargo publish --workspace --dry-run --locked
+
   deny:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
