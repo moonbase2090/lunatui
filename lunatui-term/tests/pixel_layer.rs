@@ -82,6 +82,78 @@ fn mode_needs_the_kitty_reply_and_no_multiplexer() {
 }
 
 #[test]
+fn kitty_placeholders_repaint_text_and_retire_only_their_own_image()
+-> Result<(), Box<dyn std::error::Error>> {
+    let image = PixelImage::new(1, 1, &PIXEL).ok_or("image")?;
+    for tmux in [false, true] {
+        let env = ProbeEnv::default()
+            .term_program("prismattyc")
+            .pmux(!tmux)
+            .multiplexer(if tmux {
+                Multiplexer::Tmux
+            } else {
+                Multiplexer::None
+            });
+        let mut caps = ProbeReply::from_replies(&env, b"\x1b_Gi=31;OK\x1b\\\x1b[6;20;10t").caps;
+        caps.protocols.raster.kitty_placeholders = tmux;
+        let mut layer = PixelLayer::from_caps(&caps);
+        let area = Rect::new(3, 2, 2, 1);
+        assert_eq!(layer.mode(), PixelMode::Kitty);
+        assert!(
+            !layer
+                .pixel_target(area)
+                .is_some_and(lunatui_image::PixelTarget::text_underlay)
+        );
+        assert_eq!(one(&mut layer, 7, 1, area, -1), [] as [u8; 0]);
+        assert_eq!(
+            one(&mut layer, 7, 1, Rect::new(0, 0, 298, 1), 0),
+            [] as [u8; 0]
+        );
+
+        let placed = text(&one(&mut layer, 7, 1, area, 0));
+        assert!(placed.contains("a=t,i=7,f=32,s=1,v=1,q=2;AQIDBA=="));
+        assert!(placed.contains("a=p,U=1,i=7,c=2,r=1,q=2"));
+        assert_eq!(placed.contains("\x1bPtmux;\x1b\x1b_G"), tmux);
+        assert!(placed.contains(
+            "\x1b[0;38;2;0;0;7m\x1b[3;4H\u{10eeee}\u{305}\u{305}\u{10eeee}\u{305}\u{30d}"
+        ));
+
+        let replacement = frame(&mut layer, |layer| {
+            layer.image(7, 2, &image, area, 0);
+            assert!(!layer.needs_cell_repaint());
+        });
+        let replacement = text(&replacement);
+        assert!(replacement.contains("a=p,U=1,i=8,c=2,r=1,q=2"));
+        assert_eq!(replacement.contains("a=d,d=I,i=7,q=2"), !tmux);
+
+        let wire_id = if tmux { 9 } else { 7 };
+        let replaced_again = text(&one(&mut layer, 7, 3, area, 0));
+        let previous_id = if tmux { 7 } else { 8 };
+        assert!(
+            replaced_again
+                .find(&format!("a=p,U=1,i={wire_id},"))
+                .zip(replaced_again.find(&format!("a=d,d=I,i={previous_id},q=2")))
+                .is_some_and(|(place, delete)| place < delete)
+        );
+
+        let moved = text(&one(&mut layer, 7, 3, Rect::new(6, 2, 2, 1), 0));
+        assert!(!moved.contains("a=t"));
+        assert!(!moved.contains("a=p"));
+        assert_eq!(moved.contains("a=d,d=I,i=8,q=2"), tmux);
+        assert!(moved.contains("\x1b[3;7H\u{10eeee}"));
+        layer.begin_frame();
+        assert!(layer.needs_cell_repaint());
+        let removed = text(layer.finish_frame());
+        let delete = format!("a=d,d=I,i={wire_id},q=2");
+        assert_eq!(removed.contains(&delete), !tmux);
+        assert!(!removed.contains('\u{10eeee}'));
+        assert!(!layer.needs_cell_repaint());
+        assert_eq!(text(layer.clear()).contains(&delete), tmux);
+    }
+    Ok(())
+}
+
+#[test]
 fn cells_mode_emits_nothing() {
     let mut layer = PixelLayer::new(PixelMode::Cells);
     assert_eq!(
@@ -599,12 +671,14 @@ fn inline_payload_is_a_real_png_with_measured_dimensions_and_original_colors()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut layer = immediate_layer(GraphicsProtocol::Iterm2);
     let source = ImageSource::rgba8(2, 2, [255, 0, 0, 255].repeat(4).into_boxed_slice())?;
+    let id = ImageId::new(8).ok_or("ID")?;
+    let area = Rect::new(3, 4, 2, 1);
     layer.begin_frame();
     assert!(layer.submit(ImageRequest::new(
-        lunatui_image::ImageId::new(8).ok_or("ID")?,
+        id,
         0,
         &source,
-        Rect::new(3, 4, 2, 1),
+        area,
         Fit::Stretch,
         0,
         255
@@ -628,6 +702,20 @@ fn inline_payload_is_a_real_png_with_measured_dimensions_and_original_colors()
     assert_eq!((info.width, info.height), (2, 2));
     assert_eq!(pixels, [255, 0, 0, 255].repeat(4));
     assert!(output.ends_with("\x1b\\\x1b8"));
+    for opacity in [255, 128] {
+        layer.begin_frame();
+        assert!(layer.submit(ImageRequest::new(
+            id,
+            0,
+            &source,
+            area,
+            Fit::Stretch,
+            0,
+            opacity,
+        )));
+        assert_eq!(layer.needs_cell_repaint(), opacity != 255);
+        assert_ne!(layer.finish_frame(), [] as [u8; 0]);
+    }
     layer.begin_frame();
     assert!(
         layer.needs_cell_repaint(),
@@ -651,10 +739,15 @@ fn sixel_uses_actual_pixels_and_retransmits_unchanged_frames()
         "\x1b7\x1b[1;1H\x1bP0;1;0q\"1;1;2;2#0;2;100;0;0#0BB$\x1b\\\x1b8"
     );
     let second = frame(&mut layer, |layer| {
-        layer.image(7, 0, &image, Rect::new(1, 1, 2, 1), 0);
+        layer.image(7, 0, &image, Rect::new(0, 0, 2, 1), 0);
+        assert!(!layer.needs_cell_repaint());
     });
-    assert!(text(&second).contains("\x1b[2;2H\x1bP0;1;0q"));
-    assert!(layer.needs_cell_repaint());
+    assert_eq!(first, second);
+    let moved = frame(&mut layer, |layer| {
+        layer.image(7, 0, &image, Rect::new(1, 1, 2, 1), 0);
+        assert!(layer.needs_cell_repaint());
+    });
+    assert!(text(&moved).contains("\x1b[2;2H\x1bP0;1;0q"));
     Ok(())
 }
 

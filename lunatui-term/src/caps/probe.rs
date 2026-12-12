@@ -12,7 +12,9 @@ use rustix::termios::OptionalActions;
 use rustix::termios::{Termios, isatty, tcgetattr, tcsetattr};
 
 use super::parse::{cursor_position_reply, from_replies, has_device_attributes};
-use super::{GraphicsProtocol, PROBE_BUDGET, ProbeEnv, ProbeReply, QUERIES};
+use super::{
+    CellPixels, GraphicsProtocol, Multiplexer, PROBE_BUDGET, ProbeEnv, ProbeReply, QUERIES,
+};
 
 /// Writes [`QUERIES`] to `fd`, reads until it can select a pixel layer or reaches [`PROBE_BUDGET`], and enables mode 2027 when it is reset.
 ///
@@ -87,9 +89,19 @@ fn restore(fd: BorrowedFd<'_>, saved: Option<&Termios>) -> io::Result<()> {
 }
 
 fn exchange(fd: BorrowedFd<'_>, env: &ProbeEnv) -> io::Result<ProbeReply> {
-    write_all(fd, QUERIES)?;
+    const KITTY_QUERY: &[u8] = b"\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\";
+    if env.multiplexer == Multiplexer::Tmux
+        && let Some(at) = QUERIES
+            .windows(KITTY_QUERY.len())
+            .position(|window| window == KITTY_QUERY)
+    {
+        write_all(fd, &QUERIES[..at])?;
+        write_all(fd, &QUERIES[at + KITTY_QUERY.len()..])?;
+    } else {
+        write_all(fd, QUERIES)?;
+    }
     let buf = collect(fd, |buf| {
-        has_device_attributes(buf) && has_pixel_layer_capabilities(&from_replies(env, buf))
+        has_pixel_layer_capabilities(&from_replies(env, buf))
     })?;
     finish(fd, env, &buf)
 }
@@ -136,11 +148,51 @@ fn has_pixel_layer_capabilities(reply: &ProbeReply) -> bool {
 }
 
 fn finish(fd: BorrowedFd<'_>, env: &ProbeEnv, buf: &[u8]) -> io::Result<ProbeReply> {
-    let reply = from_replies(env, buf);
+    let mut reply = from_replies(env, buf);
+    if env.multiplexer == Multiplexer::Tmux
+        && let Some(cell) = tmux_kitty_cell_pixels()
+    {
+        reply.caps.cell_pixels = Some(cell);
+        reply.caps.protocols.graphics = GraphicsProtocol::Kitty;
+        reply.caps.protocols.raster.kitty_placeholders = true;
+    }
     if let Some(enable) = reply.caps.grapheme_enable() {
         write_all(fd, enable)?;
     }
     Ok(reply)
+}
+
+fn tmux_kitty_cell_pixels() -> Option<CellPixels> {
+    let pane = std::env::var_os("TMUX_PANE")?;
+    let report = std::process::Command::new("tmux")
+        .args(["display-message", "-p", "-t"])
+        .arg(pane)
+        .arg("#{allow-passthrough}|#{client_termname}|#{client_termtype}|#{window_cell_width}|#{window_cell_height}")
+        .output()
+        .ok()?;
+    if !report.status.success() {
+        return None;
+    }
+    tmux_kitty_client(std::str::from_utf8(&report.stdout).ok()?)
+}
+
+fn tmux_kitty_client(report: &str) -> Option<CellPixels> {
+    let mut fields = report.trim().split('|');
+    if !matches!(fields.next(), Some("on" | "all" | "1" | "2")) {
+        return None;
+    }
+    let term = fields.next()?;
+    let identity = fields.next()?.to_ascii_lowercase();
+    let cell = CellPixels::new(fields.next()?.parse().ok()?, fields.next()?.parse().ok()?)?;
+    let (version, minimum) = if term == "xterm-ghostty" {
+        (identity.strip_prefix("ghostty")?, (1, 4))
+    } else {
+        (identity.strip_prefix("kitty")?, (0, 28))
+    };
+    let mut numbers = version.trim_start_matches([' ', '(']).split('.');
+    let major = numbers.next()?.parse::<u16>().ok()?;
+    let minor = numbers.next()?.trim_end_matches(')').parse::<u16>().ok()?;
+    ((major, minor) >= minimum).then_some(cell)
 }
 
 fn write_all(fd: BorrowedFd<'_>, mut bytes: &[u8]) -> io::Result<()> {
@@ -212,9 +264,25 @@ mod tests {
     use std::os::unix::net::UnixStream;
     use std::time::Duration;
 
-    use super::{has_pixel_layer_capabilities, probe_vector};
+    use super::{has_pixel_layer_capabilities, probe_vector, tmux_kitty_client};
     use crate::caps::ProbeEnv;
     use crate::caps::parse::from_replies;
+
+    #[test]
+    fn tmux_requires_passthrough_and_a_placeholder_capable_client() {
+        for (report, supported) in [
+            ("on|xterm-kitty|kitty(0.49.2)|10|19", true),
+            ("2|xterm-ghostty|Ghostty 1.4.0|10|19", true),
+            ("on|xterm-ghostty|Ghostty 1.3.1|10|19", false),
+            ("on|xterm-kitty|kitty(0.27.0)|10|19", false),
+            ("off|xterm-kitty|kitty(0.49.2)|10|19", false),
+            ("on|screen|", false),
+            ("on|xterm-256color|WezTerm 202509|10|19", false),
+            ("on|xterm-kitty|kitty(0.49.2)|0|19", false),
+        ] {
+            assert_eq!(tmux_kitty_client(report).is_some(), supported, "{report}");
+        }
+    }
 
     #[test]
     fn pixel_mode_probe_finishes_on_graphics_and_cell_replies_without_background() {

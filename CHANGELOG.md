@@ -16,6 +16,12 @@ Every PR adds its entry under **Unreleased**.
 - The `theme_looks` example in `lunatui-field` draws one screen under any bundled theme or theme file, with four sample files.
 - `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. Axes and legends stay as terminal text, with the existing raster and cell renderers available as fallbacks.
 - An agent can use every dialog the way a person does. `Dialog`, `AlertDialog` and the design-system `Dialog` take `controls(ItemControls)` and, while open, register the panel as the new `AccessibilityRole::Dialog` (`dialog`, named by the title, its value the kind, taking `focus` and `dismiss`), a prompt's field as a `TextInput` and each button as a `Button`. `DialogState::act` applies the agent's request to one `DialogControl` as the gestures do: `focus` moves focus as Tab does, `activate` on a button answers it as a click does, `dismiss` cancels as Escape does, and `set_value` on the field returns the text for the app to store. A destructive confirm button is marked destructive, so the agent holds an `activate` on it until the application confirms it, and only a confirmed outcome should perform the action. Nothing drawn changes.
+- Charts can use Kitty graphics through Unicode placeholders in supported tmux and pmux panes, or use Sixel and iTerm2 inline images where supported. `Auto` uses cells when neither native Lumen vectors nor raster graphics are available for the chart. The `pixel_chart` example accepts `auto`, `kitty`, `sixel` and `iterm2`, and the README shows recordings of each protocol.
+- `Caps::protocols.raster` reports Sixel, iTerm2 inline images and confirmed Kitty placeholder support through the new `lunatui_term::RasterCapabilities` type. `ChartCapabilities::raster_mode` returns the terminal's chart raster mode.
+
+### Changed
+
+- `RenderCx::chart_render_state` uses `terminal_raster` as the name of its raster argument.
 
 ## [0.1.51] - 2026-12-11
 

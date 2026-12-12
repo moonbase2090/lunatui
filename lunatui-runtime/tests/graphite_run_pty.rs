@@ -117,6 +117,9 @@ fn session(
     let mut command = Command::new(std::env::current_exe()?);
     command
         .args(["child_app", "--exact", "--test-threads=1", "--nocapture"])
+        .env_remove("TMUX")
+        .env_remove("STY")
+        .env_remove("PMUX_SOCKET")
         .env(CHILD, &log)
         .env(CHILD_START, &start);
     let mut process = PtyProcess::spawn(command, PtySize::new(40, 10)?)?;

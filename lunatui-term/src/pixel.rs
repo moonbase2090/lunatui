@@ -10,10 +10,12 @@ use lunatui_image::{
 };
 
 mod immediate;
+mod kitty;
 mod vector;
 
 use crate::caps::{Caps, CellPixels, GraphicsProtocol, Multiplexer};
 use crate::encode::write_cup;
+use kitty::Placeholders;
 use vector::VectorLayer;
 
 const MAX_CHUNK_BYTES: usize = 3072;
@@ -35,11 +37,14 @@ pub enum PixelMode {
 }
 
 impl PixelMode {
-    /// Chooses a positively reported protocol on a direct terminal connection.
-    /// Multiplexers retain cells until a verified passthrough path is available.
+    /// Chooses a reported terminal protocol. Multiplexed Kitty uses Unicode
+    /// placeholder cells when the connection can display them.
     #[must_use]
     pub fn from_caps(caps: &Caps) -> Self {
-        if caps.identity.multiplexer != Multiplexer::None {
+        if caps.supports_kitty_placeholders() {
+            return Self::Kitty;
+        }
+        if caps.identity.multiplexer != Multiplexer::None || caps.identity.pmux {
             return Self::Cells;
         }
         match caps.protocols.graphics {
@@ -136,6 +141,7 @@ struct Placed {
     rect: Rect,
     z: i32,
     fresh: bool,
+    covers_cells: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -149,6 +155,7 @@ struct ImmediateImage {
     image: Uploaded,
     size: (u16, u16),
     encoded: Vec<u8>,
+    opaque: bool,
 }
 
 /// Presents true pixels using the selected terminal protocol. Kitty transmits content changes,
@@ -162,11 +169,13 @@ struct ImmediateImage {
 #[derive(Clone, Debug)]
 pub struct PixelLayer {
     mode: PixelMode,
+    placeholders: Option<Placeholders>,
     cell_pixels: Option<CellPixels>,
     background: Option<[u8; 3]>,
     uploaded: Vec<StoredImage>,
     immediate: Vec<ImmediateImage>,
     retired: Vec<u32>,
+    tmux_retired: Vec<u32>,
     placed: Vec<Placed>,
     frame: Vec<Placed>,
     frame_pixels: u64,
@@ -183,11 +192,13 @@ impl PixelLayer {
     pub fn new(mode: PixelMode) -> Self {
         Self {
             mode,
+            placeholders: None,
             cell_pixels: None,
             background: None,
             uploaded: Vec::new(),
             immediate: Vec::new(),
             retired: Vec::new(),
+            tmux_retired: Vec::new(),
             placed: Vec::new(),
             frame: Vec::new(),
             frame_pixels: 0,
@@ -203,17 +214,34 @@ impl PixelLayer {
     #[must_use]
     pub fn from_caps(caps: &Caps) -> Self {
         let mut layer = Self::new(PixelMode::from_caps(caps));
+        if caps.supports_kitty_placeholders() {
+            layer.placeholders = Some(if caps.identity.multiplexer == Multiplexer::Tmux {
+                Placeholders::Tmux
+            } else {
+                Placeholders::Pmux
+            });
+        }
         layer.cell_pixels = caps.cell_pixels;
         layer.background = caps.background_rgb;
         layer.vectors = caps.supports_lumen_vector().then(VectorLayer::new);
         layer
     }
 
-    /// Whether the runtime must repaint cells to remove immediate-mode images.
+    /// Whether the runtime must repaint cells to remove images or placeholder cells.
     #[must_use]
     pub fn needs_cell_repaint(&self) -> bool {
-        matches!(self.mode, PixelMode::Iterm2 | PixelMode::Sixel)
-            && (!self.placed.is_empty() || !self.frame.is_empty())
+        if self.supports_text_underlay() {
+            return false;
+        }
+        if self.placed.is_empty() {
+            return !self.frame.is_empty();
+        }
+        self.placed.iter().any(|old| {
+            !self
+                .frame
+                .iter()
+                .any(|next| next.covers_cells && next.rect == old.rect)
+        })
     }
 
     /// The mode this layer was built for.
@@ -290,24 +318,43 @@ impl PixelLayer {
             self.frame.clear();
             return &self.out;
         }
+        let passthrough = self.kitty_passthrough();
         for placed in &self.frame {
-            let unchanged = !placed.fresh
-                && self
-                    .placed
-                    .iter()
-                    .any(|old| old.id == placed.id && old.rect == placed.rect && old.z == placed.z);
-            if !unchanged {
+            let previous = self.placed.iter().find(|old| old.id == placed.id);
+            if let Some(transport) = self.placeholders {
+                if placed.fresh
+                    || previous.is_none_or(|old| {
+                        (old.rect.width, old.rect.height) != (placed.rect.width, placed.rect.height)
+                    })
+                {
+                    kitty::place(&mut self.out, placed, transport);
+                }
+                kitty::draw_cells(&mut self.out, placed);
+            } else if placed.fresh
+                || previous.is_none_or(|old| old.rect != placed.rect || old.z != placed.z)
+            {
                 write_place(&mut self.out, placed);
             }
         }
         for old in &self.placed {
             if !self.frame.iter().any(|placed| placed.id == old.id) {
-                write_delete(&mut self.out, old.wire_id);
+                if passthrough {
+                    self.retired.push(old.wire_id);
+                } else {
+                    write_delete(&mut self.out, old.wire_id, false);
+                }
                 self.uploaded.retain(|known| known.image.id != old.id);
             }
         }
-        for wire_id in self.retired.drain(..) {
-            write_delete(&mut self.out, wire_id);
+        if passthrough {
+            for wire_id in self.tmux_retired.drain(..) {
+                write_delete(&mut self.out, wire_id, true);
+            }
+            core::mem::swap(&mut self.retired, &mut self.tmux_retired);
+        } else {
+            for wire_id in self.retired.drain(..) {
+                write_delete(&mut self.out, wire_id, false);
+            }
         }
         core::mem::swap(&mut self.placed, &mut self.frame);
         self.frame.clear();
@@ -336,9 +383,13 @@ impl PixelLayer {
         if let Some(vectors) = &mut self.vectors {
             vectors.clear(&mut self.out);
         }
+        let passthrough = self.kitty_passthrough();
+        for wire_id in self.tmux_retired.drain(..) {
+            write_delete(&mut self.out, wire_id, true);
+        }
         for old in &self.placed {
             if self.mode == PixelMode::Kitty {
-                write_delete(&mut self.out, old.wire_id);
+                write_delete(&mut self.out, old.wire_id, passthrough);
             } else {
                 for y in old.rect.y..old.rect.y.saturating_add(old.rect.height) {
                     write_cup(&mut self.out, old.rect.x, y);
@@ -359,6 +410,14 @@ impl PixelLayer {
 }
 
 impl PixelLayer {
+    fn kitty_passthrough(&self) -> bool {
+        self.placeholders == Some(Placeholders::Tmux)
+    }
+
+    fn supports_text_underlay(&self) -> bool {
+        self.mode == PixelMode::Kitty && self.placeholders.is_none()
+    }
+
     fn present_image(
         &mut self,
         id: ImageKey,
@@ -367,6 +426,9 @@ impl PixelLayer {
         area: Rect,
         depth: i32,
     ) -> bool {
+        if self.placeholders.is_some() && (depth < 0 || !kitty::fits(area)) {
+            return false;
+        }
         let current = Uploaded {
             id,
             generation,
@@ -383,7 +445,8 @@ impl PixelLayer {
         }
         let (wire_id, fresh) = self.update_upload(current);
         if fresh {
-            write_transmit(&mut self.out, wire_id, image);
+            let passthrough = self.kitty_passthrough();
+            write_transmit(&mut self.out, wire_id, image, passthrough);
         }
         self.frame_pixels += u64::from(image.width) * u64::from(image.height);
         let z = stacked(depth, self.frame.len());
@@ -393,6 +456,7 @@ impl PixelLayer {
             rect: area,
             z,
             fresh,
+            covers_cells: self.placeholders.is_some(),
         });
         true
     }
@@ -411,6 +475,7 @@ impl PixelLayer {
         let mut wire_id = current.id.wire_hint();
         while self.uploaded.iter().any(|known| known.wire_id == wire_id)
             || self.retired.contains(&wire_id)
+            || self.tmux_retired.contains(&wire_id)
         {
             wire_id = wire_id.wrapping_add(1).max(1);
         }
@@ -436,6 +501,9 @@ impl PixelLayer {
         crop_height: u32,
         destination: Rect,
     ) -> bool {
+        if self.placeholders.is_some() && !kitty::fits(destination) {
+            return false;
+        }
         let source = request.source();
         if self.mode != PixelMode::Kitty
             && crop_width
@@ -516,7 +584,8 @@ impl PixelLayer {
             let Some(image) = PixelImage::new(crop_width, crop_height, &self.scratch) else {
                 return false;
             };
-            write_transmit(&mut self.out, wire_id, &image);
+            let passthrough = self.placeholders == Some(Placeholders::Tmux);
+            write_transmit(&mut self.out, wire_id, &image, passthrough);
         }
         self.frame_pixels += u64::from(crop_width) * u64::from(crop_height);
         self.frame.push(Placed {
@@ -525,6 +594,7 @@ impl PixelLayer {
             rect: destination,
             z: stacked(request.depth(), self.frame.len()),
             fresh,
+            covers_cells: self.placeholders.is_some(),
         });
         true
     }
@@ -557,7 +627,10 @@ impl ImageSink for PixelLayer {
     }
 
     fn pixel_target(&self, area: Rect) -> Option<PixelTarget> {
-        if !self.supports_pixels() || self.frame.len() >= 256 {
+        if !self.supports_pixels()
+            || self.frame.len() >= 256
+            || (self.placeholders.is_some() && !kitty::fits(area))
+        {
             return None;
         }
         let cell = self.cell_pixels?;
@@ -575,7 +648,7 @@ impl ImageSink for PixelLayer {
         }
         Some(PixelTarget::new(
             PixelSize::new(width, height)?,
-            self.mode == PixelMode::Kitty,
+            self.supports_text_underlay(),
             self.background,
         ))
     }
@@ -592,7 +665,7 @@ impl ImageSink for PixelLayer {
             || self
                 .pixel_target(area)
                 .is_none_or(|target| target.size() != size)
-            || (self.mode != PixelMode::Kitty && depth < 0)
+            || (!self.supports_text_underlay() && depth < 0)
         {
             return false;
         }
@@ -637,7 +710,7 @@ impl ImageSink for PixelLayer {
             || area.height == 0
             || self.frame.len() >= 256
             || !PIXEL_DEPTHS.contains(&request.depth())
-            || (self.mode != PixelMode::Kitty && request.depth() < 0)
+            || (!self.supports_text_underlay() && request.depth() < 0)
         {
             return false;
         }
@@ -695,11 +768,11 @@ impl ImageSink for PixelLayer {
     }
 }
 
-fn write_transmit(out: &mut Vec<u8>, id: u32, image: &PixelImage<'_>) {
+fn write_transmit(out: &mut Vec<u8>, id: u32, image: &PixelImage<'_>, passthrough: bool) {
     let mut chunks = image.rgba.chunks(MAX_CHUNK_BYTES).peekable();
     let mut first = true;
     while let Some(chunk) = chunks.next() {
-        out.extend_from_slice(b"\x1b_G");
+        kitty::begin_apc(out, passthrough);
         if first {
             out.extend_from_slice(b"a=t,i=");
             push_decimal(out, u64::from(id));
@@ -718,7 +791,7 @@ fn write_transmit(out: &mut Vec<u8>, id: u32, image: &PixelImage<'_>) {
         }
         out.push(b';');
         push_base64(out, chunk);
-        out.extend_from_slice(b"\x1b\\");
+        kitty::end_apc(out, passthrough);
         first = false;
     }
 }
@@ -748,10 +821,12 @@ fn write_place(out: &mut Vec<u8>, placed: &Placed) {
     out.extend_from_slice(b",C=1,q=2\x1b\\");
 }
 
-fn write_delete(out: &mut Vec<u8>, id: u32) {
-    out.extend_from_slice(b"\x1b_Ga=d,d=I,i=");
+fn write_delete(out: &mut Vec<u8>, id: u32, passthrough: bool) {
+    kitty::begin_apc(out, passthrough);
+    out.extend_from_slice(b"a=d,d=I,i=");
     push_decimal(out, u64::from(id));
-    out.extend_from_slice(b",q=2\x1b\\");
+    out.extend_from_slice(b",q=2");
+    kitty::end_apc(out, passthrough);
 }
 
 fn push_decimal(out: &mut Vec<u8>, value: u64) {

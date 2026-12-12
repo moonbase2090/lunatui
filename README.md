@@ -162,7 +162,7 @@ The benchmark fixture compares identical VT bytes and screen allocation with an 
 
 With image presentation enabled, `Chart` in Auto mode uses native Lumen vectors when the terminal advertises drawing support. It falls back to the available raster or cell renderer. Axes, labels, and legends stay as text in vector mode. Use `.pixels(false)` to draw in cells.
 
-Requests, CPU and memory saturation, and latency scatter compare Braille with Auto on the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
+Requests, CPU and memory saturation, and latency scatter compare Braille with the requested mode, which defaults to Auto. Both plots use the same data. Hourly bars use the full plot. The example runs with `cargo run --release -p lunatui --features image-presenter --example pixel_chart`. To open a specific scene and sample, add `-- 0 18`.
 
 <img src="docs/media/chart-vector.gif" alt="Bright shows Braille beside native Lumen vector plots for requests, CPU and memory saturation, and latency scatter, followed by native hourly bars" width="850">
 
@@ -171,6 +171,16 @@ The 12-second GIF shows eight Bright snapshots of the example on macOS at 850×6
 <img src="docs/media/chart.webp" alt="Matching Braille and native pixel Chart plots, including Saturation CPU and memory, followed by native hourly bars in a real Kitty terminal" width="1028">
 
 Screenshots: [Requests](docs/media/chart.png), [Saturation CPU/memory](docs/media/chart-saturation.png), [Latency scatter](docs/media/chart-scatter.png). Recorded from a clean source tree at `757abcef18301fcbe72dfbd17c1bf57ce1d1ad98` in a fresh Ubuntu arm64 VM, using `EXAMPLE=pixel_chart FEATURES=image-presenter FONT_SIZE=16 SECONDS_TO_RECORD=24 KEYS=3:u,6:Right,9:u,12:Right,15:u,18:Right,21:u scripts/record-pixels.sh`: 100×32 cells, 1301×801 pixels, 30 fps, 24 seconds, lossless WebP 81,152 bytes. Each sample stays on screen for about 3 seconds. All 720 source frames exactly match one of eight inspected states, with no previous plot under new labels. The stills are unmodified video frames at 0, 7.5, and 13 seconds. No compositing or dropped frames.
+
+Charts use `auto` by default. To request a graphics mode, run `cargo run --release -p lunatui --features image-presenter --example pixel_chart -- kitty`. You can also pass `sixel` or `iterm2`. To start at a specific scene and sample, pass both numbers after the mode, as in `-- kitty 3 18`. Press Left to open the hourly bars, `u` to advance the sample, and `q` to exit.
+
+Kitty uses Unicode placeholder cells in supported tmux and pmux panes. In tmux, set `allow-passthrough` to `on`. If iTerm2 asks to allow terminal-initiated display, approve the demo’s image.
+
+| Kitty in tmux | Kitty in pmux |
+| --- | --- |
+| <img src="docs/media/chart-kitty-tmux.gif" alt="Hourly request bars updating in Kitty through tmux" width="500"> | <img src="docs/media/chart-kitty-pmux.gif" alt="Hourly request bars updating in Prismattyc through pmux" width="500"> |
+| **Sixel in xterm** | **iTerm2 inline images** |
+| <img src="docs/media/chart-sixel.gif" alt="Hourly request bars updating as Sixel images in xterm" width="500"> | <img src="docs/media/chart-iterm2.gif" alt="Hourly request bars updating as inline images in iTerm2" width="500"> |
 
 ### BarChart
 
@@ -316,7 +326,7 @@ Screenshot: [docs/media/tooltip.png](docs/media/tooltip.png). Recorded with `scr
 
 A cluster overview of live traffic: a high-resolution braille pie of requests by region sweeps in with an eased reveal and redraws its shares every frame from live rates. The highlight then steps through each region, pulling its slice out and following it in the legend, the regions table and the detail line, while a braille line chart beside it tracks total requests over the last 40 seconds. Slice colors stay apart from each other in the dark, light, and 16-color palettes.
 
-For antialiased pixels, wrap the chart in `PixelPieChart` and attach the frame's image sink. Pixel support is enabled by default. Use `.pixels(false)` on the widget or `RunOptions` to select Braille explicitly. Kitty, iTerm2 inline images, and Sixel use the shared presenter; unsupported terminals and multiplexers use Braille. Try `cargo run --release -p lunatui --features image-presenter --example pixel_pie_chart`. Add `-- --compare --hold 96` for two complete cluster views at the same held tick, including the regions table, detail line and trend. The native side renders the pie, legend swatches and trend in pixels. Press `b` to switch its graphs to cells, Space to hide or restore both panes, arrows to change region, and `u` to advance a held tick. See the [widget reference](lunatui-widgets/README.md) for text-layering and resource limits.
+For antialiased pixels, wrap the chart in `PixelPieChart` and attach the frame's image sink. Pixel support is enabled by default. Use `.pixels(false)` on the widget or `RunOptions` to select Braille explicitly. Kitty, iTerm2 inline images, and Sixel use the shared presenter. Unsupported terminals use Braille. Try `cargo run --release -p lunatui --features image-presenter --example pixel_pie_chart`. Add `-- --compare --hold 96` for two complete cluster views at the same held tick, including the regions table, detail line and trend. The native side renders the pie, legend swatches and trend in pixels. Press `b` to switch its graphs to cells, Space to hide or restore both panes, arrows to change region, and `u` to advance a held tick. See the [widget reference](lunatui-widgets/README.md) for text-layering and resource limits.
 
 
 <img src="docs/media/pixel-pie-chart.gif" alt="Complete cluster twins in a real Kitty terminal: Braille pie and trend on the left, antialiased pie, legend swatches and trend on the right" width="1028">
