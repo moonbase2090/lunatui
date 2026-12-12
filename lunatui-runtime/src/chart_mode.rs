@@ -15,7 +15,8 @@ pub enum ChartRenderMode {
     LumenVector,
     /// Draw a raster via the Kitty graphics protocol.
     Kitty,
-    /// Draw a raster via Sixel.
+    /// Draw a raster via Sixel. When the terminal reports no Sixel support but
+    /// does report iTerm2 inline images, the raster is drawn with those instead.
     Sixel,
     /// Draw a raster via iTerm2 inline images.
     Iterm2,

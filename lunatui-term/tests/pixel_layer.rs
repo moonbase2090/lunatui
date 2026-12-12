@@ -154,6 +154,24 @@ fn kitty_placeholders_repaint_text_and_retire_only_their_own_image()
 }
 
 #[test]
+fn kitty_placeholders_carry_the_high_id_byte_in_a_third_diacritic() {
+    let env = ProbeEnv::default().term_program("prismattyc").pmux(true);
+    let caps = ProbeReply::from_replies(&env, b"\x1b_Gi=31;OK\x1b\\\x1b[6;20;10t").caps;
+    let mut layer = PixelLayer::from_caps(&caps);
+    let placed = text(&one(&mut layer, 0x0203_0405, 1, Rect::new(3, 2, 2, 1), 0));
+    assert!(
+        placed.contains("a=p,U=1,i=33752069,c=2,r=1,q=2"),
+        "{placed:?}"
+    );
+    assert!(
+        placed.contains(
+            "\x1b[0;38;2;3;4;5m\x1b[3;4H\u{10eeee}\u{305}\u{305}\u{30e}\u{10eeee}\u{305}\u{30d}\u{30e}"
+        ),
+        "{placed:?}"
+    );
+}
+
+#[test]
 fn cells_mode_emits_nothing() {
     let mut layer = PixelLayer::new(PixelMode::Cells);
     assert_eq!(
