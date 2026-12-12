@@ -22,6 +22,7 @@ Every PR adds its entry under **Unreleased**.
 ### Changed
 
 - `RenderCx::chart_render_state` uses `terminal_raster` as the name of its raster argument.
+- `ChartRenderMode::Sixel` documents its fallback: when the terminal reports no Sixel support but does report iTerm2 inline images, the chart raster uses iTerm2 inline images. A test now covers Kitty placeholder cells for image IDs of 2^24 and above, whose top byte travels in a third diacritic.
 
 ## [0.1.51] - 2026-12-11
 
