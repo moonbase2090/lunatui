@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license = "MIT AND OFL-1.1"
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 include = ["Cargo.toml", "README.md", "src/**", "fonts/**"]
 
 [lints]

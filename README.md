@@ -17,7 +17,20 @@ Method and limits: [docs/performance.md](docs/performance.md).
 
 ## Quick start
 
-Draw a first screen and quit on `q`. The steps and a program under 30 lines are in [Getting started](docs/getting-started.md). The crates are not on crates.io yet, so the commands run from this repository.
+Draw a first screen and quit on `q`. The steps and a program under 30 lines are in [Getting started](docs/getting-started.md). To use the library in your own project:
+
+```sh
+cargo add lunatui --features app
+cargo add lunatui-core lunatui-term lunatui-theme lunatui-widgets
+```
+
+Release tags publish the library crates to crates.io. Until the first tagged publish lands, depend on the repository instead:
+
+```toml
+lunatui = { git = "https://github.com/moonbase2090/lunatui", features = ["app"] }
+```
+
+The commands below run from a checkout of this repository.
 
 From this repository:
 

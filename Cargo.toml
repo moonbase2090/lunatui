@@ -37,6 +37,8 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/moonbase2090/lunatui"
+keywords = ["tui", "terminal", "widgets", "ui", "pixels"]
+categories = ["command-line-interface", "gui"]
 
 # PRD M10 and M16: docs on every public item, pedantic clippy, and restriction
 # lints so only the canonical patterns compile.

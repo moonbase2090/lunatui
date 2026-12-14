@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lints]
 workspace = true
@@ -20,8 +22,8 @@ lunatui-ui-tokens = { version = "0.1.51", path = "../lunatui-ui-tokens" }
 lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false }
 
 [dev-dependencies]
-lunatui-term = { version = "0.1.51", path = "../lunatui-term" }
-lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }
+lunatui-term = { path = "../lunatui-term" }
+lunatui-theme = { path = "../lunatui-theme" }
 
 [[example]]
 name = "ui_data_table"

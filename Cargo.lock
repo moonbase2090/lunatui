@@ -1045,8 +1045,9 @@ dependencies = [
 
 [[package]]
 name = "lumen-vector-wire"
-version = "0.1.0-preview.2"
-source = "git+https://github.com/moonbase2090/lumen?rev=5de528185524acda7cbbd9562d66e9bfc084f42e#5de528185524acda7cbbd9562d66e9bfc084f42e"
+version = "0.1.0-preview.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "228b97cf6fbdf20cb781d9f5fd1954725b9fe4c72d4f9567987fb16008f82ad5"
 
 [[package]]
 name = "lunatui"

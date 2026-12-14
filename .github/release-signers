@@ -1,0 +1,4 @@
+# Trusted release signers, in the ssh allowed-signers format. A release tag is
+# published only if its SSH signature verifies against a key listed here.
+# Changing this file needs the same sign-off as the rest of .github/.
+release-signer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL4/lemcxNIbBZvx8dqW2f0i8Pdr+dfdPjSppvg7JGQx

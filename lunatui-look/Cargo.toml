@@ -19,5 +19,5 @@ lunatui-runtime = { version = "0.1.51", path = "../lunatui-runtime", default-fea
 lunatui-widgets = { version = "0.1.51", path = "../lunatui-widgets", default-features = false, features = ["image"] }
 
 [dev-dependencies]
-lumen-vector-wire = { git = "https://github.com/moonbase2090/lumen", rev = "5de528185524acda7cbbd9562d66e9bfc084f42e" }
+lumen-vector-wire = "=0.1.0-preview.6"
 lunatui-theme = { version = "0.1.51", path = "../lunatui-theme" }
